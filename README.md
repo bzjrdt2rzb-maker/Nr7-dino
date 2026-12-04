@@ -22,15 +22,15 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
    Tippe auf die Münzblase zum Einsammeln. Ein Gehege sammelt höchstens 10 Minuten lang, auch während du nicht spielst.
 7. **Werkstatt:** Schaufel (mehr Schichten pro Treffer), Pinsel (putzt schneller) und Detektor.
 8. **Einstellungen:** Zahnrad oben rechts (auch in der Werkstatt). Dort: Grafik-Modus, Ton, Spielstand löschen.
-9. **BWÄ-Modus:** völlig verrückt. Das ganze Spiel spricht Quatsch-Sprache (Knochen heißen „Klappergebeine“,
-   Münzen „Glitzertaler“, der T-Rex „T-Rex-Schnecks“, der Park wird zur „Disco“ …), alles in Kaugummi-Schrift,
-   Knöpfe wackeln, Steine werden zu bunten Glibber-Blobs und wechseln bei jedem Treffer Farbe und Form,
-   alberne Geräusche (Boing, Quiek, Quak, Pfeife, Blubb), Regenbogen-Dreck beim Säubern, Rolle beim Tiefergraben,
-   Discokugel im Park mit tanzenden, sprechenden Dinos. Zurück geht's jederzeit über *Normal*.
+9. **Grafik-Modus:** *Normal* ist die klassische Ausgrabung in Erdbraun mit natürlich gefärbten Dinos.
+   Der *BWÄ-Modus* ist völlig verrückt: alles knallbunt, Dinos in Regenbogenfarben mit lustigen Frisuren
+   (Irokese, Afro, Regenbogen-Mähne, blonde Tolle, Bommel-Zopf) und komischen Gesichtern (rollende Glubschaugen,
+   Schnurrbart, Herzbrille, Zunge raus). Das ganze Spiel spricht Quatsch-Sprache (Knochen heißen „Klappergebeine“,
+   Münzen „Glitzertaler“, der Park wird zur „Disco“ …), Kaugummi-Schrift, wackelnde Knöpfe, Steine als Glibber-Blobs,
+   die bei jedem Treffer Farbe und Form wechseln, alberne Geräusche, Regenbogen-Dreck, Rolle beim Tiefergraben und
+   eine Discokugel im Park mit tanzenden, sprechenden Dinos.
 
-Beim Graben bekommen die Felder mit jedem Treffer mehr Risse. Die Dinos sind bunt und haben lustige Frisuren:
-Raptor mit Irokesenschnitt, Stegosaurus mit Afro, Triceratops mit Regenbogen-Mähne, T-Rex mit blonder Tolle und
-Brachiosaurus mit Bommel-Zopf.
+Beim Graben bekommen die Felder mit jedem Treffer mehr Risse.
 
 | Dino | Knochen | Münzen/s | Fundort |
 | --- | --- | --- | --- |

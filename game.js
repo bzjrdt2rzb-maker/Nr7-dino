@@ -18,6 +18,21 @@
     brachio: { name: 'Brachiosaurus', short: 'Brachiosaurus', need: 12, income: 60, c: '#0ea5e9', a: ['#bae6fd', '#38bdf8', '#0369a1'], belly: '#f0f9ff', acc: '#0f766e', spot: '#fb923c', hair: ['#fdba74', '#f97316'] }
   };
   var ORDER = ['raptor', 'stego', 'trice', 'trex', 'brachio'];
+  // Natürliche Farben für den Normal-Modus (bunt + Frisuren + Glubschaugen gibt es nur im BWÄ-Modus)
+  var NATURAL = {
+    raptor:  { a: ['#d6a35c', '#a0703a', '#5c3a1a'], belly: '#efd9a8', acc: '#5c3a1a', spot: '#7a4e26' },
+    stego:   { a: ['#a8b86a', '#6f8a3a', '#3b4a1e'], belly: '#dfe6b8', acc: '#b4683a', spot: '#4f6328' },
+    trice:   { a: ['#c9a27a', '#8f6a46', '#4e3522'], belly: '#ecdcc2', acc: '#7a4a2a', spot: '#6b4a30', frill: '#b8865a' },
+    trex:    { a: ['#9c8662', '#6b583c', '#33291b'], belly: '#d8c9a6', acc: '#3d3122', spot: '#4a3d2a' },
+    brachio: { a: ['#93a89a', '#5f7a6a', '#2f4238'], belly: '#d4e0d6', acc: '#2f4238', spot: '#4a6255' }
+  };
+  function bwOn() { return !!(state && state.gfx === 'bwae'); }
+  function look(k) {
+    var s = SPECIES[k];
+    if (bwOn()) return { a: s.a, belly: s.belly, acc: s.acc, spot: s.spot, frill: s.frill, ps: '#be185d', ph: '#fce7f3', sp: '#fbcfe8' };
+    var n = NATURAL[k];
+    return { a: n.a, belly: n.belly, acc: n.acc, spot: n.spot, frill: n.frill, ps: '#5a3a1a', ph: '#f3dcb5', sp: '#efe3c8' };
+  }
 
   // Knochenformen für die Säuber-Station
   var SHAPES = { femur: 'Oberschenkel', rib: 'Rippe', skull: 'Schädel', vertebra: 'Wirbel', claw: 'Kralle' };
@@ -64,6 +79,11 @@
   function buildDinoDefs() {
     var html = '';
     ORDER.forEach(function (k) {
+      var n = NATURAL[k];
+      html += '<linearGradient id="d-' + k + '-na" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + n.a[0] + '"/><stop offset=".55" stop-color="' + n.a[1] + '"/><stop offset="1" stop-color="' + n.a[2] + '"/></linearGradient>' +
+              '<linearGradient id="d-' + k + '-nb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + n.a[1] + '"/><stop offset="1" stop-color="' + n.a[2] + '"/></linearGradient>';
+    });
+    ORDER.forEach(function (k) {
       var s = SPECIES[k];
       html += '<linearGradient id="d-' + k + '-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + s.a[0] + '"/><stop offset=".55" stop-color="' + s.a[1] + '"/><stop offset="1" stop-color="' + s.a[2] + '"/></linearGradient>' +
               '<linearGradient id="d-' + k + '-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + s.a[1] + '"/><stop offset="1" stop-color="' + s.a[2] + '"/></linearGradient>';
@@ -77,14 +97,23 @@
   }
 
   function dinoSVG(k, extraClass) {
-    var s = SPECIES[k], A = 'url(#d-' + k + '-a)', B = 'url(#d-' + k + '-b)', o = s.a[2];
+    var bw = bwOn(), s = look(k), A = 'url(#d-' + k + (bw ? '-a)' : '-na)'), B = 'url(#d-' + k + (bw ? '-b)' : '-nb)'), o = s.a[2];
+    var fun = function (x) { return bw ? x : ''; };
+    var gogN = 0;
     var st = ' stroke="' + o + '" stroke-width="2.2" stroke-linejoin="round"';
     var eye = function (x, y, r) {
       r = r || 5;
+      if (bw) {
+        var R = r * 1.5, pr = R * 0.45, off = R - pr - 0.6, ang = Math.random() * 6.28;
+        return '<circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="#fff" stroke="' + o + '" stroke-width="1.4"/>' +
+          '<g class="gog' + (gogN++ ? ' r2' : '') + '" style="transform-origin:' + x + 'px ' + y + 'px;animation-delay:-' + (Math.random() * 2).toFixed(2) + 's">' +
+          '<circle cx="' + (x + Math.cos(ang) * off).toFixed(1) + '" cy="' + (y + Math.sin(ang) * off).toFixed(1) + '" r="' + pr.toFixed(1) + '" fill="#1c1917"/></g>';
+      }
       return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" stroke="' + o + '" stroke-width="1.4"/><circle cx="' + (x + r * 0.25) + '" cy="' + (y + r * 0.1) + '" r="' + (r * 0.58) + '" fill="#1c1917"/><circle cx="' + (x + r * 0.5) + '" cy="' + (y - r * 0.25) + '" r="' + (r * 0.24) + '" fill="#fff"/>';
     };
-    var cheek = function (x, y) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="4" ry="2.6" fill="#ff6fae" opacity=".6"/>'; };
+    var cheek = function (x, y) { return !bw ? '' : '<ellipse cx="' + x + '" cy="' + y + '" rx="4" ry="2.6" fill="#ff6fae" opacity=".6"/>'; };
     var H = 'url(#d-' + k + '-h)';
+    var TONGUE = function (d) { return '<path d="' + d + '" fill="#ff5c93" stroke="#9d174d" stroke-width="1.2" stroke-linejoin="round"/>'; };
     var shadow = '<ellipse cx="80" cy="104" rx="56" ry="5" fill="#000" opacity=".22"/>';
     var body = '';
     if (k === 'raptor') {
@@ -99,19 +128,20 @@
         '<path d="M86 62c4 12 2 22-2 34l-8 6h17l-1-6c6-12 8-24 4-34Z" fill="' + A + '"' + st + '/>' +
         '<g stroke="' + s.acc + '" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M66 46l4 6M74 42l3 7M82 40l2 7M90 40l1 7M36 42l4 6M46 46l3 6"/></g>' +
         '<path d="M108 24c-4 2-6 6-6 10" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>' +
-        '<path d="M106 26 102 11l9 7 1-15 7 12 5-14 4 14 8-9-1 14Z" fill="' + H + '" stroke="#86198f" stroke-width="1.8" stroke-linejoin="round"/>' +
-        '<path d="M111 16l1-6M119 14l4-8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>' +
-        cheek(133, 30) + eye(126, 24) +
+        fun('<path d="M106 26 102 11l9 7 1-15 7 12 5-14 4 14 8-9-1 14Z" fill="' + H + '" stroke="#86198f" stroke-width="1.8" stroke-linejoin="round"/>') +
+        fun('<path d="M111 16l1-6M119 14l4-8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>') +
+        fun(eye(117, 22, 3.6)) + cheek(133, 30) + eye(126, 24) +
+        fun('<path d="M128 34c3-4 7-4 9-1 2-3 6-3 9 1-3 4-7 2-9-1-2 3-6 5-9 1Z" fill="#3b1d0e"/>') +
         '<path d="M68 44c8-4 18-5 26-2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".45"/>';
     } else if (k === 'stego') {
       var plates = '';
       [[50, 50, 14], [62, 42, 18], [76, 37, 20], [91, 36, 20], [105, 40, 16], [116, 47, 12]].forEach(function (p) {
-        plates += '<path d="M' + (p[0] - 7) + ' ' + (p[1] + 6) + 'L' + p[0] + ' ' + (p[1] - p[2]) + 'L' + (p[0] + 7) + ' ' + (p[1] + 6) + 'Z" fill="' + s.acc + '" stroke="#be185d" stroke-width="2" stroke-linejoin="round"/>' +
-                  '<path d="M' + (p[0] - 2) + ' ' + (p[1] + 2) + 'L' + p[0] + ' ' + (p[1] - p[2] + 6) + '" stroke="#fce7f3" stroke-width="1.6" stroke-linecap="round"/>';
+        plates += '<path d="M' + (p[0] - 7) + ' ' + (p[1] + 6) + 'L' + p[0] + ' ' + (p[1] - p[2]) + 'L' + (p[0] + 7) + ' ' + (p[1] + 6) + 'Z" fill="' + s.acc + '" stroke="' + s.ps + '" stroke-width="2" stroke-linejoin="round"/>' +
+                  '<path d="M' + (p[0] - 2) + ' ' + (p[1] + 2) + 'L' + p[0] + ' ' + (p[1] - p[2] + 6) + '" stroke="' + s.ph + '" stroke-width="1.6" stroke-linecap="round"/>';
       });
       body = plates +
         '<path d="M46 62C32 60 18 56 6 48c8 14 24 22 42 26Z" fill="' + A + '"' + st + '/>' +
-        '<path d="M10 50 2 40l12 6M16 54 10 42l12 8" fill="#fbcfe8" stroke="#be185d" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M10 50 2 40l12 6M16 54 10 42l12 8" fill="' + s.sp + '" stroke="' + s.ps + '" stroke-width="1.6" stroke-linejoin="round"/>' +
         '<path d="M52 74h13v26H50ZM100 74h13v26H98Z" fill="' + B + '"' + st + '/>' +
         '<path d="M40 66c4-22 36-32 64-26 18 4 24 18 16 32-12 10-64 12-78 2Z" fill="' + A + '"' + st + '/>' +
         '<path d="M50 74c18 6 46 6 64 0" fill="none" stroke="' + s.belly + '" stroke-width="4" stroke-linecap="round" opacity=".6"/>' +
@@ -119,10 +149,10 @@
         '<path d="M66 76h14v26H64ZM110 76h13v26h-15Z" fill="' + A + '"' + st + '/>' +
         '<g fill="' + s.spot + '" opacity=".9"><circle cx="70" cy="56" r="3"/><circle cx="86" cy="52" r="2.5"/><circle cx="96" cy="60" r="3"/><circle cx="60" cy="62" r="2"/></g>' +
         '<path d="M56 54c10-8 26-12 40-10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".4"/>' +
-        '<g fill="' + H + '" stroke="#6b21a8" stroke-width="1.5"><circle cx="121" cy="59" r="5"/><circle cx="139" cy="58" r="5"/><circle cx="126" cy="53" r="6"/><circle cx="134" cy="52" r="6"/><circle cx="130" cy="58" r="6"/></g>' +
-        '<path d="M124 50a4 4 0 0 1 5-2M132 49a4 4 0 0 1 5 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".75"/>' +
+        fun('<g fill="' + H + '" stroke="#6b21a8" stroke-width="1.5"><circle cx="121" cy="59" r="5"/><circle cx="139" cy="58" r="5"/><circle cx="126" cy="53" r="6"/><circle cx="134" cy="52" r="6"/><circle cx="130" cy="58" r="6"/></g>') +
+        fun('<path d="M124 50a4 4 0 0 1 5-2M132 49a4 4 0 0 1 5 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".75"/>') +
         '<path d="M133 73q4 3 8 0" fill="none" stroke="' + o + '" stroke-width="1.6" stroke-linecap="round"/>' +
-        cheek(136, 70) + eye(131, 66, 4.2);
+        cheek(136, 70) + eye(131, 66, 4.2) + fun(TONGUE('M139 74q1 9 6 8t1-8Z'));
     } else if (k === 'trice') {
       body =
         '<path d="M50 60C36 58 22 54 8 50c10 12 24 20 42 22Z" fill="' + A + '"' + st + '/>' +
@@ -136,12 +166,14 @@
         '<path d="M142 56l10-6-4 10Z" fill="url(#d-horn)" stroke="#8a7146" stroke-width="1.4" stroke-linejoin="round"/>' +
         '<path d="M66 76h14v26H64ZM104 76h13v26h-15Z" fill="' + A + '"' + st + '/>' +
         '<path d="M58 52c12-8 28-10 40-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".4"/>' +
-        ['#ef4444', '#f59e0b', '#facc15', '#22c55e', '#3b82f6', '#a855f7'].map(function (col, i) {
+        fun(['#ef4444', '#f59e0b', '#facc15', '#22c55e', '#3b82f6', '#a855f7'].map(function (col, i) {
           var x0 = 104 + i * 5.5, y0 = 25 - (i < 3 ? i * 2 : (5 - i) * 2);
           return '<path d="M' + x0 + ' ' + y0 + 'c-4 -12 -16 -16 -26 -10" fill="none" stroke="' + col + '" stroke-width="4.5" stroke-linecap="round"/>';
-        }).join('') +
+        }).join('')) +
         '<path d="M140 64q4 3 8 -1" fill="none" stroke="' + o + '" stroke-width="1.8" stroke-linecap="round"/>' +
-        cheek(136, 63) + eye(130, 58);
+        cheek(136, 63) + eye(130, 58) +
+        fun('<path d="M130 66c-9-5-11-12-6-15 2-1 5 0 6 2 1-2 4-3 6-2 5 3 3 10-6 15Z" fill="#ff4fa3" fill-opacity=".8" stroke="#9d174d" stroke-width="1.4"/><path d="M124 56 108 50" stroke="#9d174d" stroke-width="1.6"/>') +
+        fun(TONGUE('M144 65q1 8 6 7t0-8Z'));
     } else if (k === 'trex') {
       body =
         '<path d="M62 58C42 56 20 60 4 70c20-2 38 0 58 4Z" fill="' + A + '"' + st + '/>' +
@@ -156,9 +188,9 @@
         '<g stroke="' + s.acc + '" stroke-width="3" stroke-linecap="round" opacity=".45"><path d="M66 46l3 6M76 40l2 7M86 38l1 7M40 62l2 6M28 64l2 6"/></g>' +
         '<path d="M104 22c6-6 14-8 22-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".45"/>' +
         '<path d="M126 17c4-2 8-2 12 0" stroke="' + o + '" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<path d="M108 20c-8-16 10-28 28-20 9 4 10 13 3 15 0-7-9-11-16-8-7 3-9 9-15 13Z" fill="' + H + '" stroke="#a16207" stroke-width="1.8" stroke-linejoin="round"/>' +
-        '<path d="M116 10c5-5 12-6 17-3M113 15c3-3 6-4 9-4" fill="none" stroke="#fffbe0" stroke-width="1.6" stroke-linecap="round"/>' +
-        cheek(140, 33) + eye(132, 24);
+        fun('<path d="M108 20c-8-16 10-28 28-20 9 4 10 13 3 15 0-7-9-11-16-8-7 3-9 9-15 13Z" fill="' + H + '" stroke="#a16207" stroke-width="1.8" stroke-linejoin="round"/>') +
+        fun('<path d="M116 10c5-5 12-6 17-3M113 15c3-3 6-4 9-4" fill="none" stroke="#fffbe0" stroke-width="1.6" stroke-linecap="round"/>') +
+        fun(eye(122, 22, 3.8)) + cheek(140, 33) + eye(132, 24) + fun(TONGUE('M143 43q1 13 7 11t0-11Z'));
     } else if (k === 'brachio') {
       body =
         '<path d="M42 72C28 72 16 66 6 58c8 14 20 22 36 24Z" fill="' + A + '"' + st + '/>' +
@@ -171,10 +203,10 @@
         '<path d="M62 82h14v20H60ZM104 82h13v20h-15Z" fill="' + A + '"' + st + '/>' +
         '<g fill="' + s.spot + '" opacity=".9"><circle cx="62" cy="62" r="3.5"/><circle cx="76" cy="58" r="2.5"/><circle cx="86" cy="66" r="3"/><circle cx="100" cy="40" r="2.2"/><circle cx="106" cy="28" r="2"/></g>' +
         '<path d="M50 62c10-8 26-10 38-8M98 50c4-10 9-22 15-32" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".4"/>' +
-        '<g fill="' + H + '" stroke="#c2410c" stroke-width="1.5"><circle cx="114" cy="-1" r="4.5"/><circle cx="119" cy="-8" r="5"/><circle cx="127" cy="-10" r="5"/><circle cx="134" cy="-5" r="4.5"/></g>' +
-        '<path d="M124 3 117-2v10ZM124 3l7-5v10Z" fill="#22c55e" stroke="#15803d" stroke-width="1.3" stroke-linejoin="round"/><circle cx="124" cy="3" r="2.2" fill="#4ade80" stroke="#15803d" stroke-width="1"/>' +
+        fun('<g fill="' + H + '" stroke="#c2410c" stroke-width="1.5"><circle cx="114" cy="-1" r="4.5"/><circle cx="119" cy="-8" r="5"/><circle cx="127" cy="-10" r="5"/><circle cx="134" cy="-5" r="4.5"/></g>') +
+        fun('<path d="M124 3 117-2v10ZM124 3l7-5v10Z" fill="#22c55e" stroke="#15803d" stroke-width="1.3" stroke-linejoin="round"/><circle cx="124" cy="3" r="2.2" fill="#4ade80" stroke="#15803d" stroke-width="1"/>') +
         '<path d="M130 15q4 2 7 -1" fill="none" stroke="' + o + '" stroke-width="1.5" stroke-linecap="round"/>' +
-        cheek(131, 14) + eye(124, 11, 4.2);
+        cheek(131, 14) + eye(124, 11, 4.2) + fun(TONGUE('M134 15q1 7 5 6t0-6Z'));
     }
     return '<svg class="dino-svg ' + (extraClass || '') + '" viewBox="0 -18 160 128" aria-hidden="true">' + shadow + body + '</svg>';
   }
@@ -692,7 +724,7 @@
     bgCanvas = document.createElement('canvas'); bgCanvas.width = CW; bgCanvas.height = CH;
     var c = bgCanvas.getContext('2d');
     var g = c.createRadialGradient(CW / 2, CH / 2, 40, CW / 2, CH / 2, CW * 0.7);
-    g.addColorStop(0, '#5b3fa0'); g.addColorStop(1, '#1e0b48');
+    if (bwOn()) { g.addColorStop(0, '#5b3fa0'); g.addColorStop(1, '#1e0b48'); } else { g.addColorStop(0, '#4a3524'); g.addColorStop(1, '#1f150d'); }
     c.fillStyle = g; c.fillRect(0, 0, CW, CH);
     c.strokeStyle = 'rgba(255,230,180,.06)'; c.lineWidth = 1;
     for (var x = 0; x <= CW; x += 40) { c.beginPath(); c.moveTo(x + .5, 0); c.lineTo(x + .5, CH); c.stroke(); }
@@ -1090,12 +1122,13 @@
     var on = state.gfx === 'bwae', was = document.body.classList.contains('bwae');
     document.body.classList.toggle('bwae', on);
     document.title = on ? 'Dinö-Buddelei – BWÄÄÄ!' : 'Dino-Grabung';
+    if (bgCanvas) buildBg();
     if (on) bwWalk(document.body);
     else if (was) bwRestore(document.body);
   }
   function renderGfx() {
     var box = $('#gfxChoice'); box.innerHTML = '';
-    [['normal', 'Normal', 'Bunte Erdschichten, ruhig und übersichtlich.'], ['bwae', 'BWÄ-Modus', 'Völlig verrückt: Quatsch-Sprache, Regenbogen-Steine, Dino-Disco und alberne Geräusche.']].forEach(function (o) {
+    [['normal', 'Normal', 'Klassische Ausgrabung in Erdbraun, ruhig und übersichtlich.'], ['bwae', 'BWÄ-Modus', 'Knallbunt und völlig verrückt: Quatsch-Sprache, Glubschaugen, Frisuren, Dino-Disco und alberne Geräusche.']].forEach(function (o) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'gfx-opt ' + o[0]; b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', state.gfx === o[0] ? 'true' : 'false');
