@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Dino-Grabung</title>
-  <meta name="description" content="Grabe Dinosaurierknochen aus, setze die Dinos in Gehege und lass deinen Urzeitpark Münzen verdienen.">
+  <meta name="description" content="Grabe Ebene für Ebene tiefer, säubere Dinoknochen, setze die Dinos in Gehege und lass deinen Urzeitpark Münzen verdienen.">
   <meta name="theme-color" content="#2a1a0e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -45,6 +45,10 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></symbol>
     <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7Z"/><path d="M19 16c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5Z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><path d="M14.5 3.5 20.5 9.5"/><path d="M13 5l6 6-3.5 3.5-6-6Z"/><path d="M9.5 8.5 6 12c-1.5 1.5-1.5 3.5-.5 5l-2.5 3.5 3.5-2.5c1.5 1 3.5 1 5-.5l3.5-3.5"/><path d="M7 15l2 2"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></symbol>
     <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4a1.5 1.5 0 0 1 3 0v6.5M14 10.5V5.5a1.5 1.5 0 0 1 3 0V13M17 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8l-2.5-3.4a1.6 1.6 0 0 1 2.5-2L8 15"/></symbol>
 
     <!-- Spielsymbole (gefüllt, mehrschichtig) -->
@@ -102,12 +106,11 @@
         <span class="sr">Münzen:</span><b id="coinText">0</b>
         <small id="incomeText" class="sub"></small>
       </div>
-      <div class="stat energy" id="energyStat" title="Grab-Energie">
-        <svg class="g" aria-hidden="true"><use href="#g-bolt"/></svg>
-        <span class="sr">Energie:</span>
-        <div class="ebar"><i id="energyFill"></i><b id="energyText">0/0</b></div>
-        <small id="energyTimer" class="sub"></small>
-      </div>
+      <button class="stat depth" id="depthStat" type="button" title="Grabungstiefe">
+        <svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>
+        <span class="sr">Tiefe:</span><b id="depthText">Ebene 1</b>
+        <small id="depthSub" class="sub"></small>
+      </button>
     </div>
   </header>
 
@@ -117,24 +120,28 @@
       <div class="view-head">
         <div>
           <h1 class="title" id="t-dig">Dino-<span>Grabung</span></h1>
-          <p class="hint-line" id="digInfo">Tippe auf den Boden, um zu graben.</p>
+          <p class="hint-line" id="digInfo">Tippe oder wische über den Boden, um zu graben.</p>
         </div>
-        <button class="btn ghost" id="newFieldBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Neues Feld</span></button>
+        <div class="head-actions">
+          <button class="btn primary" id="cleanBtn" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-brush"/></svg><span id="cleanLabel">Knochen säubern</span></button>
+          <button class="btn ghost" id="deeperBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span>Tiefer graben</span></button>
+        </div>
       </div>
       <div class="sites" id="siteChips" role="radiogroup" aria-label="Fundort"></div>
+      <div class="depth-row"><span id="layerName"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></span><span id="layerNext"></span></div>
       <div class="field-wrap">
         <div class="field" id="field" role="grid" aria-label="Grabungsfeld"></div>
         <div class="field-done" id="fieldDone" hidden>
           <svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>
-          <p><b>Feld abgesucht!</b> <span id="fieldBonus"></span></p>
-          <button class="btn primary" id="nextFieldBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-shovel"/></svg><span>Nächstes Feld graben</span></button>
+          <p><b>Ebene geschafft!</b> <span id="fieldBonus"></span></p>
+          <button class="btn primary" id="nextFieldBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span id="nextFieldLabel">Tiefer graben</span></button>
         </div>
       </div>
       <div class="legend">
-        <span><svg class="g" aria-hidden="true"><use href="#g-bone"/></svg>Knochen</span>
+        <span><svg class="g" aria-hidden="true"><use href="#g-bone"/></svg>Knochen: danach säubern</span>
         <span><svg class="g" aria-hidden="true"><use href="#g-coin"/></svg>Münzen</span>
-        <span><svg class="g" aria-hidden="true"><use href="#g-amber"/></svg>Bernstein: +8 Energie</span>
-        <button class="btn ghost small" id="refillBtn" type="button"><svg class="g" aria-hidden="true"><use href="#g-bolt"/></svg><span id="refillLabel">Energie auffüllen</span></button>
+        <span><svg class="g" aria-hidden="true"><use href="#g-amber"/></svg>Bernstein: viele Münzen</span>
+        <span><svg class="g" aria-hidden="true"><use href="#g-stone"/></svg>Gestein</span>
       </div>
     </section>
 
@@ -143,7 +150,7 @@
       <div class="view-head">
         <div>
           <h1 class="title" id="t-bones">Knochen-<span>Lager</span></h1>
-          <p class="hint-line">Sind alle Knochen einer Art da, wird das Skelett lebendig. Setz den Dino in ein freies Gehege.</p>
+          <p class="hint-line">Nur saubere Knochen zählen. Sind alle Knochen einer Art da, wird das Skelett lebendig. Setz den Dino in ein freies Gehege.</p>
         </div>
       </div>
       <ul class="bone-list" id="boneList"></ul>
@@ -166,7 +173,7 @@
       <div class="view-head">
         <div>
           <h1 class="title" id="t-shop">Werk-<span>statt</span></h1>
-          <p class="hint-line">Bessere Werkzeuge und neue Fundorte mit seltenen Dinos.</p>
+          <p class="hint-line">Bessere Werkzeuge. Neue Fundorte öffnen sich, wenn du tief genug gräbst.</p>
         </div>
       </div>
       <h2 class="sub-title">Werkzeug</h2>
@@ -178,16 +185,37 @@
         <button class="btn ghost" id="soundBtn" type="button"></button>
         <button class="btn ghost danger" id="resetBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span>Spielstand löschen</span></button>
       </div>
-      <p class="foot">Dein Spielstand wird automatisch in diesem Browser gespeichert. Dinos verdienen auch, während du weg bist (bis zu 10 Minuten pro Gehege).</p>
+      <p class="foot">Dein Spielstand wird automatisch in diesem Browser gespeichert. Dinos verdienen auch, während du weg bist (bis zu 10 Minuten pro Gehege). Jeder Fundort merkt sich seine Tiefe.</p>
     </section>
   </main>
 
   <nav class="tabs" aria-label="Bereiche">
-    <button class="tab" type="button" data-view="dig" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-shovel"/></svg><span>Graben</span></button>
+    <button class="tab" type="button" data-view="dig" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-shovel"/></svg><span>Graben</span><b class="badge" id="digBadge" hidden></b></button>
     <button class="tab" type="button" data-view="bones"><svg class="i" aria-hidden="true"><use href="#i-bone"/></svg><span>Knochen</span><b class="badge" id="boneBadge" hidden></b></button>
     <button class="tab" type="button" data-view="park"><svg class="i" aria-hidden="true"><use href="#i-fence"/></svg><span>Park</span><b class="badge" id="parkBadge" hidden></b></button>
     <button class="tab" type="button" data-view="shop"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg><span>Werkstatt</span></button>
   </nav>
+
+  <div class="clean" id="clean" hidden role="dialog" aria-modal="true" aria-labelledby="cleanTitle">
+    <div class="clean-panel">
+      <div class="clean-head">
+        <div>
+          <p class="kicker"><span class="species" id="cleanSpecies"></span><span id="cleanKicker"></span></p>
+          <h2 id="cleanTitle">Knochen säubern</h2>
+        </div>
+        <button class="btn ghost small" id="cleanLater" type="button"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span>Später</span></button>
+      </div>
+      <div class="stage">
+        <canvas id="cleanCanvas" width="640" height="400" tabindex="0" aria-label="Knochen unter Dreck. Wischen oder tippen zum Säubern, Leertaste putzt mit der Tastatur."></canvas>
+        <div class="clean-done" id="cleanDone" hidden><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><b id="cleanDoneText">Sauber!</b></div>
+      </div>
+      <div class="clean-foot">
+        <div class="pbar big" id="cleanBar" role="progressbar" aria-label="Sauber" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="cleanFill"></i></div>
+        <b id="cleanPct">0 %</b>
+      </div>
+      <p class="clean-hint"><svg class="i" aria-hidden="true"><use href="#i-brush"/></svg>Wische mit dem Pinsel über den Knochen oder tippe auf Dreckklumpen. <span id="cleanQueue"></span></p>
+    </div>
+  </div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <div class="fx" id="fx" aria-hidden="true"></div>

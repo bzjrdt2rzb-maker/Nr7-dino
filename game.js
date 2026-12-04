@@ -1,4 +1,4 @@
-/* Dino-Grabung: Knochen ausgraben, Dinos zusammensetzen, im Park Münzen verdienen. */
+/* Dino-Grabung: Ebene für Ebene tiefer graben, Knochen säubern, Dinos zusammensetzen, im Park Münzen verdienen. */
 (function () {
   'use strict';
 
@@ -8,32 +8,35 @@
   var COLS = 6, ROWS = 6;
   var PEN_CAP_SECONDS = 600;     // so lange sammelt ein Gehege höchstens
   var MAX_PENS = 12;
-  var AMBER_ENERGY = 8;
+  var METERS_PER_LAYER = 2;
 
   var SPECIES = {
-    raptor:  { name: 'Velociraptor',  need: 4,  income: 1,  c: '#f59e0b', a: ['#fcd34d', '#d97706', '#92400e'], belly: '#fde68a', acc: '#7c2d12', eye: '#facc15' },
-    stego:   { name: 'Stegosaurus',   need: 6,  income: 4,  c: '#84cc16', a: ['#bef264', '#65a30d', '#365314'], belly: '#d9f99d', acc: '#f97316', eye: '#fde047' },
-    trice:   { name: 'Triceratops',   need: 8,  income: 10, c: '#a78bfa', a: ['#c4b5fd', '#7c3aed', '#4c1d95'], belly: '#ede9fe', acc: '#fb7185', eye: '#fde047' },
-    trex:    { name: 'Tyrannosaurus', need: 10, income: 25, c: '#f43f5e', a: ['#fda4af', '#e11d48', '#881337'], belly: '#ffe4e6', acc: '#7f1d1d', eye: '#fde047' },
-    brachio: { name: 'Brachiosaurus', need: 12, income: 60, c: '#2dd4bf', a: ['#99f6e4', '#0d9488', '#134e4a'], belly: '#ccfbf1', acc: '#0f766e', eye: '#fde047' }
+    raptor:  { name: 'Velociraptor',  short: 'Raptor',        need: 4,  income: 1,  c: '#f59e0b', a: ['#fcd34d', '#d97706', '#92400e'], belly: '#fde68a', acc: '#7c2d12', eye: '#facc15' },
+    stego:   { name: 'Stegosaurus',   short: 'Stegosaurus',   need: 6,  income: 4,  c: '#84cc16', a: ['#bef264', '#65a30d', '#365314'], belly: '#d9f99d', acc: '#f97316', eye: '#fde047' },
+    trice:   { name: 'Triceratops',   short: 'Triceratops',   need: 8,  income: 10, c: '#a78bfa', a: ['#c4b5fd', '#7c3aed', '#4c1d95'], belly: '#ede9fe', acc: '#fb7185', eye: '#fde047' },
+    trex:    { name: 'Tyrannosaurus', short: 'T-Rex',         need: 10, income: 25, c: '#f43f5e', a: ['#fda4af', '#e11d48', '#881337'], belly: '#ffe4e6', acc: '#7f1d1d', eye: '#fde047' },
+    brachio: { name: 'Brachiosaurus', short: 'Brachiosaurus', need: 12, income: 60, c: '#2dd4bf', a: ['#99f6e4', '#0d9488', '#134e4a'], belly: '#ccfbf1', acc: '#0f766e', eye: '#fde047' }
   };
   var ORDER = ['raptor', 'stego', 'trice', 'trex', 'brachio'];
 
+  // Knochenformen für die Säuber-Station
+  var SHAPES = { femur: 'Oberschenkel', rib: 'Rippe', skull: 'Schädel', vertebra: 'Wirbel', claw: 'Kralle' };
+  var SHAPE_KEYS = Object.keys(SHAPES);
+
+  // Fundorte: jeder geht endlos tief. Der nächste öffnet sich, wenn der vorige tief genug ist.
   var SITES = {
-    sand:    { name: 'Sandgrube',    desc: 'Weicher Sand, flache Schichten. Raptoren und Stegosaurier.', cost: 0,    depth: [1, 2], w: { raptor: 7, stego: 3 },            coins: [4, 10],   bones: 6, bonus: 15 },
-    canyon:  { name: 'Roter Canyon', desc: 'Harter Fels. Hier liegen Triceratops-Knochen.',              cost: 400,  depth: [2, 3], w: { raptor: 2, stego: 4, trice: 4 }, coins: [15, 35],  bones: 6, bonus: 60 },
-    volcano: { name: 'Vulkanhang',   desc: 'Tiefe Asche. Tyrannosaurus und Brachiosaurus.',               cost: 3000, depth: [2, 4], w: { trice: 2, trex: 4, brachio: 3 }, coins: [60, 140], bones: 7, bonus: 250 }
+    sand:    { name: 'Sandgrube',    soil: 'Sand',  desc: 'Weicher Sand, flache Schichten. Raptoren und Stegosaurier.', depth: [1, 2], w: { raptor: 7, stego: 3 },            coins: [4, 10],   bonus: 15,  unlock: null },
+    canyon:  { name: 'Roter Canyon', soil: 'Fels',  desc: 'Harter roter Fels. Hier liegen Triceratops-Knochen.',        depth: [2, 3], w: { raptor: 2, stego: 4, trice: 4 }, coins: [15, 35],  bonus: 60,  unlock: { site: 'sand', layer: 4 } },
+    volcano: { name: 'Vulkanhang',   soil: 'Asche', desc: 'Tiefe Asche. Tyrannosaurus und Brachiosaurus.',               depth: [2, 4], w: { trice: 2, trex: 4, brachio: 3 }, coins: [50, 120], bonus: 200, unlock: { site: 'canyon', layer: 5 } }
   };
   var SITE_ORDER = ['sand', 'canyon', 'volcano'];
 
   var UPGRADES = {
-    shovel:   { name: 'Schaufel',  icon: 'i-shovel', max: 2, cost: function (l) { return [150, 1500][l]; },
+    shovel:   { name: 'Schaufel', icon: 'i-shovel', max: 2, cost: function (l) { return [150, 1500][l]; },
                 desc: function (l) { return l >= 2 ? 'Gräbt 3 Schichten pro Tipp.' : 'Gräbt ' + (l + 2) + ' statt ' + (l + 1) + (l ? ' Schichten' : ' Schicht') + ' pro Tipp.'; } },
-    stamina:  { name: 'Ausdauer',  icon: 'g-bolt',   max: 8, cost: function (l) { return Math.round(50 * Math.pow(2, l)); },
-                desc: function () { return '+5 maximale Energie (jetzt ' + maxEnergy() + ').'; } },
-    regen:    { name: 'Erholung',  icon: 'i-refresh', max: 6, cost: function (l) { return Math.round(80 * Math.pow(2.2, l)); },
-                desc: function () { return 'Energie lädt schneller (jetzt alle ' + (regenMs() / 1000).toFixed(1).replace('.', ',') + ' s).'; } },
-    detector: { name: 'Detektor',  icon: 'i-sparkle', max: 1, cost: function () { return 500; },
+    brush:    { name: 'Pinsel',   icon: 'i-brush', max: 4, cost: function (l) { return Math.round(100 * Math.pow(2.5, l)); },
+                desc: function (l) { return l >= 4 ? 'Breiter Profi-Pinsel, putzt doppelt so schnell.' : 'Breiter und kräftiger: Knochen sind schneller sauber.'; } },
+    detector: { name: 'Detektor', icon: 'i-sparkle', max: 1, cost: function () { return 500; },
                 desc: function (l) { return l ? 'Funde glitzern schon zwei Schichten vorher.' : 'Funde glitzern schon zwei Schichten vorher statt einer.'; } }
   };
 
@@ -159,63 +162,74 @@
   function fresh() {
     var bones = {}; ORDER.forEach(function (k) { bones[k] = 0; });
     return {
-      v: 1, coins: 0, energy: 20, energyTs: Date.now(), lastTs: Date.now(),
-      up: { shovel: 0, stamina: 0, regen: 0, detector: 0 },
+      v: 2, coins: 0, lastTs: Date.now(),
+      up: { shovel: 0, brush: 0, detector: 0 },
       sites: { sand: true, canyon: false, volcano: false }, site: 'sand',
-      fields: {}, bones: bones,
+      layer: { sand: 1, canyon: 1, volcano: 1 },
+      fields: {}, bones: bones, dirty: [], nextId: 1,
       pens: [{ dino: null, level: 1, stored: 0 }],
-      seen: {}, sound: true, stats: { dug: 0, dinos: 0 }
+      sound: true, stats: { dug: 0, dinos: 0, cleaned: 0 }
     };
   }
   function load() {
-    try {
-      var s = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (s && s.v === 1) {
-        var f = fresh();
-        Object.keys(f).forEach(function (k) { if (s[k] === undefined) s[k] = f[k]; });
-        ORDER.forEach(function (k) { if (typeof s.bones[k] !== 'number') s.bones[k] = 0; });
-        Object.keys(f.up).forEach(function (k) { if (typeof s.up[k] !== 'number') s.up[k] = 0; });
-        return s;
-      }
-    } catch (e) { /* kaputt oder privat: neu anfangen */ }
-    return fresh();
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* kaputt oder privat */ }
+    if (!s || (s.v !== 1 && s.v !== 2)) return fresh();
+    var f = fresh();
+    if (s.v === 1) { // alter Stand mit Energie: Münzen, Knochen, Gehege und Fundorte bleiben
+      s = { v: 2, coins: s.coins || 0, lastTs: s.lastTs || Date.now(), up: { shovel: (s.up && s.up.shovel) || 0, brush: 0, detector: (s.up && s.up.detector) || 0 },
+            sites: s.sites || f.sites, site: s.site || 'sand', bones: s.bones || f.bones, pens: s.pens || f.pens, sound: s.sound !== false, stats: f.stats };
+    }
+    Object.keys(f).forEach(function (k) { if (s[k] === undefined) s[k] = f[k]; });
+    ORDER.forEach(function (k) { if (typeof s.bones[k] !== 'number') s.bones[k] = 0; });
+    Object.keys(f.up).forEach(function (k) { if (typeof s.up[k] !== 'number') s.up[k] = 0; });
+    SITE_ORDER.forEach(function (k) { if (typeof s.layer[k] !== 'number') s.layer[k] = 1; });
+    if (!SITES[s.site] || !s.sites[s.site]) s.site = 'sand';
+    return s;
   }
   function save() {
     state.lastTs = Date.now();
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* voll oder privat */ }
   }
 
-  function maxEnergy() { return 20 + 5 * state.up.stamina; }
-  function regenMs() { return 3000 * Math.pow(0.8, state.up.regen); }
   function power() { return 1 + state.up.shovel; }
+  function brushRadius() { return 46 + 8 * state.up.brush; }
+  function brushPower() { return 1 + 0.3 * state.up.brush; }
   function penIncome(p) { return p.dino ? SPECIES[p.dino].income * (1 + 0.6 * (p.level - 1)) : 0; }
   function penCap(p) { return penIncome(p) * PEN_CAP_SECONDS; }
   function penUpCost(p) { return Math.round(SPECIES[p.dino].income * 45 * Math.pow(1.9, p.level - 1)); }
   function buildCost() { return Math.round(80 * Math.pow(2.6, state.pens.length - 1)); }
-  function refillCost() { return Math.round(30 * Math.pow(1.6, state.up.stamina) * (1 + SITE_ORDER.indexOf(state.site))); }
   function totalIncome() { return state.pens.reduce(function (s, p) { return s + penIncome(p); }, 0); }
   function freePen() { for (var i = 0; i < state.pens.length; i++) if (!state.pens[i].dino) return i; return -1; }
+  function curLayer() { return state.layer[state.site]; }
+  function depthScale(n) { return 1 + 0.15 * (n - 1); }
 
-  // ---------- Feld ----------
-  function newField(site) {
-    var S = SITES[site], n = COLS * ROWS, tiles = [], i;
-    for (i = 0; i < n; i++) { var d = rnd(S.depth[0], S.depth[1]); tiles.push({ d: d, max: d, item: null }); }
-    var spots = shuffle(Array.from({ length: n }, function (_, i) { return i; }));
-    var items = [];
-    for (i = 0; i < S.bones; i++) items.push({ t: 'bone', sp: pick(S.w) });
-    for (i = 0; i < 3; i++) items.push({ t: 'coin', n: rnd(S.coins[0], S.coins[1]) });
-    items.push({ t: 'amber' });
+  // ---------- Feld (eine Ebene) ----------
+  function newField(site, n) {
+    var S = SITES[site], cells = COLS * ROWS, tiles = [], i;
+    var lo = Math.min(5, S.depth[0] + Math.floor((n - 1) / 4)), hi = Math.min(6, S.depth[1] + Math.floor((n - 1) / 3));
+    if (lo > hi) lo = hi;
+    for (i = 0; i < cells; i++) { var d = rnd(lo, hi); tiles.push({ d: d, max: d, item: null }); }
+    // Je tiefer, desto häufiger die selteneren Arten des Fundorts
+    var w = {}, rank = 0;
+    Object.keys(S.w).forEach(function (k) { w[k] = S.w[k] * (1 + 0.2 * (n - 1) * rank); rank++; });
+    var spots = shuffle(Array.from({ length: cells }, function (_, j) { return j; }));
+    var items = [], nb = Math.min(8, 5 + Math.floor(n / 4)), sc = depthScale(n);
+    for (i = 0; i < nb; i++) items.push({ t: 'bone', sp: pick(w), shape: SHAPE_KEYS[rnd(0, SHAPE_KEYS.length - 1)] });
+    for (i = 0; i < 3; i++) items.push({ t: 'coin', n: Math.round(rnd(S.coins[0], S.coins[1]) * sc) });
+    if (n % 2 === 1 || Math.random() < 0.5) items.push({ t: 'amber', n: Math.round(S.coins[1] * 3 * sc) });
     for (i = 0; i < 3; i++) items.push({ t: 'stone' });
     items.forEach(function (it, j) {
       var t = tiles[spots[j]];
       t.item = it;
-      if (it.t === 'bone' && t.max < S.depth[1]) { t.d = t.max = t.max + 1; } // Knochen liegen eher tief
+      if (it.t === 'bone' && t.max < hi) { t.d = t.max = t.max + 1; } // Knochen liegen eher tief
     });
-    return { site: site, tiles: tiles, done: false };
+    return { id: state.nextId++, site: site, layer: n, tiles: tiles, done: false };
   }
   function field() {
-    if (!state.fields[state.site]) state.fields[state.site] = newField(state.site);
-    return state.fields[state.site];
+    var f = state.fields[state.site];
+    if (!f || f.layer !== curLayer()) f = state.fields[state.site] = newField(state.site, curLayer());
+    return f;
   }
   function remaining(f) { return f.tiles.filter(function (t) { return t.item && t.item.t !== 'stone' && t.d > 0; }).length; }
 
@@ -346,37 +360,35 @@
     $('#coinText').textContent = fmt(state.coins);
     var inc = totalIncome();
     $('#incomeText').textContent = inc ? '+' + fmt(inc) + '/s' : '';
-    var max = maxEnergy();
-    $('#energyFill').style.width = Math.min(100, state.energy / max * 100) + '%';
-    $('#energyText').textContent = state.energy + '/' + max;
-    $('#energyStat').classList.toggle('low', state.energy < 3);
-    if (state.energy >= max) $('#energyTimer').textContent = 'voll';
-    else {
-      var left = Math.ceil((regenMs() - (Date.now() - state.energyTs)) / 1000);
-      $('#energyTimer').textContent = '+1 in ' + Math.max(0, left) + ' s';
-    }
+    var n = curLayer();
+    $('#depthText').textContent = 'Ebene ' + n;
+    $('#depthSub').textContent = (n * METERS_PER_LAYER) + ' m · ' + SITES[state.site].name;
+    var dirty = state.dirty.length;
+    var db = $('#digBadge'); db.hidden = !dirty; db.textContent = dirty;
     var ready = ORDER.filter(function (k) { return state.bones[k] >= SPECIES[k].need; }).length;
     var bb = $('#boneBadge'); bb.hidden = !ready; bb.textContent = ready;
     var full = state.pens.filter(function (p) { return p.dino && p.stored >= penCap(p) * 0.999; }).length;
     var pb = $('#parkBadge'); pb.hidden = !full; pb.textContent = full;
   }
 
-  // Grabung
+  // ---------- Grabung ----------
+  function itemName(it) {
+    if (it.t === 'bone') return SPECIES[it.sp].short + '-' + SHAPES[it.shape] + (it.dirty ? ' (schmutzig)' : '');
+    if (it.t === 'coin') return it.n + ' Münzen';
+    if (it.t === 'amber') return 'Bernstein, ' + it.n + ' Münzen wert';
+    return 'Gestein';
+  }
   function tileLabel(t, i) {
     var pos = 'Reihe ' + (Math.floor(i / COLS) + 1) + ', Feld ' + (i % COLS + 1) + ': ';
     if (t.d > 0) return pos + 'noch ' + t.d + (t.d === 1 ? ' Schicht' : ' Schichten');
     if (!t.item) return pos + 'leer';
-    return pos + itemName(t.item);
-  }
-  function itemName(it) {
-    if (it.t === 'bone') return SPECIES[it.sp].name + '-Knochen';
-    if (it.t === 'coin') return it.n + ' Münzen';
-    if (it.t === 'amber') return 'Bernstein';
-    return 'Gestein';
+    return pos + itemName(t.item) + (t.item.dirty ? ', antippen zum Säubern' : '');
   }
   function itemHTML(it) {
     var sym = { bone: 'g-bone', coin: 'g-coin', amber: 'g-amber', stone: 'g-stone' }[it.t];
-    return '<span class="item taken">' + icon(sym) + (it.t === 'bone' ? '<i class="tint" style="background:' + SPECIES[it.sp].c + '"></i>' : '') + '</span>';
+    var cls = it.dirty ? 'item dirty' : 'item taken';
+    return '<span class="' + cls + '">' + icon(sym) + (it.t === 'bone' ? '<i class="tint" style="background:' + SPECIES[it.sp].c + '"></i>' : '') +
+      (it.dirty ? '<i class="brush-hint">' + icon('i-brush') + '</i>' : '') + '</span>';
   }
   function updateTile(el, t, i) {
     el.dataset.d = t.d;
@@ -386,26 +398,40 @@
     if (t.d > 0) { layers = '<span class="layers">'; for (var j = 0; j < t.d; j++) layers += '<i></i>'; layers += '</span>'; }
     el.innerHTML = t.d > 0 ? layers : (t.item ? itemHTML(t.item) : '');
     el.setAttribute('aria-label', tileLabel(t, i));
-    el.disabled = false;
-    el.setAttribute('aria-disabled', t.d === 0 ? 'true' : 'false');
   }
-  function renderSites(box, onPick) {
+  function renderSites(box) {
     box.innerHTML = '';
     SITE_ORDER.forEach(function (k) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'site-chip'; b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', state.site === k ? 'true' : 'false');
-      b.innerHTML = icon(state.sites[k] ? 'i-pin' : 'i-lock') + esc(SITES[k].name);
-      if (!state.sites[k]) { b.disabled = true; b.title = 'In der Werkstatt freischalten'; }
-      b.addEventListener('click', function () { onPick(k); });
+      b.innerHTML = icon(state.sites[k] ? 'i-pin' : 'i-lock') + esc(SITES[k].name) + (state.sites[k] ? ' <small>E' + state.layer[k] + '</small>' : '');
+      if (!state.sites[k]) { b.disabled = true; b.title = unlockText(k); }
+      b.addEventListener('click', function () { if (k !== state.site) switchSite(k); });
       box.appendChild(b);
     });
   }
+  function switchSite(k) {
+    state.site = k; sfx.click(); save(); renderHud();
+    if (view === 'dig') renderDig(); else setView('dig');
+  }
+  function unlockText(k) {
+    var u = SITES[k].unlock;
+    return u ? 'Erreiche Ebene ' + u.layer + ' in: ' + SITES[u.site].name : '';
+  }
+  function nextUnlock() {
+    for (var i = 0; i < SITE_ORDER.length; i++) {
+      var k = SITE_ORDER[i], u = SITES[k].unlock;
+      if (!state.sites[k] && u && u.site === state.site) return { site: k, layer: u.layer };
+    }
+    return null;
+  }
   function renderDig() {
     document.body.dataset.site = state.site;
-    renderSites($('#siteChips'), function (k) { if (k !== state.site) { state.site = k; sfx.click(); save(); renderDig(); } });
+    renderSites($('#siteChips'));
     var f = field(), box = $('#field');
     box.innerHTML = '';
+    box.style.setProperty('--depth', Math.max(0.7, 1 - 0.03 * (f.layer - 1)));
     f.tiles.forEach(function (t, i) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'tile'; b.dataset.i = i;
@@ -413,89 +439,402 @@
       box.appendChild(b);
     });
     renderDigInfo();
-    renderRefill();
   }
   function renderDigInfo() {
-    var f = field(), r = remaining(f);
-    $('#digInfo').textContent = f.done ? 'Alles gefunden. Weiter zum nächsten Feld!'
-      : (state.stats.dug === 0 ? 'Tippe auf den Boden, um zu graben. Glitzern verrät einen Fund.'
-      : SITES[state.site].name + ': noch ' + r + (r === 1 ? ' Fund' : ' Funde') + ' im Boden.');
+    var f = field(), r = remaining(f), n = f.layer, S = SITES[state.site];
+    $('#digInfo').textContent = f.done ? 'Ebene ' + n + ' ist abgesucht. Weiter nach unten!'
+      : (state.stats.dug === 0 ? 'Tippe oder wische über den Boden, um zu graben. Glitzern verrät einen Fund.'
+      : 'Noch ' + r + (r === 1 ? ' Fund' : ' Funde') + ' in dieser Ebene.');
+    $('#layerName').textContent = 'Ebene ' + n + ' · ' + (n * METERS_PER_LAYER) + ' m tief · ' + S.soil;
+    var nu = nextUnlock();
+    $('#layerNext').innerHTML = nu ? icon('i-lock') + 'Ab Ebene ' + nu.layer + ': ' + esc(SITES[nu.site].name) : '';
     $('#fieldDone').hidden = !f.done;
-    if (f.done) $('#fieldBonus').innerHTML = 'Bonus: ' + coinPrice(SITES[state.site].bonus);
+    if (f.done) {
+      $('#fieldBonus').innerHTML = 'Bonus: ' + coinPrice(layerBonus(n));
+      $('#nextFieldLabel').textContent = 'Tiefer graben: Ebene ' + (n + 1);
+    }
+    var c = state.dirty.length, cb = $('#cleanBtn');
+    cb.hidden = !c;
+    $('#cleanLabel').textContent = c === 1 ? '1 Knochen säubern' : c + ' Knochen säubern';
+    $('#deeperBtn').classList.toggle('primary', f.done);
+    $('#deeperBtn').classList.toggle('ghost', !f.done);
   }
-  function renderRefill() {
-    var b = $('#refillBtn'), c = refillCost();
-    $('#refillLabel').innerHTML = 'Auffüllen ' + coinPrice(c);
-    b.disabled = state.coins < c || state.energy >= maxEnergy();
-    b.setAttribute('aria-label', 'Energie auffüllen für ' + c + ' Münzen');
-  }
+  function layerBonus(n) { return Math.round(SITES[state.site].bonus * (1 + 0.25 * (n - 1))); }
 
+  // Graben per Tippen und Wischen
+  var swipe = null, pendingClean = null;
+  function digTileEl(el, first) {
+    var f = field(), i = +el.dataset.i, t = f.tiles[i];
+    if (!t) return;
+    if (t.d > 0) dig(i, el);
+    else if (first && t.item && t.item.dirty) {
+      var e = entryFor(f.id, i);
+      if (e) pendingClean = e.id;
+    }
+  }
   function dig(i, el) {
     var f = field(), t = f.tiles[i];
     if (!t || t.d <= 0 || f.done) return;
-    if (state.energy < 1) {
-      sfx.empty(); bump($('#energyStat')); var es = $('#energyStat'); es.classList.remove('shake'); void es.offsetWidth; es.classList.add('shake');
-      toast('Keine Energie mehr. Warte kurz oder fülle sie mit Münzen auf.', 'g-bolt');
-      return;
-    }
-    if (state.energy >= maxEnergy()) state.energyTs = Date.now();
-    state.energy--;
     state.stats.dug++;
     t.d = Math.max(0, t.d - power());
     sfx.dig(); vibrate(8);
     crumbs(el, 9);
     el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
     updateTile(el, t, i);
-    if (t.d === 0) reveal(t, el);
+    if (t.d === 0) reveal(f, t, i, el);
     if (!f.done && remaining(f) === 0) finishField();
-    renderDigInfo(); renderHud(); renderRefill();
+    renderDigInfo(); renderHud();
     save();
   }
-  function reveal(t, el) {
+  function reveal(f, t, i, el) {
     var it = t.item, span = el.querySelector('.item');
     if (span) span.classList.remove('taken');
     if (!it) return;
     if (it.t === 'bone') {
-      var sp = SPECIES[it.sp];
-      state.bones[it.sp]++;
+      it.dirty = true;
+      var entry = { id: state.nextId++, sp: it.sp, shape: it.shape, site: f.site, layer: f.layer, field: f.id, i: i };
+      state.dirty.push(entry);
+      updateTile(el, t, i);
       sfx.bone(); vibrate(20);
-      floaty(el, '+1 ' + sp.name, 'gold');
-      fly(el, $('.tab[data-view="bones"]'), 'g-bone', function () { bump($('.tab[data-view="bones"]')); renderHud(); });
-      if (state.bones[it.sp] === sp.need) {
-        setTimeout(function () { toast('Alle Knochen für <b>' + sp.name + '</b>! Ab ins Gehege.', 'g-bone'); sfx.fanfare(); }, 500);
-      }
-    } else if (it.t === 'coin') {
+      floaty(el, SPECIES[it.sp].short + '-' + SHAPES[it.shape] + '!', 'gold');
+      if (!pendingClean) pendingClean = entry.id;
+      bump($('.tab[data-view="dig"]'));
+      return;
+    }
+    if (it.t === 'coin') {
       sfx.coin(); floaty(el, '+' + it.n, 'gold');
       fly(el, $('#coinStat'), 'g-coin', function () { addCoins(it.n); });
     } else if (it.t === 'amber') {
-      sfx.amber(); floaty(el, '+' + AMBER_ENERGY + ' Energie', 'green');
-      state.energy = Math.max(state.energy, Math.min(maxEnergy(), state.energy + AMBER_ENERGY));
-      fly(el, $('#energyStat'), 'g-amber', function () { bump($('#energyStat')); });
+      sfx.amber(); floaty(el, 'Bernstein! +' + it.n, 'gold');
+      fly(el, $('#coinStat'), 'g-amber', function () { addCoins(it.n); });
     } else {
       sfx.stone(); floaty(el, 'Nur Gestein');
     }
-    setTimeout(function () { if (span) span.classList.add('taken'); }, 900);
+    setTimeout(function () { if (span && !it.dirty) span.classList.add('taken'); }, 900);
   }
   function finishField() {
     var f = field(); f.done = true;
-    var bonus = SITES[state.site].bonus;
-    setTimeout(function () { addCoins(bonus); sfx.fanfare(); toast('Feld abgesucht: +' + bonus + ' Münzen Bonus', 'g-coin'); }, 700);
+    var bonus = layerBonus(f.layer);
+    setTimeout(function () { addCoins(bonus); sfx.fanfare(); toast('Ebene ' + f.layer + ' geschafft: +' + bonus + ' Münzen', 'g-coin'); }, 700);
   }
-  function nextField() {
-    state.fields[state.site] = newField(state.site);
-    sfx.click(); save(); renderDig();
+  function askDeeper() {
+    var f = field(), r = remaining(f);
+    if (!f.done && r > 0) {
+      showModal({ title: 'Schon tiefer graben?', body: '<p>In Ebene ' + f.layer + ' liegen noch ' + r + (r === 1 ? ' Fund' : ' Funde') + '. Die bleiben dann im Boden.</p>',
+        actions: [{ label: 'Hier weitergraben', primary: true, icon: 'i-shovel' }, { label: 'Tiefer graben', icon: 'i-layers', run: deeper }] });
+    } else deeper();
+  }
+  function deeper() {
+    state.layer[state.site]++;
+    delete state.fields[state.site];
+    tone(330, 0.3, 'sine', 0.12, 0, 160); noise(0.35, 0.25, 400);
+    save(); renderHud(); renderDig();
+    var w = $('.field-wrap'); w.classList.remove('descend'); void w.offsetWidth; w.classList.add('descend');
     var first = $('#field .tile'); if (first) first.focus({ preventScroll: true });
+    checkUnlocks();
   }
-  function addCoins(n) { state.coins += n; bump($('#coinStat')); renderHud(); if (view === 'dig') renderRefill(); }
+  function checkUnlocks() {
+    SITE_ORDER.forEach(function (k) {
+      var u = SITES[k].unlock;
+      if (state.sites[k] || !u || state.layer[u.site] < u.layer) return;
+      state.sites[k] = true; save();
+      sfx.fanfare();
+      showModal({ title: 'Neuer Fundort: ' + SITES[k].name, body: '<p>' + esc(SITES[k].desc) + '</p><p>Du kannst jederzeit oben zwischen den Fundorten wechseln. Jeder merkt sich seine Tiefe.</p>',
+        actions: [{ label: 'Dorthin wechseln', primary: true, icon: 'i-pin', run: function () { switchSite(k); } }, { label: 'Hier bleiben', icon: 'i-shovel', run: renderDig }] });
+    });
+  }
+  function addCoins(n) { state.coins += n; bump($('#coinStat')); renderHud(); }
 
-  // Knochen
+  // ---------- Säuber-Station ----------
+  var CW = 640, CH = 400, CELL = 16, GX = CW / CELL, GY = CH / CELL;
+  var cleanCache = {}, cl = null, cleanCanvas, cctx, bgCanvas;
+  var DIRT = {
+    sand:    ['#9a6b3c', '#b7854d', '#d4a76a', '#7f5530'],
+    canyon:  ['#7d3420', '#a84d2c', '#cf7451', '#5e2416'],
+    volcano: ['#2b2623', '#47403b', '#6b625b', '#1b1714']
+  };
+  function entryFor(fid, i) { for (var j = 0; j < state.dirty.length; j++) if (state.dirty[j].field === fid && state.dirty[j].i === i) return state.dirty[j]; return null; }
+
+  function rr(p, x, y, w, h, r) { if (p.roundRect) p.roundRect(x, y, w, h, r); else p.rect(x, y, w, h); }
+  function circ(p, x, y, r) { p.moveTo(x + r, y); p.arc(x, y, r, 0, Math.PI * 2); }
+  function ell(p, x, y, rx, ry) { p.moveTo(x + rx, y); p.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
+  // Jede Form: mehrere Teile (werden einzeln gefüllt), Löcher, Zähne, Risse, Position
+  function shapeDef(shape) {
+    var parts = [], holes = [], teeth = null, cracks = new Path2D(), x = 320, y = 200, rot = 0, p;
+    if (shape === 'femur') {
+      rot = -0.12;
+      [[-150, -34], [-150, 34], [150, -34], [150, 34]].forEach(function (c) { p = new Path2D(); circ(p, c[0], c[1], 44); parts.push(p); });
+      p = new Path2D(); p.rect(-150, -26, 300, 52); parts.push(p);
+      cracks = new Path2D('M-70 -6l18 8 14-10 12 6M50 10l18-6 12 8M-170 -40l14 10');
+    } else if (shape === 'rib') {
+      y = 215;
+      p = new Path2D(); p.moveTo(-220, 120); p.quadraticCurveTo(-50, -210, 220, 40); p.lineTo(206, 88); p.quadraticCurveTo(-40, -130, -176, 142); p.closePath(); parts.push(p);
+      p = new Path2D(); circ(p, -200, 132, 36); parts.push(p);
+      cracks = new Path2D('M-60 -40l10 16M60 -30l6 18M140 10l-4 16');
+    } else if (shape === 'skull') {
+      p = new Path2D(); p.moveTo(-190, -10); p.bezierCurveTo(-180, -110, -20, -130, 60, -90); p.bezierCurveTo(130, -60, 210, -30, 220, 10);
+      p.bezierCurveTo(222, 40, 180, 50, 120, 50); p.lineTo(-60, 70); p.bezierCurveTo(-150, 80, -200, 50, -190, -10); p.closePath(); parts.push(p);
+      p = new Path2D(); ell(p, -40, -40, 38, 30); holes.push(p);
+      p = new Path2D(); ell(p, -125, -5, 30, 24); holes.push(p);
+      p = new Path2D(); ell(p, 160, -8, 18, 10); holes.push(p);
+      teeth = new Path2D();
+      for (var tx = -40; tx <= 110; tx += 22) { var ty = 50 + (120 - tx) * (20 / 180); teeth.moveTo(tx - 8, ty - 4); teeth.lineTo(tx + 8, ty - 4); teeth.lineTo(tx, ty + 22); teeth.closePath(); }
+      cracks = new Path2D('M30 -70l14 18-6 14M-160 30l18 4M90 0l20 12');
+    } else if (shape === 'vertebra') {
+      y = 250;
+      p = new Path2D(); rr(p, -70, -20, 140, 110, 30); parts.push(p);
+      p = new Path2D(); p.moveTo(-32, -10); p.lineTo(-14, -172); p.quadraticCurveTo(0, -186, 14, -172); p.lineTo(32, -10); p.closePath(); parts.push(p);
+      p = new Path2D(); rr(p, -178, -6, 356, 42, 21); parts.push(p);
+      p = new Path2D(); ell(p, 0, 22, 22, 18); holes.push(p);
+      cracks = new Path2D('M-40 60l16-8 10 10M-120 10l12 14M6 -120l-8 20');
+    } else { // claw
+      y = 205;
+      p = new Path2D(); p.moveTo(-170, 90); p.bezierCurveTo(-170, -60, 40, -150, 190, -60); p.bezierCurveTo(60, -90, -60, -20, -80, 100); p.closePath(); parts.push(p);
+      p = new Path2D(); ell(p, -125, 105, 62, 34); parts.push(p);
+      cracks = new Path2D('M-120 20l16 10M-40 -50l10 14M60 -80l14 8');
+    }
+    return { parts: parts, holes: holes, teeth: teeth, cracks: cracks, x: x, y: y, rot: rot };
+  }
+  function drawBone(ctx, def, site, maskOnly) {
+    ctx.save(); ctx.translate(def.x, def.y); ctx.rotate(def.rot);
+    if (maskOnly) { ctx.fillStyle = '#000'; def.parts.forEach(function (p) { ctx.fill(p); }); ctx.restore(); return; }
+    var dark = site === 'volcano';
+    ctx.save(); ctx.translate(10, 16); ctx.fillStyle = 'rgba(20,10,4,.45)'; def.parts.forEach(function (p) { ctx.fill(p); }); ctx.restore();
+    ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = dark ? '#4a3b28' : '#7a6038';
+    def.parts.forEach(function (p) { ctx.stroke(p); });
+    if (def.teeth) { ctx.fillStyle = '#fff8e6'; ctx.fill(def.teeth); ctx.lineWidth = 3; ctx.stroke(def.teeth); ctx.lineWidth = 12; }
+    var g = ctx.createLinearGradient(0, -170, 0, 160);
+    g.addColorStop(0, '#fffdf4'); g.addColorStop(0.5, dark ? '#d9cba8' : '#ecdfbd'); g.addColorStop(1, dark ? '#9c875e' : '#c4ab7b');
+    ctx.fillStyle = g; def.parts.forEach(function (p) { ctx.fill(p); });
+    def.parts.forEach(function (p) {
+      ctx.save(); ctx.clip(p);
+      var h = ctx.createLinearGradient(0, -170, 0, 40); h.addColorStop(0, 'rgba(255,255,255,.55)'); h.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = h; ctx.fillRect(-320, -220, 640, 260);
+      ctx.strokeStyle = 'rgba(110,80,40,.45)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke(def.cracks);
+      ctx.fillStyle = 'rgba(140,110,60,.18)';
+      for (var i = 0; i < 26; i++) { ctx.beginPath(); ctx.arc(-240 + ((i * 97) % 480), -150 + ((i * 53) % 300), 2 + (i % 3), 0, 7); ctx.fill(); }
+      ctx.restore();
+    });
+    def.holes.forEach(function (p) { ctx.fillStyle = '#3b2a1a'; ctx.fill(p); ctx.lineWidth = 4; ctx.strokeStyle = '#7a6038'; ctx.stroke(p); });
+    ctx.restore();
+  }
+  function buildBg() {
+    bgCanvas = document.createElement('canvas'); bgCanvas.width = CW; bgCanvas.height = CH;
+    var c = bgCanvas.getContext('2d');
+    var g = c.createRadialGradient(CW / 2, CH / 2, 40, CW / 2, CH / 2, CW * 0.7);
+    g.addColorStop(0, '#4a3524'); g.addColorStop(1, '#1f150d');
+    c.fillStyle = g; c.fillRect(0, 0, CW, CH);
+    c.strokeStyle = 'rgba(255,230,180,.06)'; c.lineWidth = 1;
+    for (var x = 0; x <= CW; x += 40) { c.beginPath(); c.moveTo(x + .5, 0); c.lineTo(x + .5, CH); c.stroke(); }
+    for (var y = 0; y <= CH; y += 40) { c.beginPath(); c.moveTo(0, y + .5); c.lineTo(CW, y + .5); c.stroke(); }
+    c.fillStyle = 'rgba(255,230,180,.25)'; c.font = '700 13px Nunito, sans-serif';
+    for (var m = 1; m < 16; m++) c.fillRect(m * 40, CH - 10, 1, 10);
+    c.fillText('cm', 8, CH - 14);
+  }
+  function makeClean(entry) {
+    var def = shapeDef(entry.shape);
+    var boneImg = document.createElement('canvas'); boneImg.width = CW; boneImg.height = CH;
+    drawBone(boneImg.getContext('2d'), def, entry.site, false);
+    var mc = document.createElement('canvas'); mc.width = CW; mc.height = CH;
+    var mx = mc.getContext('2d'); drawBone(mx, def, entry.site, true);
+    var data = mx.getImageData(0, 0, CW, CH).data;
+    var N = GX * GY, mask = new Uint8Array(N), dirt = new Uint8Array(N), gx, gy, i;
+    for (gy = 0; gy < GY; gy++) for (gx = 0; gx < GX; gx++) {
+      var pts = [[8, 8], [3, 3], [13, 3], [3, 13], [13, 13]];
+      for (var k = 0; k < pts.length; k++) { var px = gx * CELL + pts[k][0], py = gy * CELL + pts[k][1]; if (data[(py * CW + px) * 4 + 3] > 40) { mask[gy * GX + gx] = 1; break; } }
+    }
+    var s1 = Math.random() * 10, s2 = Math.random() * 10;
+    for (gy = 0; gy < GY; gy++) for (gx = 0; gx < GX; gx++) {
+      var reach = 2.4 + 1.6 * Math.sin(gx * 0.45 + s1) * Math.cos(gy * 0.55 + s2) + Math.random() * 0.8, R = Math.ceil(reach);
+      for (var dy = -R; dy <= R && !dirt[gy * GX + gx]; dy++) for (var dx = -R; dx <= R; dx++) {
+        var nx = gx + dx, ny = gy + dy;
+        if (nx >= 0 && ny >= 0 && nx < GX && ny < GY && mask[ny * GX + nx] && Math.hypot(dx, dy) <= reach) { dirt[gy * GX + gx] = 1; break; }
+      }
+    }
+    var base = Math.min(6, 2 + Math.floor((entry.layer - 1) / 3) + SITE_ORDER.indexOf(entry.site) * 0.5);
+    var hp = new Float32Array(N), max = new Float32Array(N), jit = new Float32Array(N * 3), cells = [], maskCount = 0;
+    for (i = 0; i < N; i++) {
+      jit[i * 3] = (Math.random() - .5) * 6; jit[i * 3 + 1] = (Math.random() - .5) * 6; jit[i * 3 + 2] = Math.random();
+      if (dirt[i]) { hp[i] = max[i] = base * (0.7 + Math.random() * 0.6) * (mask[i] ? 1 : 0.7); cells.push(i); }
+      if (mask[i]) maskCount++;
+    }
+    return { entry: entry, boneImg: boneImg, mask: mask, hp: hp, max: max, jit: jit, cells: cells, maskCount: maskCount, clean: 0,
+             particles: [], done: false, ptr: null, down: false, last: null, moved: 0, lastSound: 0 };
+  }
+  function cleanPct() { return cl ? Math.min(1, cl.clean / cl.maskCount) : 0; }
+  function brushAt(x, y, strength, radius) {
+    var x0 = Math.max(0, Math.floor((x - radius) / CELL)), x1 = Math.min(GX - 1, Math.floor((x + radius) / CELL));
+    var y0 = Math.max(0, Math.floor((y - radius) / CELL)), y1 = Math.min(GY - 1, Math.floor((y + radius) / CELL));
+    var cols = DIRT[cl.entry.site], hit = 0;
+    for (var gy = y0; gy <= y1; gy++) for (var gx = x0; gx <= x1; gx++) {
+      var i = gy * GX + gx; if (cl.hp[i] <= 0) continue;
+      var cx = gx * CELL + 8, cy = gy * CELL + 8, d = Math.hypot(cx - x, cy - y);
+      if (d > radius) continue;
+      cl.hp[i] -= strength * (1 - 0.6 * d / radius); hit++;
+      if (cl.hp[i] <= 0) {
+        cl.hp[i] = 0;
+        if (cl.mask[i]) cl.clean++;
+        if (cl.particles.length < 220 && Math.random() < 0.6) {
+          cl.particles.push({ x: cx, y: cy, vx: (cx - x) * 0.06 + (Math.random() - .5) * 3, vy: -Math.random() * 3 - 1, life: 1, c: cols[rnd(0, 3)], r: 2 + Math.random() * 4 });
+        }
+      }
+    }
+    return hit;
+  }
+  function stagePoint(e) {
+    var r = cleanCanvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * CW / r.width, y: (e.clientY - r.top) * CH / r.height };
+  }
+  function cleanSound() {
+    var now = performance.now();
+    if (now - cl.lastSound < 70) return;
+    cl.lastSound = now; noise(0.07, 0.12, 2400 + Math.random() * 1600);
+  }
+  function afterBrush() {
+    var p = cleanPct();
+    $('#cleanFill').style.width = (p * 100) + '%';
+    $('#cleanPct').textContent = Math.floor(p * 100) + ' %';
+    $('#cleanBar').setAttribute('aria-valuenow', Math.floor(p * 100));
+    if (!cl.done && p >= 0.94) finishClean();
+  }
+  function onCleanDown(e) {
+    if (!cl || cl.done) return;
+    e.preventDefault();
+    cleanCanvas.setPointerCapture(e.pointerId);
+    var p = stagePoint(e);
+    cl.down = true; cl.last = p; cl.ptr = p; cl.moved = 0;
+    if (brushAt(p.x, p.y, 0.9 * brushPower(), brushRadius() * 0.75)) { cleanSound(); vibrate(5); }
+    afterBrush();
+  }
+  function onCleanMove(e) {
+    if (!cl) return;
+    var p = stagePoint(e); cl.ptr = p;
+    if (!cl.down || cl.done) return;
+    var dx = p.x - cl.last.x, dy = p.y - cl.last.y, dist = Math.hypot(dx, dy), steps = Math.max(1, Math.ceil(dist / 10)), hit = 0;
+    for (var s = 1; s <= steps; s++) hit += brushAt(cl.last.x + dx * s / steps, cl.last.y + dy * s / steps, 0.2 * brushPower(), brushRadius());
+    cl.moved += dist; cl.last = p;
+    if (hit) cleanSound();
+    afterBrush();
+  }
+  function onCleanUp() { if (cl) { cl.down = false; } }
+  function drawClean() {
+    if (!cl) return;
+    var c = cctx, cols = DIRT[cl.entry.site];
+    c.drawImage(bgCanvas, 0, 0);
+    c.drawImage(cl.boneImg, 0, 0);
+    // Dreck in drei Stufen: Kruste, mittel, lose
+    var paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], specks = new Path2D();
+    for (var k = 0; k < cl.cells.length; k++) {
+      var i = cl.cells[k], hp = cl.hp[i]; if (hp <= 0) continue;
+      var ratio = hp / cl.max[i], cls = ratio > 0.66 ? (cl.jit[i * 3 + 2] > 0.7 ? 3 : 0) : ratio > 0.33 ? 1 : 2;
+      var gx = i % GX, gy = (i / GX) | 0, x = gx * CELL + 8 + cl.jit[i * 3], y = gy * CELL + 8 + cl.jit[i * 3 + 1];
+      var r = CELL * 0.6 + 5 * ratio + cl.jit[i * 3 + 2] * 3;
+      paths[cls].moveTo(x + r, y); paths[cls].arc(x, y, r, 0, Math.PI * 2);
+      if (ratio > 0.5 && cl.jit[i * 3 + 2] > 0.55) { specks.moveTo(x + 2, y - 3); specks.arc(x, y - 3, 1.8, 0, 7); }
+    }
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 6; c.shadowOffsetY = 3;
+    c.globalAlpha = 0.78; c.fillStyle = cols[2]; c.fill(paths[2]);
+    c.globalAlpha = 0.95; c.fillStyle = cols[1]; c.fill(paths[1]);
+    c.globalAlpha = 1; c.fillStyle = cols[0]; c.fill(paths[0]); c.fillStyle = cols[3]; c.fill(paths[3]);
+    c.restore();
+    c.fillStyle = 'rgba(255,235,200,.28)'; c.fill(specks);
+    // Partikel
+    for (var j = cl.particles.length - 1; j >= 0; j--) {
+      var q = cl.particles[j];
+      q.x += q.vx; q.y += q.vy; q.vy += 0.25; q.life -= 0.025;
+      if (q.life <= 0) { cl.particles.splice(j, 1); continue; }
+      c.globalAlpha = Math.max(0, q.life); c.fillStyle = q.c;
+      c.beginPath(); c.arc(q.x, q.y, q.r * (q.gold ? 1 : q.life), 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+    // Pinsel am Zeiger
+    if (cl.ptr && !cl.done) drawBrush(c, cl.ptr.x, cl.ptr.y, cl.down);
+  }
+  function drawBrush(c, x, y, down) {
+    c.save(); c.translate(x, y); c.rotate(-0.7 + (down ? Math.sin(performance.now() / 50) * 0.12 : 0));
+    var R = brushRadius();
+    c.globalAlpha = 0.18; c.strokeStyle = '#fff6e8'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.globalAlpha = 1;
+    var bw = 26 + state.up.brush * 4;
+    var g = c.createLinearGradient(0, -10, 0, 30); g.addColorStop(0, '#5b3b1d'); g.addColorStop(1, '#2d1c0e');
+    c.fillStyle = g; c.beginPath(); c.moveTo(-bw / 2, 0); c.lineTo(bw / 2, 0); c.lineTo(bw / 2 - 3, -26); c.lineTo(-bw / 2 + 3, -26); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.25)'; for (var b = -bw / 2 + 4; b < bw / 2 - 2; b += 4) c.fillRect(b, -24, 1.4, 22);
+    var m = c.createLinearGradient(-bw / 2, 0, bw / 2, 0); m.addColorStop(0, '#9ca3af'); m.addColorStop(.5, '#f3f4f6'); m.addColorStop(1, '#6b7280');
+    c.fillStyle = m; c.fillRect(-bw / 2 + 2, -40, bw - 4, 14);
+    var w = c.createLinearGradient(-6, 0, 6, 0); w.addColorStop(0, '#b45309'); w.addColorStop(.5, '#f59e0b'); w.addColorStop(1, '#92400e');
+    c.fillStyle = w; c.beginPath(); c.moveTo(-7, -40); c.lineTo(7, -40); c.lineTo(5, -110); c.quadraticCurveTo(0, -118, -5, -110); c.closePath(); c.fill();
+    c.restore();
+  }
+  var cleanLoopOn = false;
+  function cleanLoop() {
+    if (!cl) { cleanLoopOn = false; return; }
+    drawClean();
+    requestAnimationFrame(cleanLoop);
+  }
+  function openClean(id) {
+    var entry = null;
+    for (var j = 0; j < state.dirty.length; j++) if (state.dirty[j].id === id) entry = state.dirty[j];
+    if (!entry) entry = state.dirty[0];
+    if (!entry) return;
+    cl = cleanCache[entry.id] || (cleanCache[entry.id] = makeClean(entry));
+    var s = SPECIES[entry.sp];
+    $('#cleanKicker').textContent = SITES[entry.site].name + ' · Ebene ' + entry.layer;
+    $('#cleanTitle').textContent = s.short + '-' + SHAPES[entry.shape] + ' säubern';
+    $('#cleanSpecies').style.setProperty('--c', s.c);
+    $('#cleanSpecies').textContent = s.name;
+    $('#cleanQueue').textContent = state.dirty.length > 1 ? 'Danach noch ' + (state.dirty.length - 1) + (state.dirty.length === 2 ? ' weiterer' : ' weitere') : '';
+    $('#cleanDone').hidden = true;
+    var ov = $('#clean'); ov.hidden = false; document.body.classList.add('no-scroll');
+    afterBrush();
+    setTimeout(function () { $('#cleanLater').focus(); }, 30);
+    if (!cleanLoopOn) { cleanLoopOn = true; requestAnimationFrame(cleanLoop); }
+  }
+  function closeClean() {
+    $('#clean').hidden = true; document.body.classList.remove('no-scroll');
+    cl = null;
+    if (view === 'dig') renderDig(); else if (view === 'bones') renderBones();
+  }
+  function finishClean() {
+    cl.done = true;
+    for (var k = 0; k < cl.cells.length; k++) { var i = cl.cells[k]; if (cl.hp[i] > 0) { cl.hp[i] = 0; } }
+    cl.clean = cl.maskCount;
+    for (var p = 0; p < 40; p++) cl.particles.push({ x: 320 + (Math.random() - .5) * 360, y: 200 + (Math.random() - .5) * 200, vx: (Math.random() - .5) * 4, vy: -Math.random() * 5, life: 1.2, c: '#ffe08a', r: 2 + Math.random() * 3, gold: true });
+    sfx.fanfare(); vibrate([20, 30, 40]);
+    var e = cl.entry, s = SPECIES[e.sp];
+    $('#cleanDone').hidden = false;
+    $('#cleanDoneText').textContent = s.short + '-' + SHAPES[e.shape] + ' ist sauber!';
+    afterBrush();
+    // Gutschreiben
+    state.dirty = state.dirty.filter(function (x) { return x.id !== e.id; });
+    $('#cleanQueue').textContent = state.dirty.length ? 'Danach noch ' + state.dirty.length + (state.dirty.length === 1 ? ' weiterer' : ' weitere') : '';
+    delete cleanCache[e.id];
+    state.bones[e.sp]++; state.stats.cleaned++;
+    var f = state.fields[e.site];
+    if (f && f.id === e.field && f.tiles[e.i] && f.tiles[e.i].item) f.tiles[e.i].item.dirty = false;
+    save(); renderHud();
+    var reached = state.bones[e.sp] === s.need;
+    setTimeout(function () {
+      if (!cl || cl.entry !== e) return;
+      var from = cleanCanvas;
+      fly(from, $('.tab[data-view="bones"]'), 'g-bone', function () { bump($('.tab[data-view="bones"]')); });
+      var next = state.dirty[0];
+      if (next && !reached) { openClean(next.id); }
+      else {
+        closeClean();
+        if (reached) { toast('Alle Knochen für <b>' + s.name + '</b>! Ab ins Gehege.', 'g-bone'); }
+      }
+    }, 1300);
+  }
+
+  // ---------- Knochen ----------
   function renderBones() {
     var list = $('#boneList'); list.innerHTML = '';
     var free = freePen();
     ORDER.forEach(function (k) {
       var s = SPECIES[k], have = state.bones[k], pct = Math.min(1, have / s.need);
-      var where = SITE_ORDER.filter(function (sk) { return SITES[sk].w[k]; }).map(function (sk) { return SITES[sk].name; });
-      var known = SITE_ORDER.some(function (sk) { return SITES[sk].w[k] && state.sites[sk]; });
+      var where = SITE_ORDER.filter(function (sk) { return SITES[sk].w[k]; });
+      var known = where.some(function (sk) { return state.sites[sk]; });
+      var dirty = state.dirty.filter(function (d) { return d.sp === k; }).length;
       var ready = have >= s.need;
       var li = document.createElement('li');
       li.className = 'bcard' + (ready ? ' ready' : '') + (!known && !have ? ' locked' : '');
@@ -510,8 +849,8 @@
         '<div>' +
           '<h3>' + esc(s.name) + '</h3>' +
           '<p class="meta">Verdient <b>' + fmt(s.income) + '/s</b>' + (dinos ? ' · ' + dinos + ' im Park' : '') + '</p>' +
-          '<div class="pbar" role="progressbar" aria-label="Knochen ' + esc(s.name) + '" aria-valuemin="0" aria-valuemax="' + s.need + '" aria-valuenow="' + Math.min(have, s.need) + '"><i style="width:' + pct * 100 + '%"></i></div>' +
-          '<div class="pcount">' + icon('g-bone') + '<span>' + have + ' / ' + s.need + ' Knochen</span></div>' +
+          '<div class="pbar" role="progressbar" aria-label="Saubere Knochen ' + esc(s.name) + '" aria-valuemin="0" aria-valuemax="' + s.need + '" aria-valuenow="' + Math.min(have, s.need) + '"><i style="width:' + pct * 100 + '%"></i></div>' +
+          '<div class="pcount">' + icon('g-bone') + '<span>' + have + ' / ' + s.need + ' sauber' + (dirty ? ' · ' + dirty + ' schmutzig' : '') + '</span></div>' +
           '<div class="act"></div>' +
         '</div>';
       var act = li.querySelector('.act');
@@ -521,8 +860,15 @@
         b.innerHTML = icon(free >= 0 ? 'i-fence' : 'i-plus') + '<span>' + (free >= 0 ? 'Ins Gehege setzen' : 'Erst Gehege bauen') + '</span>';
         b.addEventListener('click', function () { if (free >= 0) placeDino(k); else setView('park'); });
         act.appendChild(b);
+      } else if (dirty) {
+        var cb = document.createElement('button');
+        cb.type = 'button'; cb.className = 'btn ghost small';
+        cb.innerHTML = icon('i-brush') + '<span>Jetzt säubern</span>';
+        cb.addEventListener('click', function () { openClean(state.dirty.filter(function (d) { return d.sp === k; })[0].id); });
+        act.appendChild(cb);
       } else {
-        act.innerHTML = '<p class="note">' + (known ? 'Fundort: ' + esc(where.join(', ')) : 'Fundort freischalten: ' + esc(where.join(', '))) + '</p>';
+        var names = where.map(function (sk) { return SITES[sk].name; }).join(', ');
+        act.innerHTML = '<p class="note">' + (known ? 'Fundort: ' + esc(names) : 'Noch gesperrt. Fundort: ' + esc(names)) + '</p>';
       }
       list.appendChild(li);
     });
@@ -543,7 +889,7 @@
     });
   }
 
-  // Park
+  // ---------- Park ----------
   var TREE = '<svg class="tree" viewBox="0 0 34 64" aria-hidden="true"><path d="M15 30h4l2 34h-8Z" fill="#7a4a1f"/><path d="M17 4C6 4 0 14 2 24c2 8 10 12 15 12s13-4 15-12c2-10-4-20-15-20Z" fill="#3f7d2a"/><path d="M17 4C8 4 4 12 6 20c4-6 10-10 18-10-2-4-4-6-7-6Z" fill="#6cb04a"/></svg>';
   function renderPark() {
     var box = $('#pens'); box.innerHTML = '';
@@ -574,7 +920,7 @@
         }
       } else {
         li.innerHTML = '<div class="pen-scene"><i class="hill"></i><i class="fence"></i></div>' +
-          '<div class="pen-info"><div><h3>Leeres Gehege</h3><p class="meta">Sammle genug Knochen und setze einen Dino hinein.</p></div></div>';
+          '<div class="pen-info"><div><h3>Leeres Gehege</h3><p class="meta">Sammle genug saubere Knochen und setze einen Dino hinein.</p></div></div>';
         var ready = ORDER.filter(function (k) { return state.bones[k] >= SPECIES[k].need; });
         if (ready.length) {
           var pb = document.createElement('button');
@@ -593,7 +939,7 @@
         '<button class="btn primary" type="button" id="buildBtn" data-cost="' + c + '">' + icon('i-plus') + '<span>Gehege bauen</span>' + coinPrice(c) + '</button></div>';
       box.appendChild(li);
     }
-    $('#parkInfo').textContent = any ? 'Dinos verdienen Münzen. Tippe auf die Münzblase, um einzusammeln.' : 'Noch kein Dino im Park. Grabe Knochen aus und setze deinen ersten Dino ins Gehege.';
+    $('#parkInfo').textContent = any ? 'Dinos verdienen Münzen. Tippe auf die Münzblase, um einzusammeln.' : 'Noch kein Dino im Park. Grabe Knochen aus, säubere sie und setze deinen ersten Dino ins Gehege.';
     updatePark();
   }
   function updatePark() {
@@ -621,7 +967,7 @@
     updatePark(); save();
   }
 
-  // Werkstatt
+  // ---------- Werkstatt ----------
   function renderShop() {
     var ul = $('#upgrades'); ul.innerHTML = '';
     Object.keys(UPGRADES).forEach(function (k) {
@@ -639,7 +985,6 @@
         b.addEventListener('click', function () {
           if (state.coins < c) return;
           state.coins -= c; state.up[k]++;
-          if (k === 'stamina') state.energy = Math.min(maxEnergy(), state.energy + 5);
           sfx.fanfare(); toast(u.name + ' verbessert!', 'i-sparkle');
           save(); renderHud(); renderShop();
         });
@@ -649,27 +994,21 @@
 
     var sl = $('#sitesShop'); sl.innerHTML = '';
     SITE_ORDER.forEach(function (k) {
-      var S = SITES[k], open = state.sites[k];
+      var S = SITES[k], open = state.sites[k], u = S.unlock;
       var li = document.createElement('li'); li.className = 'shop-item';
+      var info = open ? 'Du bist in Ebene ' + state.layer[k] + ' (' + state.layer[k] * METERS_PER_LAYER + ' m).'
+        : 'Öffnet sich in Ebene ' + u.layer + ' von ' + SITES[u.site].name + ' (dort jetzt Ebene ' + state.layer[u.site] + ').';
       li.innerHTML = '<div class="shop-icon site-' + k + '">' + icon(open ? 'i-pin' : 'i-lock') + '</div>' +
-        '<div><h3>' + S.name + '</h3><p>' + esc(S.desc) + '</p></div>';
+        '<div><h3>' + S.name + '</h3><p>' + esc(S.desc) + '</p><p class="small">' + esc(info) + '</p></div>';
       var b = document.createElement('button'); b.type = 'button';
       if (open) {
         var cur = state.site === k;
         b.className = 'btn ' + (cur ? 'ghost' : 'green') + ' small'; b.disabled = cur;
         b.innerHTML = icon(cur ? 'i-check' : 'i-shovel') + '<span>' + (cur ? 'Hier gräbst du' : 'Hier graben') + '</span>';
-        b.addEventListener('click', function () { state.site = k; save(); setView('dig'); });
+        b.addEventListener('click', function () { switchSite(k); });
       } else {
-        b.className = 'btn primary small'; b.disabled = state.coins < S.cost;
-        b.innerHTML = icon('i-lock') + '<span>Freischalten</span>' + coinPrice(S.cost);
-        b.setAttribute('aria-label', S.name + ' freischalten für ' + S.cost + ' Münzen');
-        b.addEventListener('click', function () {
-          if (state.coins < S.cost) return;
-          state.coins -= S.cost; state.sites[k] = true; state.site = k;
-          sfx.fanfare(); save(); renderHud();
-          showModal({ title: S.name + ' freigeschaltet', body: '<p>' + esc(S.desc) + '</p>', actions: [{ label: 'Losgraben', primary: true, icon: 'i-shovel', run: function () { setView('dig'); } }] });
-          renderShop();
-        });
+        b.className = 'btn ghost small'; b.disabled = true;
+        b.innerHTML = icon('i-lock') + '<span>Ebene ' + u.layer + ' nötig</span>';
       }
       li.appendChild(b); sl.appendChild(li);
     });
@@ -679,19 +1018,10 @@
 
   // ---------- Zeit ----------
   function tick() {
-    var now = Date.now(), max = maxEnergy(), iv = regenMs();
-    if (state.energy < max) {
-      var n = Math.floor((now - state.energyTs) / iv);
-      if (n > 0) {
-        state.energy = Math.min(max, state.energy + n);
-        state.energyTs += n * iv;
-        if (state.energy >= max) state.energyTs = now;
-        if (view === 'dig') renderRefill();
-      }
-    } else state.energyTs = now;
+    var now = Date.now();
     var dt = Math.min((now - state.lastTs) / 1000, 60 * 60 * 24);
     state.lastTs = now;
-    state.pens.forEach(function (p) { if (p.dino) p.stored = Math.min(penCap(p), p.stored + penIncome(p) * dt); });
+    if (dt > 0) state.pens.forEach(function (p) { if (p.dino) p.stored = Math.min(penCap(p), p.stored + penIncome(p) * dt); });
     renderHud(); updatePark();
   }
 
@@ -717,11 +1047,14 @@
     requestAnimationFrame(draw);
   }
 
+
   // ---------- Start ----------
   function init() {
     state = load();
     fxLayer = $('#fx');
     buildDinoDefs();
+    buildBg();
+    cleanCanvas = $('#cleanCanvas'); cctx = cleanCanvas.getContext('2d');
 
     // Offline-Fortschritt
     var away = (Date.now() - state.lastTs) / 1000;
@@ -729,32 +1062,68 @@
     tick();
     var earned = Math.floor(state.pens.reduce(function (s, p) { return s + p.stored; }, 0) - before);
 
-    // Zurück zur Spielesammlung (auch lokal, falls die Seite woanders liegt)
     $('#backLink').href = COLLECTION_URL;
 
-    $('#field').addEventListener('click', function (e) {
-      var b = e.target.closest('.tile'); if (b) dig(+b.dataset.i, b);
+    // Graben: Tippen oder über mehrere Felder wischen
+    var fieldEl = $('#field');
+    fieldEl.addEventListener('pointerdown', function (e) {
+      if (e.button > 0) return;
+      var t = e.target.closest('.tile'); if (!t) return;
+      e.preventDefault();
+      swipe = { last: t };
+      digTileEl(t, true);
     });
-    $('#field').addEventListener('keydown', function (e) {
+    fieldEl.addEventListener('pointermove', function (e) {
+      if (!swipe) return;
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      var t = el && el.closest && el.closest('#field .tile');
+      if (t && t !== swipe.last) { swipe.last = t; digTileEl(t, false); }
+    });
+    function endSwipe() {
+      if (!swipe) return;
+      swipe = null;
+      if (pendingClean) { var id = pendingClean; pendingClean = null; setTimeout(function () { openClean(id); }, 250); }
+    }
+    addEventListener('pointerup', endSwipe);
+    addEventListener('pointercancel', endSwipe);
+    fieldEl.addEventListener('click', function (e) {
+      if (e.detail !== 0) return; // Maus/Touch laufen über pointerdown
+      var t = e.target.closest('.tile'); if (!t) return;
+      digTileEl(t, true);
+      if (pendingClean) { var id = pendingClean; pendingClean = null; openClean(id); }
+    });
+    fieldEl.addEventListener('keydown', function (e) {
       var b = e.target.closest('.tile'); if (!b) return;
       var i = +b.dataset.i, n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS }[e.key];
       if (n === undefined) return;
       var j = i + n; if (j < 0 || j >= COLS * ROWS) return;
       e.preventDefault(); $('#field .tile[data-i="' + j + '"]').focus();
     });
-    $('#newFieldBtn').addEventListener('click', function () {
-      var r = remaining(field());
-      if (r > 0 && !field().done) {
-        showModal({ title: 'Neues Feld anfangen?', body: '<p>Im aktuellen Feld liegen noch ' + r + (r === 1 ? ' Fund' : ' Funde') + '. Die gehen dabei verloren.</p>',
-          actions: [{ label: 'Weiter graben', primary: true, icon: 'i-shovel' }, { label: 'Neues Feld', icon: 'i-refresh', run: nextField }] });
-      } else nextField();
+    $('#deeperBtn').addEventListener('click', askDeeper);
+    $('#nextFieldBtn').addEventListener('click', deeper);
+    $('#cleanBtn').addEventListener('click', function () { if (state.dirty[0]) openClean(state.dirty[0].id); });
+    $('#depthStat').addEventListener('click', function () { setView('dig'); });
+
+    // Säuber-Station
+    cleanCanvas.addEventListener('pointerdown', onCleanDown);
+    cleanCanvas.addEventListener('pointermove', onCleanMove);
+    cleanCanvas.addEventListener('pointerup', onCleanUp);
+    cleanCanvas.addEventListener('pointercancel', onCleanUp);
+    cleanCanvas.addEventListener('pointerleave', function () { if (cl && !cl.down) cl.ptr = null; });
+    cleanCanvas.addEventListener('keydown', function (e) {
+      // Tastatur: Leertaste/Enter putzt an der Stelle mit dem meisten Dreck
+      if (!cl || cl.done || (e.key !== ' ' && e.key !== 'Enter')) return;
+      e.preventDefault();
+      var best = -1, bh = 0;
+      for (var k = 0; k < cl.cells.length; k++) { var i = cl.cells[k]; if (cl.mask[i] && cl.hp[i] > bh) { bh = cl.hp[i]; best = i; } }
+      if (best < 0) return;
+      var x = (best % GX) * CELL + 8, y = ((best / GX) | 0) * CELL + 8;
+      cl.ptr = { x: x, y: y };
+      brushAt(x, y, 0.9 * brushPower(), brushRadius()); cleanSound(); afterBrush();
     });
-    $('#nextFieldBtn').addEventListener('click', nextField);
-    $('#refillBtn').addEventListener('click', function () {
-      var c = refillCost(); if (state.coins < c || state.energy >= maxEnergy()) return;
-      state.coins -= c; state.energy = maxEnergy(); state.energyTs = Date.now();
-      sfx.amber(); bump($('#energyStat')); save(); renderHud(); renderRefill();
-    });
+    $('#cleanLater').addEventListener('click', closeClean);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cl) closeClean(); });
+
     $('#pens').addEventListener('click', function (e) {
       var c = e.target.closest('[data-collect]'); if (c) return collect(+c.dataset.collect, c);
       var u = e.target.closest('[data-up]');
@@ -776,10 +1145,10 @@
     $$('.tab').forEach(function (t) { t.addEventListener('click', function () { sfx.click(); setView(t.dataset.view); }); });
     $('#soundBtn').addEventListener('click', function () { state.sound = !state.sound; save(); renderSoundBtn(); if (state.sound) sfx.click(); });
     $('#resetBtn').addEventListener('click', function () {
-      showModal({ title: 'Spielstand löschen?', body: '<p>Alle Knochen, Dinos, Gehege und Münzen sind danach weg. Das lässt sich nicht rückgängig machen.</p>',
+      showModal({ title: 'Spielstand löschen?', body: '<p>Alle Knochen, Dinos, Gehege, Münzen und deine Grabungstiefe sind danach weg. Das lässt sich nicht rückgängig machen.</p>',
         actions: [{ label: 'Behalten', primary: true }, { label: 'Endgültig löschen', danger: true, icon: 'i-trash', run: function () {
           try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* egal */ }
-          state = fresh(); save(); renderHud(); setView('dig'); toast('Neuer Spielstand', 'i-refresh');
+          state = fresh(); cleanCache = {}; save(); renderHud(); setView('dig'); toast('Neuer Spielstand', 'i-refresh');
         } }] });
     });
     modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });
@@ -793,8 +1162,9 @@
     setInterval(save, 5000);
     dust();
 
-    if (earned > 0 && away > 30) {
-      showModal({ art: dinoSVG(state.pens.filter(function (p) { return p.dino; }).pop().dino), title: 'Willkommen zurück!',
+    var withDino = state.pens.filter(function (p) { return p.dino; });
+    if (earned > 0 && away > 30 && withDino.length) {
+      showModal({ art: dinoSVG(withDino[withDino.length - 1].dino), title: 'Willkommen zurück!',
         body: '<p>Deine Dinos haben in der Zwischenzeit <b>' + fmt(earned) + ' Münzen</b> verdient.</p>',
         actions: [{ label: 'Zum Park', primary: true, icon: 'i-fence', run: function () { setView('park'); } }, { label: 'Graben', icon: 'i-shovel' }] });
     }

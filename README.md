@@ -1,19 +1,26 @@
 # Dino-Grabung
 
-Grabe Dinosaurierknochen aus, setze die Dinos in Gehege und lass deinen Urzeitpark Münzen verdienen.
+Grabe Ebene für Ebene tiefer, säubere Dinosaurierknochen mit dem Pinsel, setze die Dinos in Gehege und lass deinen Urzeitpark Münzen verdienen.
 
 Spielen: <https://bzjrdt2rzb-maker.github.io/Nr7-dino/>
 Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/) (Knopf oben links im Spiel).
 
 ## So geht's
 
-1. **Graben:** Tippe auf die Felder im Grabungsfeld. Jeder Tipp kostet 1 Energie und trägt eine Schicht ab.
+1. **Graben:** Tippe auf die Felder oder wische über mehrere auf einmal. Jeder Treffer trägt eine Schicht ab.
    Die Striche unten auf einem Feld zeigen, wie viele Schichten noch übrig sind. Glitzern verrät einen Fund.
-2. **Funde:** Knochen (die Farbe zeigt die Dino-Art), Münzen, Bernstein (+8 Energie) oder nur Gestein.
-3. **Knochen-Lager:** Hast du genug Knochen einer Art, setzt du den Dino in ein freies Gehege.
-4. **Park:** Jeder Dino verdient Münzen pro Sekunde. Tippe auf die Münzblase zum Einsammeln.
-   Ein Gehege sammelt höchstens 10 Minuten lang, auch während du nicht spielst.
-5. **Werkstatt:** Bessere Schaufel, mehr Energie, schnellere Erholung, Detektor und neue Fundorte.
+   Es gibt keine Energie: Du kannst so viel graben, wie du willst.
+2. **Funde:** Knochen (Farbpunkt = Dino-Art), Münzen, Bernstein (viele Münzen) oder nur Gestein.
+3. **Säubern:** Ein ausgegrabener Knochen ist voller Dreck. In der Säuber-Station wischst du mit dem Pinsel darüber
+   oder tippst auf Dreckklumpen, bis er sauber ist. Erst saubere Knochen zählen.
+   Mit „Später“ kannst du weitergraben. Schmutzige Knochen warten oben bei „Knochen säubern“.
+4. **Tiefer graben:** Ist eine Ebene abgesucht, gibt es einen Bonus und es geht eine Ebene tiefer.
+   Tiefer heißt: härterer Boden, mehr Knochen, häufiger die seltenen Arten, und mehr Dreck auf den Knochen.
+5. **Neue Fundorte:** Der Rote Canyon öffnet sich ab Ebene 4 in der Sandgrube, der Vulkanhang ab Ebene 5 im Canyon.
+   Du kannst jederzeit zwischen den Fundorten wechseln; jeder merkt sich seine Tiefe.
+6. **Park:** Hast du genug saubere Knochen einer Art, setzt du den Dino in ein freies Gehege. Er verdient Münzen pro Sekunde.
+   Tippe auf die Münzblase zum Einsammeln. Ein Gehege sammelt höchstens 10 Minuten lang, auch während du nicht spielst.
+7. **Werkstatt:** Schaufel (mehr Schichten pro Treffer), Pinsel (putzt schneller) und Detektor.
 
 | Dino | Knochen | Münzen/s | Fundort |
 | --- | --- | --- | --- |
@@ -25,8 +32,8 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
 
 ## Technik
 
-Ohne Build-Schritt: `index.html`, `style.css`, `game.js`. Alle Grafiken sind eigene SVGs.
-Der Spielstand liegt im `localStorage` des Browsers.
+Ohne Build-Schritt: `index.html`, `style.css`, `game.js`. Alle Grafiken sind eigene SVGs bzw. Canvas-Zeichnungen.
+Der Spielstand liegt im `localStorage` des Browsers. Ältere Spielstände (mit Energie) werden übernommen.
 
 ## Veröffentlichen (GitHub Pages)
 
