@@ -4,8 +4,8 @@
   "description": "Grabe Dinoknochen aus und baue deinen Urzeitpark.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#2a1a0e",
-  "theme_color": "#2a1a0e",
+  "background_color": "#2e1065",
+  "theme_color": "#2e1065",
   "lang": "de",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

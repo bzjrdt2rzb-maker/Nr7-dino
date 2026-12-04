@@ -11,11 +11,11 @@
   var METERS_PER_LAYER = 2;
 
   var SPECIES = {
-    raptor:  { name: 'Velociraptor',  short: 'Raptor',        need: 4,  income: 1,  c: '#f59e0b', a: ['#fcd34d', '#d97706', '#92400e'], belly: '#fde68a', acc: '#7c2d12', eye: '#facc15' },
-    stego:   { name: 'Stegosaurus',   short: 'Stegosaurus',   need: 6,  income: 4,  c: '#84cc16', a: ['#bef264', '#65a30d', '#365314'], belly: '#d9f99d', acc: '#f97316', eye: '#fde047' },
-    trice:   { name: 'Triceratops',   short: 'Triceratops',   need: 8,  income: 10, c: '#a78bfa', a: ['#c4b5fd', '#7c3aed', '#4c1d95'], belly: '#ede9fe', acc: '#fb7185', eye: '#fde047' },
-    trex:    { name: 'Tyrannosaurus', short: 'T-Rex',         need: 10, income: 25, c: '#f43f5e', a: ['#fda4af', '#e11d48', '#881337'], belly: '#ffe4e6', acc: '#7f1d1d', eye: '#fde047' },
-    brachio: { name: 'Brachiosaurus', short: 'Brachiosaurus', need: 12, income: 60, c: '#2dd4bf', a: ['#99f6e4', '#0d9488', '#134e4a'], belly: '#ccfbf1', acc: '#0f766e', eye: '#fde047' }
+    raptor:  { name: 'Velociraptor',  short: 'Raptor',        need: 4,  income: 1,  c: '#ff8a00', a: ['#ffe066', '#ff9500', '#c2410c'], belly: '#fff7c2', acc: '#06b6d4', spot: '#06b6d4', hair: ['#ff4fa3', '#a855f7'] },
+    stego:   { name: 'Stegosaurus',   short: 'Stegosaurus',   need: 6,  income: 4,  c: '#22c55e', a: ['#d9f99d', '#4ade80', '#15803d'], belly: '#f0fdf4', acc: '#f472b6', spot: '#facc15', hair: ['#c084fc', '#7c3aed'] },
+    trice:   { name: 'Triceratops',   short: 'Triceratops',   need: 8,  income: 10, c: '#a855f7', a: ['#e9d5ff', '#a855f7', '#6b21a8'], belly: '#faf5ff', acc: '#f97316', spot: '#f97316', frill: '#fde047', hair: ['#ef4444', '#3b82f6'] },
+    trex:    { name: 'Tyrannosaurus', short: 'T-Rex',         need: 10, income: 25, c: '#ec4899', a: ['#fbcfe8', '#ec4899', '#9d174d'], belly: '#fef9c3', acc: '#3b82f6', spot: '#3b82f6', hair: ['#fef08a', '#eab308'] },
+    brachio: { name: 'Brachiosaurus', short: 'Brachiosaurus', need: 12, income: 60, c: '#0ea5e9', a: ['#bae6fd', '#38bdf8', '#0369a1'], belly: '#f0f9ff', acc: '#0f766e', spot: '#fb923c', hair: ['#fdba74', '#f97316'] }
   };
   var ORDER = ['raptor', 'stego', 'trice', 'trex', 'brachio'];
 
@@ -68,6 +68,10 @@
       html += '<linearGradient id="d-' + k + '-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + s.a[0] + '"/><stop offset=".55" stop-color="' + s.a[1] + '"/><stop offset="1" stop-color="' + s.a[2] + '"/></linearGradient>' +
               '<linearGradient id="d-' + k + '-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + s.a[1] + '"/><stop offset="1" stop-color="' + s.a[2] + '"/></linearGradient>';
     });
+    ORDER.forEach(function (k) {
+      var h = SPECIES[k].hair;
+      html += '<linearGradient id="d-' + k + '-h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + h[0] + '"/><stop offset="1" stop-color="' + h[1] + '"/></linearGradient>';
+    });
     html += '<linearGradient id="d-horn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbeb"/><stop offset="1" stop-color="#d6c39a"/></linearGradient>';
     $('#dinoDefs').innerHTML = html;
   }
@@ -75,9 +79,12 @@
   function dinoSVG(k, extraClass) {
     var s = SPECIES[k], A = 'url(#d-' + k + '-a)', B = 'url(#d-' + k + '-b)', o = s.a[2];
     var st = ' stroke="' + o + '" stroke-width="2.2" stroke-linejoin="round"';
-    var eye = function (x, y) {
-      return '<circle cx="' + x + '" cy="' + y + '" r="4" fill="#fff" stroke="' + o + '" stroke-width="1.4"/><circle cx="' + (x + 1) + '" cy="' + y + '" r="2.2" fill="#1c1917"/><circle cx="' + (x + 1.8) + '" cy="' + (y - 1) + '" r=".8" fill="#fff"/>';
+    var eye = function (x, y, r) {
+      r = r || 5;
+      return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" stroke="' + o + '" stroke-width="1.4"/><circle cx="' + (x + r * 0.25) + '" cy="' + (y + r * 0.1) + '" r="' + (r * 0.58) + '" fill="#1c1917"/><circle cx="' + (x + r * 0.5) + '" cy="' + (y - r * 0.25) + '" r="' + (r * 0.24) + '" fill="#fff"/>';
     };
+    var cheek = function (x, y) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="4" ry="2.6" fill="#ff6fae" opacity=".6"/>'; };
+    var H = 'url(#d-' + k + '-h)';
     var shadow = '<ellipse cx="80" cy="104" rx="56" ry="5" fill="#000" opacity=".22"/>';
     var body = '';
     if (k === 'raptor') {
@@ -87,44 +94,54 @@
         '<path d="M58 50c4-14 28-18 44-10 10 5 10 20-2 26-14 7-36 6-42-4Z" fill="' + A + '"' + st + '/>' +
         '<path d="M62 60c10 6 26 6 36 0" fill="none" stroke="' + s.belly + '" stroke-width="4" stroke-linecap="round" opacity=".7"/>' +
         '<path d="M96 44c4-10 8-18 14-22 8-6 22-4 30 2 4 4 2 8-4 8h-16c-6 3-10 10-14 18Z" fill="' + A + '"' + st + '/>' +
-        '<path d="M122 31h16" stroke="' + o + '" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<path d="M120 30q9 6 18 0" fill="none" stroke="' + o + '" stroke-width="2" stroke-linecap="round"/>' +
         '<path d="M100 54c6 3 10 7 12 12l-4 1" fill="none" stroke="' + o + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
         '<path d="M86 62c4 12 2 22-2 34l-8 6h17l-1-6c6-12 8-24 4-34Z" fill="' + A + '"' + st + '/>' +
         '<g stroke="' + s.acc + '" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M66 46l4 6M74 42l3 7M82 40l2 7M90 40l1 7M36 42l4 6M46 46l3 6"/></g>' +
         '<path d="M108 24c-4 2-6 6-6 10" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>' +
-        eye(126, 24) +
+        '<path d="M106 26 102 11l9 7 1-15 7 12 5-14 4 14 8-9-1 14Z" fill="' + H + '" stroke="#86198f" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<path d="M111 16l1-6M119 14l4-8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>' +
+        cheek(133, 30) + eye(126, 24) +
         '<path d="M68 44c8-4 18-5 26-2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".45"/>';
     } else if (k === 'stego') {
       var plates = '';
       [[50, 50, 14], [62, 42, 18], [76, 37, 20], [91, 36, 20], [105, 40, 16], [116, 47, 12]].forEach(function (p) {
-        plates += '<path d="M' + (p[0] - 7) + ' ' + (p[1] + 6) + 'L' + p[0] + ' ' + (p[1] - p[2]) + 'L' + (p[0] + 7) + ' ' + (p[1] + 6) + 'Z" fill="' + s.acc + '" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>' +
-                  '<path d="M' + (p[0] - 2) + ' ' + (p[1] + 2) + 'L' + p[0] + ' ' + (p[1] - p[2] + 6) + '" stroke="#fed7aa" stroke-width="1.6" stroke-linecap="round"/>';
+        plates += '<path d="M' + (p[0] - 7) + ' ' + (p[1] + 6) + 'L' + p[0] + ' ' + (p[1] - p[2]) + 'L' + (p[0] + 7) + ' ' + (p[1] + 6) + 'Z" fill="' + s.acc + '" stroke="#be185d" stroke-width="2" stroke-linejoin="round"/>' +
+                  '<path d="M' + (p[0] - 2) + ' ' + (p[1] + 2) + 'L' + p[0] + ' ' + (p[1] - p[2] + 6) + '" stroke="#fce7f3" stroke-width="1.6" stroke-linecap="round"/>';
       });
       body = plates +
         '<path d="M46 62C32 60 18 56 6 48c8 14 24 22 42 26Z" fill="' + A + '"' + st + '/>' +
-        '<path d="M10 50 2 40l12 6M16 54 10 42l12 8" fill="#fed7aa" stroke="#9a3412" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M10 50 2 40l12 6M16 54 10 42l12 8" fill="#fbcfe8" stroke="#be185d" stroke-width="1.6" stroke-linejoin="round"/>' +
         '<path d="M52 74h13v26H50ZM100 74h13v26H98Z" fill="' + B + '"' + st + '/>' +
         '<path d="M40 66c4-22 36-32 64-26 18 4 24 18 16 32-12 10-64 12-78 2Z" fill="' + A + '"' + st + '/>' +
         '<path d="M50 74c18 6 46 6 64 0" fill="none" stroke="' + s.belly + '" stroke-width="4" stroke-linecap="round" opacity=".6"/>' +
         '<path d="M118 62c8-2 16 0 22 6 2 6-4 10-12 8-6-1-10-4-12-6Z" fill="' + A + '"' + st + '/>' +
         '<path d="M66 76h14v26H64ZM110 76h13v26h-15Z" fill="' + A + '"' + st + '/>' +
-        '<g fill="' + s.a[2] + '" opacity=".35"><circle cx="70" cy="56" r="3"/><circle cx="86" cy="52" r="2.5"/><circle cx="96" cy="60" r="3"/><circle cx="60" cy="62" r="2"/></g>' +
+        '<g fill="' + s.spot + '" opacity=".9"><circle cx="70" cy="56" r="3"/><circle cx="86" cy="52" r="2.5"/><circle cx="96" cy="60" r="3"/><circle cx="60" cy="62" r="2"/></g>' +
         '<path d="M56 54c10-8 26-12 40-10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".4"/>' +
-        eye(131, 66).replace(/r="4"/, 'r="3.2"');
+        '<g fill="' + H + '" stroke="#6b21a8" stroke-width="1.5"><circle cx="121" cy="59" r="5"/><circle cx="139" cy="58" r="5"/><circle cx="126" cy="53" r="6"/><circle cx="134" cy="52" r="6"/><circle cx="130" cy="58" r="6"/></g>' +
+        '<path d="M124 50a4 4 0 0 1 5-2M132 49a4 4 0 0 1 5 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".75"/>' +
+        '<path d="M133 73q4 3 8 0" fill="none" stroke="' + o + '" stroke-width="1.6" stroke-linecap="round"/>' +
+        cheek(136, 70) + eye(131, 66, 4.2);
     } else if (k === 'trice') {
       body =
         '<path d="M50 60C36 58 22 54 8 50c10 12 24 20 42 22Z" fill="' + A + '"' + st + '/>' +
         '<path d="M52 74h13v26H50ZM94 74h13v26H92Z" fill="' + B + '"' + st + '/>' +
         '<path d="M44 64c2-20 28-28 54-24 14 4 20 16 16 30-10 12-54 14-68 6Z" fill="' + A + '"' + st + '/>' +
         '<path d="M52 74c16 6 40 6 56 0" fill="none" stroke="' + s.belly + '" stroke-width="4" stroke-linecap="round" opacity=".6"/>' +
-        '<path d="M100 30c10-14 32-12 38 4 4 14-6 26-20 26-10-4-18-16-18-30Z" fill="' + s.a[0] + '"' + st + '/>' +
+        '<path d="M100 30c10-14 32-12 38 4 4 14-6 26-20 26-10-4-18-16-18-30Z" fill="' + s.frill + '"' + st + '/>' +
         '<g fill="' + s.acc + '"><circle cx="112" cy="26" r="3"/><circle cx="126" cy="24" r="3"/><circle cx="134" cy="34" r="3"/><circle cx="104" cy="38" r="2.5"/></g>' +
         '<path d="M110 48c8-6 24-2 34 8 4 6 0 14-8 14-10 2-22-4-26-12Z" fill="' + A + '"' + st + '/>' +
         '<path d="M122 46 140 28l-8 22ZM130 50l20-12-10 16Z" fill="url(#d-horn)" stroke="#8a7146" stroke-width="1.6" stroke-linejoin="round"/>' +
         '<path d="M142 56l10-6-4 10Z" fill="url(#d-horn)" stroke="#8a7146" stroke-width="1.4" stroke-linejoin="round"/>' +
         '<path d="M66 76h14v26H64ZM104 76h13v26h-15Z" fill="' + A + '"' + st + '/>' +
         '<path d="M58 52c12-8 28-10 40-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".4"/>' +
-        eye(130, 58);
+        ['#ef4444', '#f59e0b', '#facc15', '#22c55e', '#3b82f6', '#a855f7'].map(function (col, i) {
+          var x0 = 104 + i * 5.5, y0 = 25 - (i < 3 ? i * 2 : (5 - i) * 2);
+          return '<path d="M' + x0 + ' ' + y0 + 'c-4 -12 -16 -16 -26 -10" fill="none" stroke="' + col + '" stroke-width="4.5" stroke-linecap="round"/>';
+        }).join('') +
+        '<path d="M140 64q4 3 8 -1" fill="none" stroke="' + o + '" stroke-width="1.8" stroke-linecap="round"/>' +
+        cheek(136, 63) + eye(130, 58);
     } else if (k === 'trex') {
       body =
         '<path d="M62 58C42 56 20 60 4 70c20-2 38 0 58 4Z" fill="' + A + '"' + st + '/>' +
@@ -139,7 +156,9 @@
         '<g stroke="' + s.acc + '" stroke-width="3" stroke-linecap="round" opacity=".45"><path d="M66 46l3 6M76 40l2 7M86 38l1 7M40 62l2 6M28 64l2 6"/></g>' +
         '<path d="M104 22c6-6 14-8 22-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".45"/>' +
         '<path d="M126 17c4-2 8-2 12 0" stroke="' + o + '" stroke-width="2.4" stroke-linecap="round"/>' +
-        eye(132, 24);
+        '<path d="M108 20c-8-16 10-28 28-20 9 4 10 13 3 15 0-7-9-11-16-8-7 3-9 9-15 13Z" fill="' + H + '" stroke="#a16207" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<path d="M116 10c5-5 12-6 17-3M113 15c3-3 6-4 9-4" fill="none" stroke="#fffbe0" stroke-width="1.6" stroke-linecap="round"/>' +
+        cheek(140, 33) + eye(132, 24);
     } else if (k === 'brachio') {
       body =
         '<path d="M42 72C28 72 16 66 6 58c8 14 20 22 36 24Z" fill="' + A + '"' + st + '/>' +
@@ -150,11 +169,14 @@
         '<path d="M110 10c4-6 16-8 24-4 6 4 6 10-2 12h-10c-6 0-10-3-12-8Z" fill="' + A + '"' + st + '/>' +
         '<path d="M120 8c2-4 6-5 9-3" fill="none" stroke="' + o + '" stroke-width="2" stroke-linecap="round"/>' +
         '<path d="M62 82h14v20H60ZM104 82h13v20h-15Z" fill="' + A + '"' + st + '/>' +
-        '<g fill="' + s.a[2] + '" opacity=".35"><circle cx="62" cy="62" r="3.5"/><circle cx="76" cy="58" r="2.5"/><circle cx="86" cy="66" r="3"/><circle cx="100" cy="40" r="2.2"/><circle cx="106" cy="28" r="2"/></g>' +
+        '<g fill="' + s.spot + '" opacity=".9"><circle cx="62" cy="62" r="3.5"/><circle cx="76" cy="58" r="2.5"/><circle cx="86" cy="66" r="3"/><circle cx="100" cy="40" r="2.2"/><circle cx="106" cy="28" r="2"/></g>' +
         '<path d="M50 62c10-8 26-10 38-8M98 50c4-10 9-22 15-32" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".4"/>' +
-        eye(124, 11).replace(/r="4"/, 'r="3.2"');
+        '<g fill="' + H + '" stroke="#c2410c" stroke-width="1.5"><circle cx="114" cy="-1" r="4.5"/><circle cx="119" cy="-8" r="5"/><circle cx="127" cy="-10" r="5"/><circle cx="134" cy="-5" r="4.5"/></g>' +
+        '<path d="M124 3 117-2v10ZM124 3l7-5v10Z" fill="#22c55e" stroke="#15803d" stroke-width="1.3" stroke-linejoin="round"/><circle cx="124" cy="3" r="2.2" fill="#4ade80" stroke="#15803d" stroke-width="1"/>' +
+        '<path d="M130 15q4 2 7 -1" fill="none" stroke="' + o + '" stroke-width="1.5" stroke-linecap="round"/>' +
+        cheek(131, 14) + eye(124, 11, 4.2);
     }
-    return '<svg class="dino-svg ' + (extraClass || '') + '" viewBox="0 0 160 110" aria-hidden="true">' + shadow + body + '</svg>';
+    return '<svg class="dino-svg ' + (extraClass || '') + '" viewBox="0 -18 160 128" aria-hidden="true">' + shadow + body + '</svg>';
   }
 
   // ---------- Spielstand ----------
@@ -168,7 +190,7 @@
       layer: { sand: 1, canyon: 1, volcano: 1 },
       fields: {}, bones: bones, dirty: [], nextId: 1,
       pens: [{ dino: null, level: 1, stored: 0 }],
-      sound: true, stats: { dug: 0, dinos: 0, cleaned: 0 }
+      sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0 }
     };
   }
   function load() {
@@ -185,6 +207,7 @@
     Object.keys(f.up).forEach(function (k) { if (typeof s.up[k] !== 'number') s.up[k] = 0; });
     SITE_ORDER.forEach(function (k) { if (typeof s.layer[k] !== 'number') s.layer[k] = 1; });
     if (!SITES[s.site] || !s.sites[s.site]) s.site = 'sand';
+    if (s.gfx !== 'bwae') s.gfx = 'normal';
     return s;
   }
   function save() {
@@ -266,7 +289,9 @@
     empty: function () { tone(200, 0.15, 'sawtooth', 0.06, 0, 120); },
     fanfare: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, 'triangle', 0.16, i * 0.1); }); },
     roar: function () { tone(140, 0.5, 'sawtooth', 0.12, 0, 70); noise(0.4, 0.15, 300); },
-    click: function () { tone(660, 0.05, 'triangle', 0.08); }
+    click: function () { tone(660, 0.05, 'triangle', 0.08); },
+    crack: function () { noise(0.05, 0.25, 3800); tone(1900, 0.03, 'square', 0.03); },
+    boing: function () { tone(220 + Math.random() * 300, 0.18, 'sine', 0.1, 0, 600 + Math.random() * 600); }
   };
   function vibrate(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* egal */ } }
 
@@ -279,7 +304,8 @@
     var cols = [cs.getPropertyValue('--L1'), cs.getPropertyValue('--L2'), cs.getPropertyValue('--L3')];
     for (var i = 0; i < n; i++) {
       var p = document.createElement('i'); p.className = 'crumb';
-      p.style.left = c.x + 'px'; p.style.top = c.y + 'px'; p.style.background = cols[i % 3];
+      p.style.left = c.x + 'px'; p.style.top = c.y + 'px';
+      p.style.background = state.gfx === 'bwae' ? 'hsl(' + rnd(0, 359) + ' 100% 60%)' : cols[i % 3];
       fxLayer.appendChild(p);
       var ang = Math.random() * Math.PI * 2, dist = 18 + Math.random() * 34;
       var anim = p.animate([
@@ -390,14 +416,31 @@
     return '<span class="' + cls + '">' + icon(sym) + (it.t === 'bone' ? '<i class="tint" style="background:' + SPECIES[it.sp].c + '"></i>' : '') +
       (it.dirty ? '<i class="brush-hint">' + icon('i-brush') + '</i>' : '') + '</span>';
   }
-  function updateTile(el, t, i) {
+  var CRACKS = [
+    'M20 20l-5-6-1-6-4-4M20 20l7-3 6 2 5-2',
+    'M20 20l2 8-3 6 1 5M20 20l-8 4-6-1-5 3',
+    'M15 14l-6 1-4-3M26 15l3-6 5-3M27 27l6 2 4 5',
+    'M20 20l-3-9 3-6-1-4M12 28l-4 5-4 1M30 11l5-2',
+    'M20 20l9 8 1 6 4 3M9 18l-5-4M23 32l1 6'
+  ];
+  function crackSVG(t, i, fresh) {
+    var n = Math.min(t.hits || 0, CRACKS.length);
+    if (!n) return '';
+    var rot = (i * 67) % 360, paths = '';
+    for (var k = 0; k < n; k++) {
+      var cls = fresh && k === n - 1 ? ' new' : '';
+      paths += '<path class="dark' + cls + '" d="' + CRACKS[k] + '"/><path class="light' + cls + '" d="' + CRACKS[k] + '"/>';
+    }
+    return '<svg class="cracks" viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(' + rot + ' 20 20)">' + paths + '</g></svg>';
+  }
+  function updateTile(el, t, i, fresh) {
     el.dataset.d = t.d;
     var hintAt = state.up.detector ? 2 : 1;
     el.classList.toggle('glint', !!(t.item && t.item.t !== 'stone' && t.d > 0 && t.d <= hintAt));
     var layers = '';
     if (t.d > 0) { layers = '<span class="layers">'; for (var j = 0; j < t.d; j++) layers += '<i></i>'; layers += '</span>'; }
-    el.innerHTML = t.d > 0 ? layers : (t.item ? itemHTML(t.item) : '');
-    el.setAttribute('aria-label', tileLabel(t, i));
+    el.innerHTML = t.d > 0 ? crackSVG(t, i, fresh) + layers : (t.item ? itemHTML(t.item) : '');
+    el.setAttribute('aria-label', tileLabel(t, i) + (t.d > 0 && t.hits ? ', rissig' : ''));
   }
   function renderSites(box) {
     box.innerHTML = '';
@@ -435,6 +478,7 @@
     f.tiles.forEach(function (t, i) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'tile'; b.dataset.i = i;
+      b.style.setProperty('--h', rnd(0, 359));
       updateTile(b, t, i);
       box.appendChild(b);
     });
@@ -477,10 +521,12 @@
     if (!t || t.d <= 0 || f.done) return;
     state.stats.dug++;
     t.d = Math.max(0, t.d - power());
-    sfx.dig(); vibrate(8);
-    crumbs(el, 9);
+    t.hits = (t.hits || 0) + 1;
+    sfx.dig(); sfx.crack(); vibrate(8);
+    if (state.gfx === 'bwae') { el.style.setProperty('--h', rnd(0, 359)); sfx.boing(); }
+    crumbs(el, state.gfx === 'bwae' ? 16 : 9);
     el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
-    updateTile(el, t, i);
+    updateTile(el, t, i, true);
     if (t.d === 0) reveal(f, t, i, el);
     if (!f.done && remaining(f) === 0) finishField();
     renderDigInfo(); renderHud();
@@ -622,7 +668,7 @@
     bgCanvas = document.createElement('canvas'); bgCanvas.width = CW; bgCanvas.height = CH;
     var c = bgCanvas.getContext('2d');
     var g = c.createRadialGradient(CW / 2, CH / 2, 40, CW / 2, CH / 2, CW * 0.7);
-    g.addColorStop(0, '#4a3524'); g.addColorStop(1, '#1f150d');
+    g.addColorStop(0, '#5b3fa0'); g.addColorStop(1, '#1e0b48');
     c.fillStyle = g; c.fillRect(0, 0, CW, CH);
     c.strokeStyle = 'rgba(255,230,180,.06)'; c.lineWidth = 1;
     for (var x = 0; x <= CW; x += 40) { c.beginPath(); c.moveTo(x + .5, 0); c.lineTo(x + .5, CH); c.stroke(); }
@@ -1012,7 +1058,22 @@
       }
       li.appendChild(b); sl.appendChild(li);
     });
-    renderSoundBtn();
+    renderSoundBtn(); renderGfx();
+  }
+  function applyGfx() { document.body.classList.toggle('bwae', state.gfx === 'bwae'); }
+  function renderGfx() {
+    var box = $('#gfxChoice'); box.innerHTML = '';
+    [['normal', 'Normal', 'Bunte Erdschichten, ruhig und übersichtlich.'], ['bwae', 'BWÄ-Modus', 'Total kreativ: Jeder Stein wechselt beim Graben die Farbe.']].forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'gfx-opt ' + o[0]; b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', state.gfx === o[0] ? 'true' : 'false');
+      b.innerHTML = '<i class="swatch"></i><b>' + o[1] + '</b><small>' + o[2] + '</small>';
+      b.addEventListener('click', function () {
+        state.gfx = o[0]; applyGfx(); save(); renderGfx();
+        if (o[0] === 'bwae') { sfx.boing(); setTimeout(sfx.boing, 120); toast('BWÄ-Modus an!', 'i-sparkle'); } else sfx.click();
+      });
+      box.appendChild(b);
+    });
   }
   function renderSoundBtn() { $('#soundBtn').innerHTML = icon(state.sound ? 'i-sound' : 'i-mute') + '<span>Ton ' + (state.sound ? 'an' : 'aus') + '</span>'; }
 
@@ -1051,6 +1112,7 @@
   // ---------- Start ----------
   function init() {
     state = load();
+    applyGfx();
     fxLayer = $('#fx');
     buildDinoDefs();
     buildBg();
@@ -1148,7 +1210,7 @@
       showModal({ title: 'Spielstand löschen?', body: '<p>Alle Knochen, Dinos, Gehege, Münzen und deine Grabungstiefe sind danach weg. Das lässt sich nicht rückgängig machen.</p>',
         actions: [{ label: 'Behalten', primary: true }, { label: 'Endgültig löschen', danger: true, icon: 'i-trash', run: function () {
           try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* egal */ }
-          state = fresh(); cleanCache = {}; save(); renderHud(); setView('dig'); toast('Neuer Spielstand', 'i-refresh');
+          state = fresh(); cleanCache = {}; applyGfx(); save(); renderHud(); setView('dig'); toast('Neuer Spielstand', 'i-refresh');
         } }] });
     });
     modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });

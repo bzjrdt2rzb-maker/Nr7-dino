@@ -21,6 +21,12 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
 6. **Park:** Hast du genug saubere Knochen einer Art, setzt du den Dino in ein freies Gehege. Er verdient Münzen pro Sekunde.
    Tippe auf die Münzblase zum Einsammeln. Ein Gehege sammelt höchstens 10 Minuten lang, auch während du nicht spielst.
 7. **Werkstatt:** Schaufel (mehr Schichten pro Treffer), Pinsel (putzt schneller) und Detektor.
+8. **Einstellungen (Werkstatt):** Grafik-Modus *Normal* oder *BWÄ-Modus*. Im BWÄ-Modus wechselt jeder Stein
+   bei jedem Treffer die Farbe, die Krümel fliegen in Regenbogenfarben und das Feld schimmert bunt.
+
+Beim Graben bekommen die Felder mit jedem Treffer mehr Risse. Die Dinos sind bunt und haben lustige Frisuren:
+Raptor mit Irokesenschnitt, Stegosaurus mit Afro, Triceratops mit Regenbogen-Mähne, T-Rex mit blonder Tolle und
+Brachiosaurus mit Bommel-Zopf.
 
 | Dino | Knochen | Münzen/s | Fundort |
 | --- | --- | --- | --- |
