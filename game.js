@@ -261,24 +261,30 @@
   function audio() {
     if (!state.sound) return null;
     if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
-    if (ac.state === 'suspended') ac.resume();
+    try { if (ac.state === 'suspended') { var r = ac.resume(); if (r && r.catch) r.catch(function () {}); } } catch (e) { /* egal */ }
     return ac;
   }
   function tone(freq, dur, type, vol, delay, slide) {
+    try { toneRaw(freq, dur, type, vol, delay, slide); } catch (e) { /* ohne Ton weiterspielen */ }
+  }
+  function toneRaw(freq, dur, type, vol, delay, slide) {
     var a = audio(); if (!a) return;
     var t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
     o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
     if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
   }
   function noise(dur, vol, freq) {
+    try { noiseRaw(dur, vol, freq); } catch (e) { /* ohne Ton weiterspielen */ }
+  }
+  function noiseRaw(dur, vol, freq) {
     var a = audio(); if (!a) return;
     var len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
     for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
     var src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
     src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq || 900; f.Q.value = 0.8; g.gain.value = vol || 0.3;
-    src.connect(f).connect(g).connect(a.destination); src.start();
+    src.connect(f); f.connect(g); g.connect(a.destination); src.start();
   }
   var sfx = {
     dig: function () { noise(0.12, 0.35, 700 + Math.random() * 500); },
@@ -297,9 +303,10 @@
 
   // ---------- Effekte ----------
   var fxLayer;
+  var canAnimate = typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function';
   function center(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
   function crumbs(el, n) {
-    if (reduceMotion) return;
+    if (reduceMotion || !canAnimate) return;
     var c = center(el), cs = getComputedStyle(document.body);
     var cols = [cs.getPropertyValue('--L1'), cs.getPropertyValue('--L2'), cs.getPropertyValue('--L3')];
     for (var i = 0; i < n; i++) {
@@ -317,6 +324,7 @@
     }
   }
   function floaty(el, text, cls) {
+    if (!canAnimate) return;
     var c = center(el), p = document.createElement('span');
     p.className = 'floaty ' + (cls || ''); p.textContent = text; p.style.left = c.x + 'px'; p.style.top = c.y + 'px';
     fxLayer.appendChild(p);
@@ -325,7 +333,7 @@
     a.onfinish = p.remove.bind(p);
   }
   function fly(fromEl, toEl, sym, done) {
-    if (reduceMotion || !toEl) { if (done) done(); return; }
+    if (reduceMotion || !toEl || !canAnimate) { if (done) done(); return; }
     var a = center(fromEl), b = center(toEl);
     var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     s.setAttribute('class', 'flyer'); s.innerHTML = '<use href="#' + sym + '"/>';
@@ -352,6 +360,9 @@
     setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 240); }, 2600);
   }
   var modal = $('#modal');
+  function closeModal() {
+    try { if (typeof modal.close === 'function') modal.close(); else modal.removeAttribute('open'); } catch (e) { modal.removeAttribute('open'); }
+  }
   function showModal(o) {
     $('#modalArt').innerHTML = o.art || '';
     $('#modalTitle').textContent = o.title;
@@ -361,11 +372,11 @@
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'btn ' + (a.primary ? 'primary' : 'ghost') + (a.danger ? ' danger' : '');
       b.innerHTML = (a.icon ? icon(a.icon) : '') + '<span>' + esc(a.label) + '</span>';
-      b.addEventListener('click', function () { modal.close(); if (a.run) a.run(); });
+      b.addEventListener('click', function () { closeModal(); if (a.run) a.run(); });
       act.appendChild(b);
       if (i === 0 && a.primary) setTimeout(function () { b.focus(); }, 30);
     });
-    if (typeof modal.showModal === 'function') modal.showModal(); else modal.setAttribute('open', '');
+    try { if (typeof modal.showModal === 'function') { if (!modal.open) modal.showModal(); } else modal.setAttribute('open', ''); } catch (e) { modal.setAttribute('open', ''); }
   }
 
   // ---------- Ansichten ----------
@@ -1110,6 +1121,12 @@
 
 
   // ---------- Start ----------
+  function showError(msg) {
+    try { toast('Hoppla, ein Fehler: ' + esc(String(msg).slice(0, 140)), 'i-x'); } catch (e) { /* letzte Rettung */ }
+  }
+  window.addEventListener('error', function (e) { showError(e.message || e.error); });
+  window.addEventListener('unhandledrejection', function (e) { showError(e.reason && e.reason.message || e.reason); });
+
   function init() {
     state = load();
     applyGfx();
@@ -1149,7 +1166,7 @@
     addEventListener('pointerup', endSwipe);
     addEventListener('pointercancel', endSwipe);
     fieldEl.addEventListener('click', function (e) {
-      if (e.detail !== 0) return; // Maus/Touch laufen über pointerdown
+      if (window.PointerEvent && e.detail !== 0) return; // Maus/Touch laufen über pointerdown
       var t = e.target.closest('.tile'); if (!t) return;
       digTileEl(t, true);
       if (pendingClean) { var id = pendingClean; pendingClean = null; openClean(id); }
@@ -1213,7 +1230,7 @@
           state = fresh(); cleanCache = {}; applyGfx(); save(); renderHud(); setView('dig'); toast('Neuer Spielstand', 'i-refresh');
         } }] });
     });
-    modal.addEventListener('click', function (e) { if (e.target === modal) modal.close(); });
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) save(); else tick(); });
     addEventListener('pagehide', save);
 

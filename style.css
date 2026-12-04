@@ -433,3 +433,31 @@ body.bwae .tile .layers i { background: rgb(255 255 255 / .55); }
 .gfx-opt.bwae .swatch { background: linear-gradient(90deg, #ff4fa3, #ffe14d, #a3e635, #22d3ee, #a855f7, #ff4fa3); background-size: 200% 100%; animation: bwae-bg 3s linear infinite; }
 .gfx-opt.normal .swatch { background: linear-gradient(90deg, #fff08a, #ffb35c, #ff7a8a, #c77dff); }
 .set-label { margin: 0 0 var(--s2); font: 700 .875rem var(--f-ui); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+dialog:not([open]) { display: none; }
+dialog[open] { position: fixed; inset: 0; margin: auto; height: fit-content; z-index: 70; }
+
+/* ---------- Tablets & Querformat: alles sichtbar ohne Scrollen auf dem Feld ---------- */
+/* Feld nie höher als der freie Platz zwischen Kopfzeile und Tab-Leiste */
+.field-wrap { width: min(100%, 540px, max(300px, calc(100dvh - 380px))); }
+.legend, .depth-row { width: min(100%, 540px); }
+@media (min-width: 820px) and (orientation: landscape) {
+  main { width: min(1180px, 100%); }
+  #view-dig:not([hidden]) {
+    display: grid; grid-template-columns: minmax(280px, 1fr) auto; column-gap: var(--s6); align-items: start;
+    grid-template-areas: "head field" "sites field" "depth field" "legend field" ". field";
+  }
+  #view-dig > .view-head { grid-area: head; flex-direction: column; align-items: flex-start; }
+  #view-dig > .sites { grid-area: sites; }
+  #view-dig > .depth-row { grid-area: depth; margin: 0 0 var(--s3); flex-direction: column; align-items: flex-start; width: auto; }
+  #view-dig > .field-wrap { grid-area: field; margin: 0;
+    width: min(620px, calc(100dvh - 210px - env(safe-area-inset-bottom)), calc(100vw - 420px)); }
+  #view-dig > .legend { grid-area: legend; margin: 0; width: auto; flex-direction: column; align-items: flex-start; }
+}
+/* Säuber-Station: Bühne schrumpft mit der Höhe, Knöpfe bleiben sichtbar */
+.stage { display: grid; place-items: center; background: #1e0b48; }
+#cleanCanvas { width: min(100%, calc((100dvh - 250px) * 1.6)); }
+/* Kleine Bildschirme: senkrecht wischen scrollt die Seite, tippen und seitlich wischen gräbt */
+@media (max-width: 700px), (max-height: 620px) { .field { touch-action: pan-y; } }
+@media (min-width: 820px) and (orientation: landscape) {
+  #view-dig > .field-wrap { width: min(620px, max(300px, calc(100dvh - 210px - env(safe-area-inset-bottom))), calc(100vw - 420px)); }
+}
