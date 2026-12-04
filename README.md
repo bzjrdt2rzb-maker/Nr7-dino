@@ -21,8 +21,12 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
 6. **Park:** Hast du genug saubere Knochen einer Art, setzt du den Dino in ein freies Gehege. Er verdient Münzen pro Sekunde.
    Tippe auf die Münzblase zum Einsammeln. Ein Gehege sammelt höchstens 10 Minuten lang, auch während du nicht spielst.
 7. **Werkstatt:** Schaufel (mehr Schichten pro Treffer), Pinsel (putzt schneller) und Detektor.
-8. **Einstellungen (Werkstatt):** Grafik-Modus *Normal* oder *BWÄ-Modus*. Im BWÄ-Modus wechselt jeder Stein
-   bei jedem Treffer die Farbe, die Krümel fliegen in Regenbogenfarben und das Feld schimmert bunt.
+8. **Einstellungen:** Zahnrad oben rechts (auch in der Werkstatt). Dort: Grafik-Modus, Ton, Spielstand löschen.
+9. **BWÄ-Modus:** völlig verrückt. Das ganze Spiel spricht Quatsch-Sprache (Knochen heißen „Klappergebeine“,
+   Münzen „Glitzertaler“, der T-Rex „T-Rex-Schnecks“, der Park wird zur „Disco“ …), alles in Kaugummi-Schrift,
+   Knöpfe wackeln, Steine werden zu bunten Glibber-Blobs und wechseln bei jedem Treffer Farbe und Form,
+   alberne Geräusche (Boing, Quiek, Quak, Pfeife, Blubb), Regenbogen-Dreck beim Säubern, Rolle beim Tiefergraben,
+   Discokugel im Park mit tanzenden, sprechenden Dinos. Zurück geht's jederzeit über *Normal*.
 
 Beim Graben bekommen die Felder mit jedem Treffer mehr Risse. Die Dinos sind bunt und haben lustige Frisuren:
 Raptor mit Irokesenschnitt, Stegosaurus mit Afro, Triceratops mit Regenbogen-Mähne, T-Rex mit blonder Tolle und

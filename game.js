@@ -297,7 +297,12 @@
     roar: function () { tone(140, 0.5, 'sawtooth', 0.12, 0, 70); noise(0.4, 0.15, 300); },
     click: function () { tone(660, 0.05, 'triangle', 0.08); },
     crack: function () { noise(0.05, 0.25, 3800); tone(1900, 0.03, 'square', 0.03); },
-    boing: function () { tone(220 + Math.random() * 300, 0.18, 'sine', 0.1, 0, 600 + Math.random() * 600); }
+    boing: function () { tone(220 + Math.random() * 300, 0.18, 'sine', 0.1, 0, 600 + Math.random() * 600); },
+    squeak: function () { tone(1200, 0.07, 'square', 0.05, 0, 2200); tone(1800, 0.07, 'square', 0.04, 0.08, 2600); },
+    whistle: function () { var up = Math.random() < 0.5; tone(up ? 400 : 1500, 0.42, 'sine', 0.1, 0, up ? 1500 : 380); },
+    quack: function () { tone(330, 0.12, 'sawtooth', 0.08, 0, 240); tone(320, 0.14, 'sawtooth', 0.08, 0.15, 220); },
+    blubb: function () { tone(180, 0.1, 'sine', 0.16, 0, 70); tone(260, 0.1, 'sine', 0.12, 0.1, 90); tone(340, 0.12, 'sine', 0.1, 0.2, 110); },
+    silly: function () { sfx[any(['boing', 'squeak', 'whistle', 'quack', 'blubb'])](); }
   };
   function vibrate(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* egal */ } }
 
@@ -354,6 +359,7 @@
     var box = $('#toasts');
     if ($$('.toast:not(.out)', box).some(function (x) { return x.dataset.msg === html; })) return;
     var t = document.createElement('div'); t.dataset.msg = html;
+    if (state && state.gfx === 'bwae') html = '<b class="shout">' + any(BW_SHOUTS) + '</b> ' + html;
     t.className = 'toast'; t.innerHTML = (sym ? icon(sym) : '') + '<span>' + html + '</span>';
     box.appendChild(t);
     while (box.children.length > 3) box.firstChild.remove();
@@ -534,7 +540,12 @@
     t.d = Math.max(0, t.d - power());
     t.hits = (t.hits || 0) + 1;
     sfx.dig(); sfx.crack(); vibrate(8);
-    if (state.gfx === 'bwae') { el.style.setProperty('--h', rnd(0, 359)); sfx.boing(); }
+    if (state.gfx === 'bwae') {
+      el.style.setProperty('--h', rnd(0, 359));
+      el.style.setProperty('--blob', blob());
+      sfx.silly();
+      if (Math.random() < 0.22) floaty(el, any(BW_WORDS), 'bwae-word');
+    }
     crumbs(el, state.gfx === 'bwae' ? 16 : 9);
     el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
     updateTile(el, t, i, true);
@@ -610,6 +621,8 @@
     canyon:  ['#7d3420', '#a84d2c', '#cf7451', '#5e2416'],
     volcano: ['#2b2623', '#47403b', '#6b625b', '#1b1714']
   };
+  var RAINBOW_DIRT = ['#ff4fa3', '#ffe14d', '#22d3ee', '#a855f7'];
+  function dirtCols(site) { return state.gfx === 'bwae' ? RAINBOW_DIRT : DIRT[site]; }
   function entryFor(fid, i) { for (var j = 0; j < state.dirty.length; j++) if (state.dirty[j].field === fid && state.dirty[j].i === i) return state.dirty[j]; return null; }
 
   function rr(p, x, y, w, h, r) { if (p.roundRect) p.roundRect(x, y, w, h, r); else p.rect(x, y, w, h); }
@@ -722,7 +735,7 @@
   function brushAt(x, y, strength, radius) {
     var x0 = Math.max(0, Math.floor((x - radius) / CELL)), x1 = Math.min(GX - 1, Math.floor((x + radius) / CELL));
     var y0 = Math.max(0, Math.floor((y - radius) / CELL)), y1 = Math.min(GY - 1, Math.floor((y + radius) / CELL));
-    var cols = DIRT[cl.entry.site], hit = 0;
+    var cols = dirtCols(cl.entry.site), hit = 0;
     for (var gy = y0; gy <= y1; gy++) for (var gx = x0; gx <= x1; gx++) {
       var i = gy * GX + gx; if (cl.hp[i] <= 0) continue;
       var cx = gx * CELL + 8, cy = gy * CELL + 8, d = Math.hypot(cx - x, cy - y);
@@ -776,7 +789,7 @@
   function onCleanUp() { if (cl) { cl.down = false; } }
   function drawClean() {
     if (!cl) return;
-    var c = cctx, cols = DIRT[cl.entry.site];
+    var c = cctx, cols = dirtCols(cl.entry.site);
     c.drawImage(bgCanvas, 0, 0);
     c.drawImage(cl.boneImg, 0, 0);
     // Dreck in drei Stufen: Kruste, mittel, lose
@@ -962,7 +975,9 @@
         var dur = 11 + (i * 3.7) % 7, delay = -((i * 2.3) % dur);
         li.innerHTML =
           '<div class="pen-scene"><i class="hill"></i>' + TREE.replace('class="tree"', 'class="tree" style="left:' + (8 + (i * 37) % 70) + '%"') +
-            '<div class="walker" style="--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's">' + dinoSVG(p.dino) + '</div><i class="fence"></i>' +
+            '<i class="disco" aria-hidden="true"></i>' +
+            '<div class="walker" style="--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's">' + dinoSVG(p.dino) + '</div>' +
+            '<b class="say" data-say="' + i + '" style="--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's" aria-hidden="true"></b><i class="fence"></i>' +
             '<button class="bubble" type="button" data-collect="' + i + '">' + icon('g-coin') + '<span class="amt">0</span></button>' +
           '</div>' +
           '<div class="pen-info"><div><h3>' + esc(s.name) + '<span class="stars" aria-label="Stufe ' + p.level + ' von 5">' + stars + '</span></h3>' +
@@ -1071,22 +1086,128 @@
     });
     renderSoundBtn(); renderGfx();
   }
-  function applyGfx() { document.body.classList.toggle('bwae', state.gfx === 'bwae'); }
+  function applyGfx() {
+    var on = state.gfx === 'bwae', was = document.body.classList.contains('bwae');
+    document.body.classList.toggle('bwae', on);
+    document.title = on ? 'Dinö-Buddelei – BWÄÄÄ!' : 'Dino-Grabung';
+    if (on) bwWalk(document.body);
+    else if (was) bwRestore(document.body);
+  }
   function renderGfx() {
     var box = $('#gfxChoice'); box.innerHTML = '';
-    [['normal', 'Normal', 'Bunte Erdschichten, ruhig und übersichtlich.'], ['bwae', 'BWÄ-Modus', 'Total kreativ: Jeder Stein wechselt beim Graben die Farbe.']].forEach(function (o) {
+    [['normal', 'Normal', 'Bunte Erdschichten, ruhig und übersichtlich.'], ['bwae', 'BWÄ-Modus', 'Völlig verrückt: Quatsch-Sprache, Regenbogen-Steine, Dino-Disco und alberne Geräusche.']].forEach(function (o) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'gfx-opt ' + o[0]; b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', state.gfx === o[0] ? 'true' : 'false');
       b.innerHTML = '<i class="swatch"></i><b>' + o[1] + '</b><small>' + o[2] + '</small>';
       b.addEventListener('click', function () {
         state.gfx = o[0]; applyGfx(); save(); renderGfx();
-        if (o[0] === 'bwae') { sfx.boing(); setTimeout(sfx.boing, 120); toast('BWÄ-Modus an!', 'i-sparkle'); } else sfx.click();
+        if (o[0] === 'bwae') { sfx.whistle(); setTimeout(sfx.quack, 300); toast('BWÄ-Modus an!', 'i-sparkle'); } else { sfx.click(); toast('Alles wieder normal.', 'i-check'); }
+        setView(view);
       });
       box.appendChild(b);
     });
   }
   function renderSoundBtn() { $('#soundBtn').innerHTML = icon(state.sound ? 'i-sound' : 'i-mute') + '<span>Ton ' + (state.sound ? 'an' : 'aus') + '</span>'; }
+
+  // ---------- BWÄ-Sprache ----------
+  function any(a) { return a[Math.floor(Math.random() * a.length)]; }
+  var BW_SHOUTS = ['Bwäää!', 'Heiliger Hühnerknochen!', 'Hui!', 'Potzblitz-Dino!', 'Ätschibätsch!', 'Ogottogott!', 'Krass bwä!', 'Schnabeldiplapp!'];
+  var BW_WORDS = ['Bwä!', 'Plopp!', 'Hui!', 'Bonk!', 'Quiek!', 'Blubb!', 'Ätsch!', 'Zack!', 'Schmatz!'];
+  var BW_SAYS = ['Bwä!', 'Ich hab Hunger auf Kies.', 'Rawr heißt Hallo!', 'Disco! Disco!', 'Kitzel mich nicht!', 'Wo ist mein Kamm?', 'Ich bin ein Huhn. Glaub ich.',
+    'Schau mal, meine Frisur!', 'Bin ich schön?', 'Mampf.', 'Hihihi.', 'Tanzen!', 'Ich kann bis drei zählen: eins, zwei, Bwä!', 'Hatschi!'];
+  // längere Wörter zuerst, damit "Fundort" nicht zu "Schatzort" wird
+  var BW_DICT = {
+    'Spielesammlung': 'Spiele-Schublade', 'Grabungstiefe': 'Buddeltiefe', 'Grabung': 'Buddelei', 'Graben': 'Buddeln', 'graben': 'buddeln', 'gräbst': 'buddelst', 'Gräbst': 'Buddelst',
+    'ausgegraben': 'ausgebuddelt', 'Ausgegraben': 'Ausgebuddelt',
+    'Knochen': 'Klappergebeine', 'Münzblase': 'Glitzerblase', 'Münzen': 'Glitzertaler', 'Münze': 'Glitzertaler', 'Bernstein': 'Bärenstein', 'Gestein': 'Langweilstein',
+    'Ebenen': 'Etagen', 'Ebene': 'Etage', 'Werkstatt': 'Bastelbude', 'Tiefer': 'Noch tiefer', 'Säuber': 'Schrubbel', 'säuber': 'schrubbel', 'Sauber': 'Blitzeblank', 'sauber': 'blitzeblank',
+    'Schaufel': 'Schaufeldings', 'Pinsel': 'Kitzelpinsel', 'Detektor': 'Piepsdings', 'Gehege': 'Kuschelkäfig', 'Werkzeug': 'Werkzeugs-Kram',
+    'Velociraptor': 'Turbo-Rappi', 'Raptor': 'Rappi', 'Stegosaurus': 'Stego-Stefan', 'Triceratops': 'Drei-Horn-Horst', 'Tyrannosaurus': 'Tyranno-Schnurrus',
+    'T-Rex': 'T-Rex-Schnecks', 'Brachiosaurus': 'Langhals-Lothar', 'Dinosaurier': 'Dinösaurier', 'Dinos': 'Dinös', 'Dino': 'Dinö',
+    'Sandgrube': 'Sandkasten', 'Roter Canyon': 'Ketchup-Schlucht', 'Canyon': 'Ketchup-Schlucht', 'Vulkanhang': 'Popcorn-Vulkan',
+    'Fundorte': 'Buddelplätze', 'Fundort': 'Buddelplatz', 'Funde': 'Schätze', 'Fund': 'Schatz',
+    'Einstellungen': 'Verstellungen', 'Grafik-Modus': 'Glitzer-Modus', 'Kaufen': 'Haben will!', 'Ausbauen': 'Aufpimpen', 'einsammeln': 'einsacken', 'Einsammeln': 'Einsacken',
+    'Alle einsammeln': 'Alles einsacken', 'Später': 'Nö, später', 'Spielstand löschen': 'Alles wegzaubern', 'Spielstand': 'Spielkram', 'Fertig': 'Bin fertig, bwä',
+    'Oberschenkel': 'Schenkelchen', 'Rippe': 'Rippchen', 'Schädel': 'Dötz', 'Wirbel': 'Wirbelwind', 'Kralle': 'Krallekralle',
+    'Park': 'Disco', 'Lager': 'Rumpelkammer', 'Urzeit': 'Uralt', 'Weiter': 'Weiterwurschteln', 'Willkommen zurück': 'Hallöchen Popöchen',
+    'Ton an': 'Krach an', 'Ton aus': 'Pssst', 'Leeres': 'Gähnend leeres', 'Neuer': 'Nigelnagelneuer', 'Neues': 'Nigelnagelneues'
+  };
+  var BW_EXACT = { 'Werk-': 'Krims-', 'statt': 'krams', 'Normal': 'Normal', 'BWÄ-Modus': 'BWÄ-Modus' };
+  var bwRe = new RegExp(Object.keys(BW_DICT).sort(function (a, b) { return b.length - a.length; })
+    .map(function (k) { return k.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&'); }).join('|'), 'g');
+  var bwRec = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function bwText(v) {
+    var key = v.trim();
+    if (Object.prototype.hasOwnProperty.call(BW_EXACT, key)) return v.replace(key, BW_EXACT[key]);
+    var o = v.replace(bwRe, function (m) { return BW_DICT[m]; });
+    if (o.length > 34) o = o.replace(/\.(\s*)$/, ', bwä.$1');
+    return o.replace(/!(\s*)$/, '!!$1');
+  }
+  function bwSkip(n) {
+    var p = n.parentNode;
+    return !p || !p.closest || !!p.closest('[data-no-bwae], script, style, .say');
+  }
+  function bwNode(n) {
+    if (!bwRec || state.gfx !== 'bwae') return;
+    var v = n.nodeValue; if (!v || !/[A-Za-zÄÖÜäöü]/.test(v) || bwSkip(n)) return;
+    var r = bwRec.get(n);
+    if (r && r.bw === v) return;
+    var t = bwText(v);
+    if (t === v) return;
+    bwRec.set(n, { orig: v, bw: t });
+    n.nodeValue = t;
+  }
+  function bwEach(root, fn) {
+    if (root.nodeType === 3) { fn(root); return; }
+    if (root.nodeType !== 1) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), list = [], n;
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(fn);
+  }
+  function bwWalk(root) { bwEach(root, bwNode); }
+  function bwRestore(root) {
+    if (!bwRec) return;
+    bwEach(root, function (n) { var r = bwRec.get(n); if (r && n.nodeValue === r.bw) n.nodeValue = r.orig; bwRec.delete(n); });
+  }
+  function bwWatch() {
+    if (!window.MutationObserver || !bwRec) return;
+    new MutationObserver(function (muts) {
+      if (state.gfx !== 'bwae') return;
+      muts.forEach(function (m) {
+        if (m.type === 'characterData') bwNode(m.target);
+        else for (var i = 0; i < m.addedNodes.length; i++) bwWalk(m.addedNodes[i]);
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  function blob() {
+    var a = []; for (var i = 0; i < 8; i++) a.push(rnd(28, 72) + '%');
+    return a.slice(0, 4).join(' ') + ' / ' + a.slice(4).join(' ');
+  }
+  // sprechende Disco-Dinos
+  function dinoChatter() {
+    if (state.gfx !== 'bwae' || view !== 'park' || document.hidden) return;
+    var all = $$('.say'); if (!all.length) return;
+    var s = any(all);
+    if (s.classList.contains('on')) return;
+    s.textContent = any(BW_SAYS);
+    s.classList.add('on');
+    if (Math.random() < 0.5) sfx.squeak();
+    setTimeout(function () { s.classList.remove('on'); }, 2200);
+  }
+
+  // ---------- Einstellungen ----------
+  var setDlg;
+  function openSettings() {
+    setDlg = setDlg || $('#settings');
+    renderGfx(); renderSoundBtn();
+    sfx.click();
+    try { if (typeof setDlg.showModal === 'function') { if (!setDlg.open) setDlg.showModal(); } else setDlg.setAttribute('open', ''); } catch (e) { setDlg.setAttribute('open', ''); }
+  }
+  function closeSettings() {
+    setDlg = setDlg || $('#settings');
+    try { if (typeof setDlg.close === 'function') setDlg.close(); else setDlg.removeAttribute('open'); } catch (e) { setDlg.removeAttribute('open'); }
+  }
 
   // ---------- Zeit ----------
   function tick() {
@@ -1129,6 +1250,7 @@
 
   function init() {
     state = load();
+    bwWatch();
     applyGfx();
     fxLayer = $('#fx');
     buildDinoDefs();
@@ -1224,6 +1346,7 @@
     $$('.tab').forEach(function (t) { t.addEventListener('click', function () { sfx.click(); setView(t.dataset.view); }); });
     $('#soundBtn').addEventListener('click', function () { state.sound = !state.sound; save(); renderSoundBtn(); if (state.sound) sfx.click(); });
     $('#resetBtn').addEventListener('click', function () {
+      closeSettings();
       showModal({ title: 'Spielstand löschen?', body: '<p>Alle Knochen, Dinos, Gehege, Münzen und deine Grabungstiefe sind danach weg. Das lässt sich nicht rückgängig machen.</p>',
         actions: [{ label: 'Behalten', primary: true }, { label: 'Endgültig löschen', danger: true, icon: 'i-trash', run: function () {
           try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* egal */ }
@@ -1231,6 +1354,11 @@
         } }] });
     });
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+    $('#gearBtn').addEventListener('click', openSettings);
+    $('#shopSetBtn').addEventListener('click', openSettings);
+    $('#setClose').addEventListener('click', closeSettings);
+    $('#setDone').addEventListener('click', function () { sfx.click(); closeSettings(); });
+    $('#settings').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeSettings(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) save(); else tick(); });
     addEventListener('pagehide', save);
 
@@ -1239,6 +1367,7 @@
     save();
     setInterval(tick, 250);
     setInterval(save, 5000);
+    setInterval(dinoChatter, 1400);
     dust();
 
     var withDino = state.pens.filter(function (p) { return p.dino; });
