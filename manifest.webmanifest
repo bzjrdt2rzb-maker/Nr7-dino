@@ -1,0 +1,11 @@
+{
+  "name": "Dino-Grabung",
+  "short_name": "Dinos",
+  "description": "Grabe Dinoknochen aus und baue deinen Urzeitpark.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#2a1a0e",
+  "theme_color": "#2a1a0e",
+  "lang": "de",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

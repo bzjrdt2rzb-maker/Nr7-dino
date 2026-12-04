@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dino-Grabung</title>
+  <meta name="description" content="Grabe Dinosaurierknochen aus, setze die Dinos in Gehege und lass deinen Urzeitpark Münzen verdienen.">
+  <meta name="theme-color" content="#2a1a0e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dino-Grabung">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-site="sand">
+  <!-- Symbole: Linien-Icons im 24er-Raster (2px, currentColor) und mehrschichtige Spielsymbole -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="gc-coin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+      <linearGradient id="gc-coin-in" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+      <linearGradient id="gc-bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9f99d"/><stop offset="1" stop-color="#22c55e"/></linearGradient>
+      <linearGradient id="gc-bone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf4"/><stop offset=".6" stop-color="#efe2c2"/><stop offset="1" stop-color="#c9b48a"/></linearGradient>
+      <radialGradient id="gc-amber" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></radialGradient>
+      <linearGradient id="gc-stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cbd5e1"/><stop offset="1" stop-color="#64748b"/></linearGradient>
+    </defs>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-shovel" viewBox="0 0 24 24"><path d="M20.5 3.5 12 12"/><path d="M18 3l3 3"/><path d="M12.6 11.4 9.4 8.2a1.5 1.5 0 0 0-2.1 0L4 11.5c-1.6 1.6-1.6 5.4 0 7l1.5 1.5c1.6 1.6 5.4 1.6 7 0l3.3-3.3a1.5 1.5 0 0 0 0-2.1Z"/></symbol>
+    <symbol id="i-bone" viewBox="0 0 24 24"><path d="M15.6 5.2a2.6 2.6 0 1 1 3.2 3.2 2.6 2.6 0 1 1-2.1 4L12.4 16.7a2.6 2.6 0 1 1-4 2.1 2.6 2.6 0 1 1-3.2-3.2 2.6 2.6 0 1 1 2.1-4l4.3-4.3a2.6 2.6 0 1 1 4-2.1Z"/></symbol>
+    <symbol id="i-fence" viewBox="0 0 24 24"><path d="M4 20V8l2-3 2 3v12M10 20V8l2-3 2 3v12M16 20V8l2-3 2 3v12M3 11h18M3 16h18"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.8 1.8 0 0 0 2.6 2.6l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.4-.4-2.4Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 21v-5h-5"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4Z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7Z"/><path d="M19 16c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5Z"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4a1.5 1.5 0 0 1 3 0v6.5M14 10.5V5.5a1.5 1.5 0 0 1 3 0V13M17 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8l-2.5-3.4a1.6 1.6 0 0 1 2.5-2L8 15"/></symbol>
+
+    <!-- Spielsymbole (gefüllt, mehrschichtig) -->
+    <symbol id="g-coin" viewBox="0 0 24 24">
+      <circle cx="12" cy="12.6" r="10" fill="#7c2d12" opacity=".35"/>
+      <circle cx="12" cy="12" r="10" fill="url(#gc-coin)" stroke="#92400e" stroke-width="1.2"/>
+      <circle cx="12" cy="12" r="7" fill="url(#gc-coin-in)" stroke="#b45309" stroke-width="1"/>
+      <path d="M12 8.2c.9 0 1.4 1.4 1.4 2.6 1.1-.9 2.3-1 2.8-.4.4.6-.3 1.6-1.6 2.2.9.6 1.3 1.6.8 2.1-.6.6-1.8 0-2.6-.7-.3 1.2-.8 2-1.4 2-.5 0-1-.8-1.3-2-.8.7-2 1.3-2.6.7-.5-.5-.1-1.5.8-2.1-1.3-.6-2-1.6-1.6-2.2.5-.6 1.7-.5 2.8.4 0-1.2.5-2.6 1.4-2.6Z" fill="#92400e" opacity=".75"/>
+      <path d="M6.5 8.5A7 7 0 0 1 11 5.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".85"/>
+    </symbol>
+    <symbol id="g-bolt" viewBox="0 0 24 24">
+      <path d="M13.5 2.5 5 13.5h6l-1.5 8 9-11.5h-6Z" fill="#14532d" opacity=".35" transform="translate(.6 .8)"/>
+      <path d="M13.5 2.5 5 13.5h6l-1.5 8 9-11.5h-6Z" fill="url(#gc-bolt)" stroke="#166534" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M12.6 4.8 7.6 11.4" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".75"/>
+    </symbol>
+    <symbol id="g-bone" viewBox="0 0 24 24">
+      <g transform="rotate(-35 12 12)">
+        <g fill="#5b4220" opacity=".35" transform="translate(.6 .9)"><rect x="6" y="10" width="12" height="4" rx="1.6"/><circle cx="5" cy="9.6" r="2.7"/><circle cx="5" cy="14.4" r="2.7"/><circle cx="19" cy="9.6" r="2.7"/><circle cx="19" cy="14.4" r="2.7"/></g>
+        <g fill="url(#gc-bone)" stroke="#8a7146" stroke-width="1"><circle cx="5" cy="9.6" r="2.7"/><circle cx="5" cy="14.4" r="2.7"/><circle cx="19" cy="9.6" r="2.7"/><circle cx="19" cy="14.4" r="2.7"/><rect x="5.5" y="10" width="13" height="4" rx="1.6"/></g>
+        <path d="M7 10.6h10" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".9"/>
+        <circle cx="4.2" cy="8.6" r=".9" fill="#fff" opacity=".9"/>
+      </g>
+    </symbol>
+    <symbol id="g-amber" viewBox="0 0 24 24">
+      <path d="M12 2.8 19 7.5v9L12 21.2 5 16.5v-9Z" fill="url(#gc-amber)" stroke="#92400e" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M12 2.8V12l7-4.5M12 12l-7 4.5M12 12v9.2" stroke="#fff7d6" stroke-width=".8" opacity=".45" fill="none"/>
+      <path d="M9.5 12.5c1-1.2 2.3-1 3 .2.8-1 2-.6 1.7.8-.3 1.4-2.2 1.8-3.4 1.2" stroke="#78350f" stroke-width="1" fill="none" stroke-linecap="round" opacity=".7"/>
+      <path d="M7.3 8.2 11 5.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/>
+    </symbol>
+    <symbol id="g-stone" viewBox="0 0 24 24">
+      <path d="M4 15.5 6.5 8l6-3.5 6.5 3 1.5 7.5-5 4.5H8Z" fill="url(#gc-stone)" stroke="#334155" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M6.5 8l4 3 2-6.5M10.5 11l-2.5 9M10.5 11l8.5-.5" stroke="#334155" stroke-width=".8" opacity=".5" fill="none"/>
+      <path d="M8 8.5 11.5 6" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>
+    </symbol>
+  </svg>
+  <!-- Verläufe der Dinos (werden per JS gefüllt) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="dinoDefs"></defs></svg>
+
+  <div class="backdrop" aria-hidden="true">
+    <i class="sun"></i>
+    <svg class="ridge far" viewBox="0 0 1200 200" preserveAspectRatio="none"><path d="M0 120 90 70l80 40 110-80 120 70 90-30 140 60 120-90 140 80 110-40 100 50v150H0Z"/></svg>
+    <svg class="ridge near" viewBox="0 0 1200 200" preserveAspectRatio="none"><path d="M0 150 120 110l140 30 160-60 150 50 120-20 160 40 130-50 120 30 100-10v130H0Z"/></svg>
+    <canvas id="dust"></canvas>
+  </div>
+
+  <header class="hud">
+    <a class="back" id="backLink" href="https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/" aria-label="Zurück zur Spielesammlung">
+      <svg class="i" aria-hidden="true"><use href="#i-back"/></svg>
+      <svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>
+      <span>Spielesammlung</span>
+    </a>
+    <div class="stats">
+      <div class="stat coins" id="coinStat" title="Münzen">
+        <svg class="g" aria-hidden="true"><use href="#g-coin"/></svg>
+        <span class="sr">Münzen:</span><b id="coinText">0</b>
+        <small id="incomeText" class="sub"></small>
+      </div>
+      <div class="stat energy" id="energyStat" title="Grab-Energie">
+        <svg class="g" aria-hidden="true"><use href="#g-bolt"/></svg>
+        <span class="sr">Energie:</span>
+        <div class="ebar"><i id="energyFill"></i><b id="energyText">0/0</b></div>
+        <small id="energyTimer" class="sub"></small>
+      </div>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- Grabung -->
+    <section class="view" id="view-dig" aria-labelledby="t-dig">
+      <div class="view-head">
+        <div>
+          <h1 class="title" id="t-dig">Dino-<span>Grabung</span></h1>
+          <p class="hint-line" id="digInfo">Tippe auf den Boden, um zu graben.</p>
+        </div>
+        <button class="btn ghost" id="newFieldBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Neues Feld</span></button>
+      </div>
+      <div class="sites" id="siteChips" role="radiogroup" aria-label="Fundort"></div>
+      <div class="field-wrap">
+        <div class="field" id="field" role="grid" aria-label="Grabungsfeld"></div>
+        <div class="field-done" id="fieldDone" hidden>
+          <svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>
+          <p><b>Feld abgesucht!</b> <span id="fieldBonus"></span></p>
+          <button class="btn primary" id="nextFieldBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-shovel"/></svg><span>Nächstes Feld graben</span></button>
+        </div>
+      </div>
+      <div class="legend">
+        <span><svg class="g" aria-hidden="true"><use href="#g-bone"/></svg>Knochen</span>
+        <span><svg class="g" aria-hidden="true"><use href="#g-coin"/></svg>Münzen</span>
+        <span><svg class="g" aria-hidden="true"><use href="#g-amber"/></svg>Bernstein: +8 Energie</span>
+        <button class="btn ghost small" id="refillBtn" type="button"><svg class="g" aria-hidden="true"><use href="#g-bolt"/></svg><span id="refillLabel">Energie auffüllen</span></button>
+      </div>
+    </section>
+
+    <!-- Knochen -->
+    <section class="view" id="view-bones" aria-labelledby="t-bones" hidden>
+      <div class="view-head">
+        <div>
+          <h1 class="title" id="t-bones">Knochen-<span>Lager</span></h1>
+          <p class="hint-line">Sind alle Knochen einer Art da, wird das Skelett lebendig. Setz den Dino in ein freies Gehege.</p>
+        </div>
+      </div>
+      <ul class="bone-list" id="boneList"></ul>
+    </section>
+
+    <!-- Park -->
+    <section class="view" id="view-park" aria-labelledby="t-park" hidden>
+      <div class="view-head">
+        <div>
+          <h1 class="title" id="t-park">Urzeit-<span>Park</span></h1>
+          <p class="hint-line" id="parkInfo">Dinos verdienen Münzen. Tippe auf die Münzblase, um einzusammeln.</p>
+        </div>
+        <button class="btn primary" id="collectAllBtn" type="button"><svg class="g" aria-hidden="true"><use href="#g-coin"/></svg><span>Alles einsammeln</span></button>
+      </div>
+      <ul class="pens" id="pens"></ul>
+    </section>
+
+    <!-- Werkstatt -->
+    <section class="view" id="view-shop" aria-labelledby="t-shop" hidden>
+      <div class="view-head">
+        <div>
+          <h1 class="title" id="t-shop">Werk-<span>statt</span></h1>
+          <p class="hint-line">Bessere Werkzeuge und neue Fundorte mit seltenen Dinos.</p>
+        </div>
+      </div>
+      <h2 class="sub-title">Werkzeug</h2>
+      <ul class="shop" id="upgrades"></ul>
+      <h2 class="sub-title">Fundorte</h2>
+      <ul class="shop" id="sitesShop"></ul>
+      <h2 class="sub-title">Einstellungen</h2>
+      <div class="settings">
+        <button class="btn ghost" id="soundBtn" type="button"></button>
+        <button class="btn ghost danger" id="resetBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span>Spielstand löschen</span></button>
+      </div>
+      <p class="foot">Dein Spielstand wird automatisch in diesem Browser gespeichert. Dinos verdienen auch, während du weg bist (bis zu 10 Minuten pro Gehege).</p>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Bereiche">
+    <button class="tab" type="button" data-view="dig" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-shovel"/></svg><span>Graben</span></button>
+    <button class="tab" type="button" data-view="bones"><svg class="i" aria-hidden="true"><use href="#i-bone"/></svg><span>Knochen</span><b class="badge" id="boneBadge" hidden></b></button>
+    <button class="tab" type="button" data-view="park"><svg class="i" aria-hidden="true"><use href="#i-fence"/></svg><span>Park</span><b class="badge" id="parkBadge" hidden></b></button>
+    <button class="tab" type="button" data-view="shop"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg><span>Werkstatt</span></button>
+  </nav>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="fx" id="fx" aria-hidden="true"></div>
+
+  <dialog id="modal">
+    <div class="modal-art" id="modalArt"></div>
+    <h2 id="modalTitle"></h2>
+    <div id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </dialog>
+
+  <script src="game.js"></script>
+</body>
+</html>
