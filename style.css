@@ -1284,3 +1284,14 @@ body.bwae .steps li.now, body.bwae .steps li.now * { color: #3b0764 !important; 
 .inc-chart .track i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #f59e0b; }
 .inc-chart li:hover .track i { background: #fbbf24; }
 .inc-chart b { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+/* Attraktionen und Labor */
+.attr-title { display: flex; align-items: center; gap: 6px; margin: var(--s2) 0 6px; font: 700 .8rem/1.2 var(--f-ui); color: var(--text); }
+.attr-title .i { width: 16px; height: 16px; }
+.attr-title b { color: #86efac; }
+.pdeco .uplvl { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: middle; }
+.pdeco .uplvl i { width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / .22); }
+.pdeco .uplvl i.on { background: #facc15; box-shadow: 0 0 4px #facc15aa; }
+.yard-attr { position: absolute; right: 4%; bottom: 14px; z-index: 2; display: flex; gap: 2px; pointer-events: none; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .35)); }
+.yard-attr .deco-ic { width: 34px; height: 34px; }
+.shop-icon.lab { background: linear-gradient(160deg, #a7f3d0, #34d399); color: #064e3b; }

@@ -16,6 +16,7 @@
   // ---------- Dino-Arten: 6 Fundorte x 6 Arten, drei Seltenheitsstufen ----------
   var RARITY = [{ name: 'Häufig', w: 20, mult: 1, col: '#cbd5e1' }, { name: 'Selten', w: 15, mult: 4, col: '#60a5fa' }, { name: 'Legendär', w: 10, mult: 15, col: '#fbbf24' }];
   var TPL_BASE = { raptor: 1, stego: 3, trice: 6, trex: 15, brachio: 30 };
+  var INCOME_SCALE = 0.6; // Park-Einkommen insgesamt etwas gedrosselt
   var SITE_MULT = { sand: 1, canyon: 4, jungle: 15, volcano: 50, ice: 150, crystal: 500 };
   var SITE_HUE = { sand: [36, 42], canyon: [14, 48], jungle: [95, 30], volcano: [12, 12], ice: [205, 24], crystal: [275, 24] };
   var DINO_LIST = {
@@ -54,7 +55,7 @@
   function dinoName(k) { var v = bvar(k); return (v !== 'n' ? VARS[v].name + '-' : '') + spec(k).name; }
   function setDone(site) { return ORDER.every(function (id) { return SPECIES[id].site !== site || VAR_KEYS.some(function (v) { return state.album[bkey(id, v)]; }); }); }
   var SET_BONUS = 1.5;
-  function dinoIncome(k) { return spec(k).income * VARS[bvar(k)].mult * (state && setDone(spec(k).site) ? SET_BONUS : 1); }
+  function dinoIncome(k) { return spec(k).income * INCOME_SCALE * VARS[bvar(k)].mult * (state && setDone(spec(k).site) ? SET_BONUS : 1); }
   function rollVar() { var m = (1 + 0.5 * ((state && state.up.luck) || 0)) * (state ? luckEvent() : 1), r = Math.random(); return r < 0.02 * m ? 'r' : r < 0.07 * m ? 'g' : r < 0.19 * m ? 's' : 'n'; }
   var OLD_SPECIES = { raptor: 'sand1', stego: 'sand2', trice: 'canyon3', trex: 'volcano4', brachio: 'volcano5' };
 
@@ -185,11 +186,11 @@
   // Fundorte: jeder geht endlos tief. Der nächste öffnet sich, wenn der vorige tief genug ist.
   var SITES = {
     sand:    { name: 'Sandgrube',    soil: 'Sand',  desc: 'Weicher Sand, flache Schichten.', depth: [1, 2], w: { raptor: 7, stego: 3 },            coins: [4, 10],   bonus: 15,  unlock: null },
-    canyon:  { name: 'Roter Canyon', soil: 'Fels',  desc: 'Harter roter Fels.',        depth: [2, 3], w: { raptor: 2, stego: 4, trice: 4 }, coins: [24, 56],  bonus: 100,  unlock: { site: 'sand', layer: 4 } },
-    jungle:  { name: 'Dschungelsumpf', soil: 'Schlamm', desc: 'Matschiger Sumpf unter Riesenfarnen.', depth: [2, 3], w: { stego: 3, trice: 4, trex: 2 }, coins: [90, 210], bonus: 360, unlock: { site: 'canyon', layer: 5 } },
-    volcano: { name: 'Vulkanhang',   soil: 'Asche', desc: 'Tiefe Asche, heiße Funde.',               depth: [2, 4], w: { trice: 2, trex: 4, brachio: 3 }, coins: [250, 600], bonus: 1000, unlock: { site: 'jungle', layer: 5 } },
-    ice:     { name: 'Eisgletscher', soil: 'Eis', desc: 'Uraltes Gletschereis.', depth: [3, 4], w: { trice: 1, trex: 4, brachio: 4 }, coins: [600, 1350], bonus: 2400, unlock: { site: 'volcano', layer: 5 } },
-    crystal: { name: 'Kristallhöhle', soil: 'Kristall', desc: 'Funkelnde Höhle tief im Berg.', depth: [3, 5], w: { trex: 3, brachio: 6 }, coins: [1500, 3250], bonus: 6250, unlock: { site: 'ice', layer: 5 } }
+    canyon:  { name: 'Roter Canyon', soil: 'Fels',  desc: 'Harter roter Fels.',        depth: [2, 3], w: { raptor: 2, stego: 4, trice: 4 }, coins: [24, 56],  bonus: 100,  unlock: { site: 'sand' } },
+    jungle:  { name: 'Dschungelsumpf', soil: 'Schlamm', desc: 'Matschiger Sumpf unter Riesenfarnen.', depth: [2, 3], w: { stego: 3, trice: 4, trex: 2 }, coins: [90, 210], bonus: 360, unlock: { site: 'canyon' } },
+    volcano: { name: 'Vulkanhang',   soil: 'Asche', desc: 'Tiefe Asche, heiße Funde.',               depth: [2, 4], w: { trice: 2, trex: 4, brachio: 3 }, coins: [250, 600], bonus: 1000, unlock: { site: 'jungle' } },
+    ice:     { name: 'Eisgletscher', soil: 'Eis', desc: 'Uraltes Gletschereis.', depth: [3, 4], w: { trice: 1, trex: 4, brachio: 4 }, coins: [600, 1350], bonus: 2400, unlock: { site: 'volcano' } },
+    crystal: { name: 'Kristallhöhle', soil: 'Kristall', desc: 'Funkelnde Höhle tief im Berg.', depth: [3, 5], w: { trex: 3, brachio: 6 }, coins: [1500, 3250], bonus: 6250, unlock: { site: 'ice' } }
   };
   var SITE_ORDER = ['sand', 'canyon', 'jungle', 'volcano', 'ice', 'crystal'];
   SITE_ORDER.forEach(function (k) { SITES[k].desc += ' Eigene Arten: ' + ORDER.filter(function (id) { return SPECIES[id].site === k; }).map(function (id) { return SPECIES[id].name; }).join(', ') + '.'; SITES[k].w = {}; ORDER.forEach(function (id) { if (SPECIES[id].site === k) SITES[k].w[id] = RARITY[SPECIES[id].rarity].w; }); });
@@ -205,6 +206,71 @@
     luck:     { name: 'Glückslupe', icon: 'i-sparkle', max: 3, cost: function (l) { return [2500, 40000, 600000][l]; },
                 desc: function (l) { return 'Silber-, Gold- und Regenbogenknochen kommen ' + (l >= 3 ? '2,5-mal so oft wie am Anfang.' : 'öfter: ' + [1, 1.5, 2, 2.5][l + 1].toString().replace('.', ',') + '-mal so oft wie am Anfang' + (l ? ' (jetzt ' + [1, 1.5, 2, 2.5][l].toString().replace('.', ',') + '-mal).' : '.')); } }
   };
+
+  var LAB = [
+    { id: 'wash',  name: 'Waschmittel', icon: 'i-drop', max: 5, base: 800, desc: function (l) { return 'Pinsel, Schwamm und Tuch arbeiten ' + (12 * (l + (l < 5 ? 1 : 0))) + ' % kräftiger' + (l && l < 5 ? ' (jetzt ' + 12 * l + ' %).' : '.'); } },
+    { id: 'store', name: 'Größere Sammelkörbe', icon: 'g-coin', max: 5, base: 1500, desc: function (l) { return 'Gehege sammeln ' + (10 + 5 * Math.min(5, l + (l < 5 ? 1 : 0))) + ' statt ' + (10 + 5 * l) + ' Minuten lang Münzen, auch wenn du weg bist.'; } },
+    { id: 'food',  name: 'Haltbares Futter', icon: 'i-food', max: 5, base: 1000, desc: function (l) { return 'Dinos werden ' + (12 * Math.min(5, l + (l < 5 ? 1 : 0))) + ' % langsamer hungrig' + (l && l < 5 ? ' (jetzt ' + 12 * l + ' %).' : '.'); } },
+    { id: 'tools', name: 'Werkzeugkoffer', icon: 'i-hammer', max: 3, base: 2000, desc: function (l) { return 'Jedes Spezialwerkzeug fasst ' + Math.min(3, l + (l < 3 ? 1 : 0)) + ' Ladung' + (Math.min(3, l + (l < 3 ? 1 : 0)) > 1 ? 'en' : '') + ' mehr.'; } },
+    { id: 'crate', name: 'Kistenkunde', icon: 'i-gift', max: 3, base: 3000, desc: function (l) { return 'Knochenkisten und Große Kisten enthalten ' + Math.min(3, l + (l < 3 ? 1 : 0)) + ' Teil' + (Math.min(3, l + (l < 3 ? 1 : 0)) > 1 ? 'e' : '') + ' mehr.'; } }
+  ];
+  function labLv(id) { return (state && state.lab && state.lab[id]) || 0; }
+  function labDef(id) { return LAB.filter(function (x) { return x.id === id; })[0]; }
+  function labCost(d) { return Math.round(d.base * SITE_MULT[bestSite()] * Math.pow(3, labLv(d.id))); }
+  function renderLab() {
+    var ul = $('#labList'); if (!ul) return;
+    ul.innerHTML = LAB.map(function (d) {
+      var l = labLv(d.id), maxed = l >= d.max, c = maxed ? 0 : labCost(d), lv = '';
+      for (var j = 0; j < d.max; j++) lv += '<i class="' + (j < l ? 'on' : '') + '"></i>';
+      return '<li class="shop-item"><div class="shop-icon lab">' + icon(d.icon) + '</div><div><h3>' + esc(d.name) + '<span class="uplvl" aria-label="Stufe ' + l + ' von ' + d.max + '">' + lv + '</span></h3><p>' + esc(d.desc(l)) + '</p></div>' +
+        (maxed ? '<button type="button" class="btn ghost small" disabled>' + icon('i-check') + '<span>Erforscht</span></button>'
+          : '<button type="button" class="btn primary small" data-lab="' + d.id + '" data-cost="' + c + '"' + (state.coins < c ? ' disabled' : '') + ' aria-label="' + esc(d.name) + ' erforschen für ' + c + ' Münzen">' + icon('i-flask') + '<span>Forschen</span>' + coinPrice(c) + '</button>') + '</li>';
+    }).join('');
+    $$('[data-lab]', ul).forEach(function (b) { b.addEventListener('click', function () { doResearch(b.dataset.lab); }); });
+  }
+  function doResearch(id) {
+    var d = labDef(id); if (!d) return;
+    var l = labLv(id), c = labCost(d);
+    if (l >= d.max || state.coins < c) return;
+    state.coins -= c; state.lab[id] = l + 1; state.stats.research = (state.stats.research || 0) + 1; gainXP(40);
+    sfx.fanfare(); vibrate([15, 30, 15]); toast(esc(d.name) + ' erforscht (Stufe ' + (l + 1) + ')', 'i-flask');
+    save(); renderHud(); renderShop();
+  }
+
+  // ---------- Park-Attraktionen ----------
+  var ATTR = [
+    { id: 'cafe', name: 'Café', base: 2500, bonus: 0.04 },
+    { id: 'shop', name: 'Souvenirladen', base: 6000, bonus: 0.04 },
+    { id: 'tower', name: 'Aussichtsturm', base: 15000, bonus: 0.04 }
+  ];
+  var ATTR_MAX = 5;
+  var ATTR_SVG = {
+    cafe: '<rect x="4" y="10" width="16" height="10" rx="1.5" fill="#fef3c7" stroke="#92400e" stroke-width="1.2"/><path d="M3 10l2-5h14l2 5Z" fill="#ef4444"/><path d="M5 5v5M9 5v5M13 5v5M17 5v5" stroke="#fff" stroke-width="1.6"/><rect x="7" y="13" width="4" height="7" fill="#92400e"/><rect x="13" y="13" width="5" height="4" rx=".8" fill="#7dd3fc"/>',
+    shop: '<rect x="4" y="9" width="16" height="11" rx="1.5" fill="#ddd6fe" stroke="#5b21b6" stroke-width="1.2"/><path d="M3 9h18l-1.5-4h-15Z" fill="#8b5cf6"/><rect x="6" y="12" width="5" height="5" rx=".8" fill="#fef9c3"/><path d="M15 12h3v8h-3Z" fill="#5b21b6"/><circle cx="8.5" cy="14.5" r="1.4" fill="#22c55e"/>',
+    tower: '<path d="M9 21 10.5 8h3L15 21Z" fill="#a8a29e" stroke="#57534e" stroke-width="1.1"/><path d="M10 13h4M9.7 17h4.6" stroke="#57534e" stroke-width="1"/><rect x="7" y="5" width="10" height="3.5" rx="1" fill="#0ea5e9" stroke="#075985" stroke-width="1"/><path d="M8 5l4-3 4 3Z" fill="#f97316"/>'
+  };
+  function attrSVG(id) { return '<svg class="deco-ic" viewBox="0 0 24 24" aria-hidden="true">' + ATTR_SVG[id] + '</svg>'; }
+  function attrLv(site, id) { return (state && state.attr && state.attr[site] && state.attr[site][id]) || 0; }
+  function attrBonus(site) { var b = 1; ATTR.forEach(function (a) { b += a.bonus * attrLv(site, a.id); }); return b; }
+  function attrCost(site, a) { return Math.round(a.base * SITE_MULT[site] * Math.pow(2.6, attrLv(site, a.id))); }
+  function attrHTML(site) {
+    return '<p class="attr-title">' + icon('i-people') + 'Attraktionen · <b>+' + Math.round((attrBonus(site) - 1) * 100) + ' %</b> Geld</p><div class="deco-row attr-row">' + ATTR.map(function (a) {
+      var l = attrLv(site, a.id), dots = '';
+      for (var j = 0; j < ATTR_MAX; j++) dots += '<i class="' + (j < l ? 'on' : '') + '"></i>';
+      if (l >= ATTR_MAX) return '<span class="pdeco owned">' + attrSVG(a.id) + '<span>' + esc(a.name) + ' <span class="uplvl">' + dots + '</span></span></span>';
+      var c = attrCost(site, a);
+      return '<button type="button" class="pdeco buy" data-attr="' + site + '|' + a.id + '" data-cost="' + c + '" aria-label="' + esc(a.name) + (l ? ' ausbauen auf Stufe ' + (l + 1) : ' bauen') + ': +4 % Geld für ' + c + ' Münzen">' + attrSVG(a.id) +
+        '<span>' + esc(a.name) + ' <b>+4 %</b><span class="uplvl">' + dots + '</span></span>' + coinPrice(c) + '</button>';
+    }).join('') + '</div>';
+  }
+  function buildAttr(site, id) {
+    var a = ATTR.filter(function (x) { return x.id === id; })[0]; if (!a) return;
+    var l = attrLv(site, id), c = attrCost(site, a);
+    if (l >= ATTR_MAX || state.coins < c) return;
+    state.coins -= c; state.attr[site] = state.attr[site] || {}; state.attr[site][id] = l + 1; state.stats.attr = (state.stats.attr || 0) + 1; gainXP(30);
+    sfx.fanfare(); vibrate([15, 30]); toast(esc(a.name) + ' in ' + esc(SITES[site].name) + ': Stufe ' + (l + 1), 'i-people');
+    save(); renderHud(); renderPark();
+  }
 
   // ---------- Hilfen ----------
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -382,7 +448,7 @@
     var bones = {}; ORDER.forEach(function (k) { bones[k] = 0; });
     return {
       v: 2, coins: 0, lastTs: Date.now(),
-      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0, pinned: null, vib: true, quests: null, vitrine: {}, tool: 'shovel', tools: { hammer: 3, pick: 2, dyn: 1, xray: 2, t: 0 }, mapParts: 0, eggs: [], eggClock: {}, museum: { slots: 3, items: [] }, xp: 0, fame: 0, music: true, pname: '',
+      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0, pinned: null, vib: true, quests: null, vitrine: {}, tool: 'shovel', tools: { hammer: 3, pick: 2, dyn: 1, xray: 2, t: 0 }, mapParts: 0, eggs: [], eggClock: {}, museum: { slots: 3, items: [] }, xp: 0, fame: 0, music: true, pname: '', lab: {}, attr: {},
       sites: { sand: true, canyon: false, jungle: false, volcano: false, ice: false, crystal: false }, site: 'sand',
       layer: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       max: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
@@ -472,7 +538,7 @@
       }
       s.max[k] = Math.max(s.layer[k], Math.min(LEVELS, s.max[k]));
     });
-    SITE_ORDER.forEach(function (k) { var u = SITES[k].unlock; if (!s.sites[k] && u && s.sites[u.site] && s.max[u.site] >= u.layer) s.sites[k] = true; });
+    SITE_ORDER.forEach(function (k) { var u = SITES[k].unlock; if (!s.sites[k] && u && s.sites[u.site] && levelsDone(s, u.site) >= LEVELS) s.sites[k] = true; });
     if (!SITES[s.site] || !s.sites[s.site]) s.site = 'sand';
     if (s.gfx !== 'bwae') s.gfx = 'normal';
     return s;
@@ -484,7 +550,7 @@
 
   function power() { return 1 + state.up.shovel; }
   function brushRadius() { return 46 + 8 * state.up.brush; }
-  function brushPower() { return 1 + 0.3 * state.up.brush; }
+  function brushPower() { return (1 + 0.3 * state.up.brush) * (1 + 0.12 * labLv('wash')); }
   var BRUSH_MIN = 22;
   function sizeUnlocked() { return state.up.brush > 0; }
   // eingestellte Größe (nur nach dem Pinsel-Kauf); kleinere Pinsel arbeiten feiner, aber kräftiger
@@ -492,11 +558,11 @@
   function toolPower() { return brushPower() * (1 + 0.6 * (1 - toolRadius() / brushRadius())); }
   var PEN_LEVELS = 10;
   var PARK_DECO = [
-    { id: 'fountain', name: 'Brunnen', bonus: 0.10, cost: 400 },
-    { id: 'feeder', name: 'Futterstation', bonus: 0.15, cost: 1500 },
-    { id: 'play', name: 'Spielplatz', bonus: 0.20, cost: 6000 },
-    { id: 'lights', name: 'Lichterkette', bonus: 0.30, cost: 25000 },
-    { id: 'statue', name: 'Goldene Dino-Statue', bonus: 0.50, cost: 120000 }
+    { id: 'fountain', name: 'Brunnen', bonus: 0.05, cost: 1200 },
+    { id: 'feeder', name: 'Futterstation', bonus: 0.08, cost: 4500 },
+    { id: 'play', name: 'Spielplatz', bonus: 0.12, cost: 18000 },
+    { id: 'lights', name: 'Lichterkette', bonus: 0.18, cost: 75000 },
+    { id: 'statue', name: 'Goldene Dino-Statue', bonus: 0.25, cost: 360000 }
   ];
   var DECO_SVG = {
     fountain: '<ellipse cx="12" cy="19" rx="9" ry="3" fill="#64748b"/><ellipse cx="12" cy="18" rx="8" ry="2.4" fill="#38bdf8"/><path d="M11 18V9h2v9Z" fill="#94a3b8"/><path d="M12 9c-3 0-5 3-6 6M12 9c3 0 5 3 6 6" fill="none" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="6" r="2" fill="#bae6fd"/>',
@@ -510,7 +576,7 @@
   function parkBonus(site) { var b = 1, o = (state.deco && state.deco[site]) || {}; PARK_DECO.forEach(function (d) { if (o[d.id]) b += d.bonus; }); return b; }
   function boostOn() { return state.boostUntil > Date.now(); }
   var FOOD_TIME = 30 * 60; // Sekunden, bis ein Dino ganz hungrig ist
-  function foodRate(site) { return (state.deco[site] && state.deco[site].feeder ? 0.5 : 1) / FOOD_TIME; }
+  function foodRate(site) { return (state.deco[site] && state.deco[site].feeder ? 0.5 : 1) * (1 - 0.12 * labLv('food')) / FOOD_TIME; }
   function moodMult(p) { var f = typeof p.food === 'number' ? p.food : 1; return 0.5 + 0.7 * f; }
   function isNight() { var h = new Date().getHours(); return h >= 20 || h < 7; }
   function nightOwl(k) { return spec(k).tpl === 'raptor'; }
@@ -523,7 +589,7 @@
     return isNight() ? Math.round(v / 2) : v;
   }
   function visitorMult(site) { return 1 + 0.01 * visitors(site); }
-  function penBase(p) { return p.dino ? dinoIncome(p.dino) * (1 + 0.6 * (p.level - 1)) * parkBonus(p.site) * vitrineBonus() * moodMult(p) * visitorMult(p.site) * nightMult(p) * (isBaby(p) ? 0.5 : 1) * expoMult() : 0; }
+  function penBase(p) { return p.dino ? dinoIncome(p.dino) * levelMult(p.level) * parkBonus(p.site) * attrBonus(p.site) * vitrineBonus() * moodMult(p) * visitorMult(p.site) * nightMult(p) * (isBaby(p) ? 0.5 : 1) * expoMult() : 0; }
   function expoMult() { return (1 + 0.01 * museumPoints()) * (1 + 0.25 * (state.fame || 0)); }
   // ---------- Museum ----------
   var MUSEUM_MAX = 8;
@@ -563,11 +629,12 @@
     }); });
   }
   function penIncome(p) { return penBase(p) * (boostOn() ? 2 : 1); }
-  function penCap(p) { return penBase(p) * PEN_CAP_SECONDS; }
-  function boostCost() { return Math.max(100, Math.round(state.pens.reduce(function (s, p) { return s + penBase(p); }, 0) * 240)); }
-  function penUpCost(p) { return Math.round(dinoIncome(p.dino) * 45 * Math.pow(1.9, p.level - 1)); }
+  function penCap(p) { return penBase(p) * (PEN_CAP_SECONDS + 300 * labLv('store')); }
+  function boostCost() { return Math.max(100, Math.round(state.pens.reduce(function (s, p) { return s + penBase(p); }, 0) * 280)); }
+  function levelMult(l) { return 1 + 0.4 * (l - 1); }
+  function penUpCost(p) { return Math.round(dinoIncome(p.dino) * 150 * Math.pow(2.1, p.level - 1)); }
   function sitePens(site) { return state.pens.filter(function (p) { return p.site === site; }); }
-  function buildCost(site) { return Math.round(80 * SITE_MULT[site] * Math.pow(2.3, Math.max(0, sitePens(site).length - 1))); }
+  function buildCost(site) { return Math.round(150 * SITE_MULT[site] * Math.pow(2.5, Math.max(0, sitePens(site).length - 1))); }
   function ensureParks() { SITE_ORDER.forEach(function (k) { if (state.sites[k] && !sitePens(k).length) state.pens.push({ site: k, dino: null, level: 1, stored: 0 }); }); }
   function totalIncome() { return state.pens.reduce(function (s, p) { return s + penIncome(p); }, 0); }
   function freePen(site) { for (var i = 0; i < state.pens.length; i++) if (!state.pens[i].dino && state.pens[i].site === site) return i; return -1; }
@@ -655,24 +722,25 @@
   function toolRefill() { return TOOL_REFILL_BASE / (weekIs('tools') ? 2 : 1); }
   function toolDef(id) { return TOOLS.filter(function (t) { return t.id === id; })[0]; }
   function toolPrice(t) { return Math.round(t.price * SITE_MULT[state.site]); }
+  function toolMax(d) { return d.max ? d.max + labLv('tools') : 0; }
   function refillTools() {
     var T = state.tools, now = Date.now();
     if (!T.t) { T.t = now; return; }
     var TOOL_REFILL = toolRefill(), n = Math.floor((now - T.t) / TOOL_REFILL); if (n < 1) return;
     var full = true;
-    TOOLS.forEach(function (d) { if (d.max) { T[d.id] = Math.min(d.max, T[d.id] + n); if (T[d.id] < d.max) full = false; } });
+    TOOLS.forEach(function (d) { if (toolMax(d)) { T[d.id] = Math.min(toolMax(d), T[d.id] + n); if (T[d.id] < toolMax(d)) full = false; } });
     T.t = full ? now : T.t + n * TOOL_REFILL;
   }
   function renderTools() {
     var bar = $('#toolBar'); if (!bar) return;
     refillTools();
-    var allFull = TOOLS.every(function (d) { return !d.max || state.tools[d.id] >= d.max; });
+    var allFull = TOOLS.every(function (d) { return !toolMax(d) || state.tools[d.id] >= toolMax(d); });
     var left = Math.max(0, toolRefill() - (Date.now() - state.tools.t)), mm = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60;
     bar.innerHTML = TOOLS.map(function (d) {
-      var n = d.max ? state.tools[d.id] : -1, sel = state.tool === d.id, empty = d.max && n < 1;
-      var dots = ''; if (d.max) for (var k = 0; k < d.max; k++) dots += '<i class="' + (k < n ? 'on' : '') + '"></i>';
-      return '<button type="button" class="tool' + (sel ? ' sel' : '') + (empty ? ' empty' : '') + '" data-tool="' + d.id + '" aria-pressed="' + sel + '" title="' + esc(d.desc) + '" aria-label="' + esc(d.name + ': ' + d.desc + (d.max ? ' ' + n + ' von ' + d.max + ' Ladungen.' : '') + (empty ? ' Leer, nachkaufen für ' + toolPrice(d) + ' Münzen.' : '')) + '">' +
-        icon(d.icon) + '<span class="tn">' + d.name + '</span>' + (d.max ? (empty ? coinPrice(toolPrice(d)) : '<span class="charges">' + dots + '</span>') : '') + '</button>';
+      var n = toolMax(d) ? state.tools[d.id] : -1, sel = state.tool === d.id, empty = toolMax(d) && n < 1;
+      var dots = ''; if (toolMax(d)) for (var k = 0; k < toolMax(d); k++) dots += '<i class="' + (k < n ? 'on' : '') + '"></i>';
+      return '<button type="button" class="tool' + (sel ? ' sel' : '') + (empty ? ' empty' : '') + '" data-tool="' + d.id + '" aria-pressed="' + sel + '" title="' + esc(d.desc) + '" aria-label="' + esc(d.name + ': ' + d.desc + (toolMax(d) ? ' ' + n + ' von ' + toolMax(d) + ' Ladungen.' : '') + (empty ? ' Leer, nachkaufen für ' + toolPrice(d) + ' Münzen.' : '')) + '">' +
+        icon(d.icon) + '<span class="tn">' + d.name + '</span>' + (toolMax(d) ? (empty ? coinPrice(toolPrice(d)) : '<span class="charges">' + dots + '</span>') : '') + '</button>';
     }).join('') + '<span class="tool-refill">' + (allFull ? 'Alle Werkzeuge voll' : '+1 Ladung in ' + mm + ':' + ('0' + ss).slice(-2)) + '</span>';
     var hint = $('#toolHint'), cur = toolDef(state.tool);
     hint.hidden = state.tool === 'shovel';
@@ -982,14 +1050,16 @@
     state.site = k; sfx.click(); save(); renderHud();
     if (view === 'dig') renderDig(); else setView('dig');
   }
+  function levelsDone(s, k) { var st = (s.stars && s.stars[k]) || {}, n = 0; for (var i = 1; i <= LEVELS; i++) if (st[i] > 0) n++; return n; }
+  function siteComplete(k) { return levelsDone(state, k) >= LEVELS; }
   function unlockText(k) {
     var u = SITES[k].unlock;
-    return u ? 'Erreiche Ebene ' + u.layer + ' in ' + SITES[u.site].name + '.' : '';
+    return u ? 'Schaffe alle ' + LEVELS + ' Ebenen in ' + SITES[u.site].name + ' (' + levelsDone(state, u.site) + '/' + LEVELS + ' geschafft).' : '';
   }
   function nextUnlock() {
     for (var i = 0; i < SITE_ORDER.length; i++) {
       var k = SITE_ORDER[i], u = SITES[k].unlock;
-      if (!state.sites[k] && u && u.site === state.site) return { site: k, layer: u.layer };
+      if (!state.sites[k] && u && u.site === state.site) return { site: k, done: levelsDone(state, u.site) };
     }
     return null;
   }
@@ -1021,7 +1091,7 @@
       : 'Noch ' + r + (r === 1 ? ' Fund' : ' Funde') + ' in dieser Ebene.');
     $('#layerName').textContent = 'Ebene ' + n + ' · ' + (n * METERS_PER_LAYER) + ' m tief · ' + S.soil;
     var nu = nextUnlock();
-    $('#layerNext').innerHTML = nu ? icon('i-lock') + 'Ab Ebene ' + nu.layer + ': ' + esc(SITES[nu.site].name) : '';
+    $('#layerNext').innerHTML = nu ? icon('i-lock') + esc(SITES[nu.site].name) + ': ' + nu.done + '/' + LEVELS + ' Ebenen geschafft' : '';
     $('#fieldDone').hidden = !f.done;
     if (f.done) {
       $('#fieldBonus').innerHTML = 'Bonus: ' + coinPrice(f.bonus || layerBonus(n)) + (f.again ? ' <small>(Wiederholung: halber Bonus)</small>' : '');
@@ -1207,7 +1277,7 @@
   function checkUnlocks() {
     SITE_ORDER.forEach(function (k) {
       var u = SITES[k].unlock;
-      if (state.sites[k] || !u || state.max[u.site] < u.layer) return;
+      if (state.sites[k] || !u || !siteComplete(u.site)) return;
       state.sites[k] = true; ensureParks(); save();
       sfx.fanfare();
       showModal({ title: 'Neuer Fundort: ' + SITES[k].name, body: '<p>' + esc(SITES[k].desc) + '</p><p>Du kannst jederzeit oben zwischen den Fundorten wechseln. Jeder merkt sich seine Tiefe.</p>',
@@ -2371,6 +2441,8 @@
     if (!n) html += '<span class="yard-empty">Noch leer</span>';
     var vis = Math.min(6, Math.ceil(visitors(site) / 5)), VC = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899'];
     for (var v = 0; v < vis; v++) html += '<i class="visitor" style="--vc:' + VC[(v + site.length) % 6] + ';--vd:' + (14 + v * 3.3).toFixed(1) + 's;--vdl:-' + (v * 4.1).toFixed(1) + 's"><b></b></i>';
+    var ab = ATTR.filter(function (a) { return attrLv(site, a.id) > 0; });
+    if (ab.length) html += '<span class="yard-attr" aria-hidden="true">' + ab.map(function (a) { return attrSVG(a.id); }).join('') + '</span>';
     html += '<i class="fence"></i><button class="bubble" type="button" data-collect="' + site + '">' + icon('g-coin') + '<span class="amt">0</span></button></div>';
     return html;
   }
@@ -2391,11 +2463,11 @@
       for (var m = 0; m < PARK_MAX; m++) meter += '<i class="' + (m < used.length ? 'on' : m < slots ? 'free' : '') + '"></i>';
       var dOwn = (state.deco[site] = state.deco[site] || {}), pb = parkBonus(site);
       var nOwn = PARK_DECO.filter(function (d) { return dOwn[d.id]; }).length;
-      var decoHTML = '<details class="deco-box"' + (state.decoOpen && state.decoOpen[site] ? ' open' : '') + ' data-site="' + site + '"><summary>' + icon('i-sparkle') + '<span>Deko ' + nOwn + '/' + PARK_DECO.length + ' · <b>+' + Math.round((pb - 1) * 100) + ' %</b> Geld</span>' + icon('i-down', 'i chev') + '</summary><div class="deco-row">' + PARK_DECO.map(function (d) {
+      var decoHTML = '<details class="deco-box"' + (state.decoOpen && state.decoOpen[site] ? ' open' : '') + ' data-site="' + site + '"><summary>' + icon('i-sparkle') + '<span>Deko und Attraktionen · <b>+' + Math.round((pb * attrBonus(site) - 1) * 100) + ' %</b> Geld</span>' + icon('i-down', 'i chev') + '</summary><div class="deco-row">' + PARK_DECO.map(function (d) {
         var has = dOwn[d.id], c = decoCost(site, d);
         return has ? '<span class="pdeco owned" title="' + esc(d.name) + ' +' + Math.round(d.bonus * 100) + ' %">' + decoSVG(d.id) + '<span>' + esc(d.name) + '</span></span>'
           : '<button type="button" class="pdeco buy" data-deco="' + site + '|' + d.id + '" data-cost="' + c + '" aria-label="' + esc(d.name) + ' kaufen: +' + Math.round(d.bonus * 100) + ' % Geld für ' + c + ' Münzen">' + decoSVG(d.id) + '<span>' + esc(d.name) + ' <b>+' + Math.round(d.bonus * 100) + ' %</b></span>' + coinPrice(c) + '</button>';
-      }).join('') + '</div></details>';
+      }).join('') + '</div>' + attrHTML(site) + '</details>';
       var sum = used.reduce(function (a, i) { return a + penIncome(state.pens[i]); }, 0);
       sec.innerHTML = '<header class="park-head"><div><p class="kicker">' + (pinned ? icon('i-pin') + 'Angepinnt' : 'Gehege') + '</p><h2>' + esc(SITES[site].name) + '</h2></div>' +
         '<div class="park-tools"><div class="park-cap" aria-label="' + used.length + ' Dinos, ' + slots + ' von ' + PARK_MAX + ' Plätzen"><span><b>' + used.length + '/' + slots + '</b> Plätze · ' + fmt(sum) + '/s</span><span class="cap-meter">' + meter + '</span></div>' +
@@ -2449,7 +2521,7 @@
       b.setAttribute('aria-label', fmt(amt) + ' Münzen einsammeln');
     });
     $$('[data-up]').forEach(function (b) { b.disabled = state.coins < +b.dataset.cost; });
-    $$('[data-build], [data-deco], [data-feed]').forEach(function (b) { b.disabled = state.coins < +b.dataset.cost; });
+    $$('[data-build], [data-deco], [data-feed], [data-attr]').forEach(function (b) { b.disabled = state.coins < +b.dataset.cost; });
     $$('.foodbar[data-food]').forEach(function (fb) { var p = state.pens[+fb.dataset.food]; if (p) { fb.firstChild.style.width = Math.round(p.food * 100) + '%'; fb.classList.toggle('low', p.food < 0.3); } });
     $$('.food-pct').forEach(function (b) { b.textContent = Math.round(siteFood(b.dataset.site) * 100) + ' %'; });
     var eggNeedsRender = false;
@@ -2730,7 +2802,7 @@
     showModal({ title: 'Neue Expedition starten?', body: '<p>Münzen, Fundorte, Gehege, Knochen und Upgrades fangen von vorne an. Dafür bekommst du <b>Ruhm ' + ((state.fame || 0) + 1) + '</b>: alle Dinos verdienen dann <b>+' + (((state.fame || 0) + 1) * 25) + ' %</b>, für immer.</p>',
       actions: [{ label: 'Lieber nicht', primary: true }, { label: 'Expedition starten', icon: 'i-map', run: function () {
         var keep = { album: state.album, seen: state.seen, ach: state.ach, stats: state.stats, vitrine: state.vitrine, museum: state.museum, xp: state.xp, quests: state.quests,
-          daily: state.daily, gfx: state.gfx, sound: state.sound, vib: state.vib, brushPx: state.brushPx, fame: (state.fame || 0) + 1 };
+          daily: state.daily, gfx: state.gfx, sound: state.sound, vib: state.vib, brushPx: state.brushPx, lab: state.lab, music: state.music, pname: state.pname, fame: (state.fame || 0) + 1 };
         keep.stats.expeditions = (keep.stats.expeditions || 0) + 1;
         var f = fresh(); Object.keys(keep).forEach(function (k) { f[k] = keep[k]; });
         state = f; cleanCache = {}; cl = null; ensureParks(); save(); applyGfx(); renderHud(); setView('dig');
@@ -2841,7 +2913,7 @@
     if (state.coins < cost || !state.sites[site]) return;
     state.coins -= cost; if (!free) state.stats.crates++;
     var got = [];
-    for (var i = 0; i < c.n; i++) {
+    for (var i = 0, cn = c.n + (c.glitter ? 0 : labLv('crate')); i < cn; i++) {
       var sp = pick(SITES[site].w), v = c.glitter ? (Math.random() < 0.15 ? 'r' : Math.random() < 0.45 ? 'g' : 's') : rollVar(), bk = bkey(sp, v), pt = partDef(bk, randomPart(bk));
       var entry = { id: state.nextId++, sp: sp, v: v, part: pt.id, shape: pt.shape, site: site, layer: state.layer[site], field: 'kiste', i: -1 };
       flagEntry(entry); state.dirty.push(entry); state.seen[sp] = true; if (v !== 'n') state.stats.special++;
@@ -2901,7 +2973,7 @@
       var S = SITES[k], open = state.sites[k], u = S.unlock;
       var li = document.createElement('li'); li.className = 'shop-item';
       var info = open ? 'Du bist in Ebene ' + state.layer[k] + ' (' + state.layer[k] * METERS_PER_LAYER + ' m).'
-        : 'Öffnet sich in Ebene ' + u.layer + ' von ' + SITES[u.site].name + ' (dort jetzt Ebene ' + state.layer[u.site] + ').';
+        : unlockText(k);
       li.innerHTML = '<div class="shop-icon site-' + k + '">' + icon(open ? 'i-pin' : 'i-lock') + '</div>' +
         '<div><h3>' + S.name + '</h3><p>' + esc(S.desc) + '</p><p class="small">' + esc(info) + '</p></div>';
       var b = document.createElement('button'); b.type = 'button';
@@ -2912,12 +2984,12 @@
         b.addEventListener('click', function () { switchSite(k); });
       } else {
         b.className = 'btn ghost small'; b.disabled = true;
-        b.innerHTML = icon('i-lock') + '<span>Ebene ' + u.layer + ' nötig</span>';
+        b.innerHTML = icon('i-lock') + '<span>' + levelsDone(state, u.site) + '/' + LEVELS + ' Ebenen</span>';
       }
       li.appendChild(b); sl.appendChild(li);
     });
     renderSoundBtn(); renderVibBtn(); renderGfx();
-    renderStats(); renderRank(); renderQuests(); renderCrates(); renderAch(); renderExpedition();
+    renderLab(); renderStats(); renderRank(); renderQuests(); renderCrates(); renderAch(); renderExpedition();
   }
   function applyGfx() {
     var on = state.gfx === 'bwae', was = document.body.classList.contains('bwae');
@@ -3343,6 +3415,8 @@
         state.coins -= cost; p.level++; sfx.fanfare(); toast(esc(dinoName(p.dino)) + ' ausgebaut: ' + fmt(penIncome(p)) + ' Münzen/s', 'i-up');
         save(); renderHud(); renderPark(); return;
       }
+      var at = e.target.closest('[data-attr]');
+      if (at) { var ap = at.dataset.attr.split('|'); buildAttr(ap[0], ap[1]); return; }
       var dc = e.target.closest('[data-deco]');
       if (dc) {
         var pr = dc.dataset.deco.split('|'), dd = PARK_DECO.filter(function (x) { return x.id === pr[1]; })[0], cc = decoCost(pr[0], dd);

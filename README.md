@@ -25,8 +25,9 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
 5. **Levelkarte (Tab „Grabung“, oben umschalten zwischen „Graben“ und „Levelkarte“):** Jeder Fundort hat 10 Ebenen, dargestellt als Kreise auf einem geschwungenen Pfad.
    Grüner Kreis mit Nadel = hier gräbst du, gold = geschafft, blau = offen, grau = gesperrt. Ebene 10 ist der große Schatz-Kreis.
    Sterne: 3 für eine komplett abgesuchte Ebene, 1 wenn du vorher weitergegangen bist. Geschaffte Ebenen kannst du jederzeit nochmal spielen.
-   Fundorte: Sandgrube, Roter Canyon, Dschungelsumpf, Vulkanhang, Eisgletscher, Kristallhöhle. Der nächste öffnet sich ab Ebene 5
-   (Roter Canyon schon ab Ebene 4 in der Sandgrube). Insgesamt 60 Ebenen und 180 Sterne.
+   Fundorte: Sandgrube, Roter Canyon, Dschungelsumpf, Vulkanhang, Eisgletscher, Kristallhöhle. Der nächste öffnet sich erst, wenn du
+   alle 10 Ebenen des vorigen Fundorts geschafft hast (jede Ebene mindestens 1 Stern, Ebene 10 komplett abgesucht).
+   Insgesamt 60 Ebenen und 180 Sterne.
 6. **Park:** Jeder Fundort hat genau ein kompaktes Gehege, in dem alle seine Dinos zusammen herumlaufen.
    Ein erwachter Dino zieht auf einen freien Platz im Gehege seines Fundorts und verdient Münzen pro Sekunde.
    Jedes Gehege startet mit einem Platz und lässt sich auf bis zu 10 Plätze erweitern („Platz kaufen“).
@@ -98,9 +99,9 @@ welche Farben (Normal, Silber, Gold, Regenbogen) du schon gebaut hast.
 - **Vibration** (Einstellungen, an/aus): Graben, Abstauben, Nassmachen und Abtrocknen ruckeln spürbar, Funde vibrieren
   im eigenen Muster. Funktioniert auf Android über die Vibrations-Schnittstelle und auf dem iPhone (ab iOS 18) über kurze
   Taptic-Klicks. iPads haben keinen Vibrationsmotor, dort zeigt das Spiel einen Hinweis.
-- **Dinos ausbauen** bis Stufe 10 (jede Stufe +60 % Geld).
-- **Park-Deko** pro Fundort: Brunnen (+10 %), Futterstation (+15 %), Spielplatz (+20 %), Lichterkette (+30 %),
-  Goldene Dino-Statue (+50 %). Gilt für alle Dinos in diesem Park.
+- **Dinos ausbauen** bis Stufe 10 (jede Stufe +40 % Geld, jede Stufe gut doppelt so teuer wie die vorige).
+- **Park-Deko** pro Fundort: Brunnen (+5 %), Futterstation (+8 %), Spielplatz (+12 %), Lichterkette (+18 %),
+  Goldene Dino-Statue (+25 %). Gilt für alle Dinos in diesem Park.
 - **Turbo-Futter** (Park): 5 Minuten lang doppeltes Geld, kostet etwa 4 Minuten Einkommen.
 - **Fossilien-Händler** (Werkstatt): Knochenkiste (3 Teile), Große Kiste (8 Teile) und Glitzerkiste
   (2 garantierte Sonderteile) für jeden freigeschalteten Fundort. Die Teile kommen in die Wasch-Station.
@@ -132,6 +133,16 @@ welche Farben (Normal, Silber, Gold, Regenbogen) du schon gebaut hast.
 - **Eier:** Zwei satte erwachsene Dinos in einem Gehege legen ab und zu ein Ei. Im Brutkasten schlüpft nach 10 Minuten ein
   Baby, das nach einer Stunde erwachsen ist.
 - **Streicheln:** Tippe einen Dino an, dann gibt es Herzchen und ab und zu ein paar Münzen.
+
+## Geld ausgeben
+
+- **Forschungslabor** (Werkstatt): Waschmittel (bis +60 % Putzkraft), Größere Sammelkörbe (Gehege sammeln bis 35 statt
+  10 Minuten), Haltbares Futter (bis 60 % langsamer hungrig), Werkzeugkoffer (bis +3 Ladungen je Werkzeug), Kistenkunde
+  (bis +3 Teile pro Kiste). Jede Stufe kostet dreimal so viel wie die vorige und richtet sich nach deinem besten Fundort.
+  Die Forschung bleibt bei einer neuen Expedition erhalten.
+- **Park-Attraktionen** (je Gehege, in der Deko-Box): Café, Souvenirladen und Aussichtsturm, jeweils 5 Stufen mit je +4 % Geld.
+  Gebaute Attraktionen stehen in der Gehege-Szene.
+- Insgesamt gibt es weniger Geld als früher: Die Dinos verdienen weniger, und Ausbau, Plätze und Deko sind deutlich teurer.
 
 ## Fortschritt
 
