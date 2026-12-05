@@ -66,7 +66,7 @@
     for (var x = x0; x <= x1; x += step) { var t = typeof top === 'function' ? top(x) : top; d += 'M' + x + ' ' + t + 'q' + 5 + ' ' + ((bot - t) * 0.55).toFixed(1) + ' ' + 1 + ' ' + (bot - t).toFixed(1); }
     return ['R', d, 2.2];
   }
-  function plate(x, y, h) { return ['S', 'M' + (x - 7) + ' ' + (y + 6) + 'L' + x + ' ' + (y - h) + 'L' + (x + 7) + ' ' + (y + 6) + 'Z']; }
+  function plate(x, y, h) { return ['S', 'M' + (x - 7) + ' ' + (y + 6) + 'L' + x + ' ' + (y - h) + 'L' + (x + 7) + ' ' + (y + 6) + 'Z', 'plate', x, y, h]; }
   var SKEL = {
     raptor: [
       { id: 'skull', name: 'Schädel', shape: 'skull', g: [['S', 'M98 36c0-10 8-16 18-16 10 0 20 3 24 8 2 3 0 6-4 6h-12c-3 0-5 2-7 5-6 4-17 3-19-3Z'], ['H', 124, 25, 3.2], ['H', 110, 30, 3.4], ['R', 'M119 34l1 3M124 34l1 3M129 34l1 3M134 34l1 3', 1.3]] },
@@ -122,34 +122,86 @@
   ORDER.forEach(function (k) { spec(k).need = skel(k).length; });
   function partDef(k, id) { var a = skel(k); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return a[0]; }
   var BONE_OUT = '#5c4526', VAR_OUT = { n: '#5c4526', s: '#475569', g: '#854d0e', r: '#6b21a8' };
+  function f1(n) { return Math.round(n * 100) / 100; }
+  // Lichtseite (oben links) für eine Richtung
+  function lightN(ux, uy) { var nx = -uy, ny = ux; return nx + ny > 0 ? [-nx, -ny] : [nx, ny]; }
+  // Röhrenknochen: Schaft mit Taille und zwei Gelenkköpfen an jedem Ende
+  function longBone(p, pass, fill, out) {
+    var x1 = p[1], y1 = p[2], x2 = p[3], y2 = p[4], w = p[5], dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    var hw = w * 0.34, hm = w * 0.22, cw = 2 * hm - hw, kr = w * 0.33, ko = w * 0.24, ext = w * 0.1, xm = (x1 + x2) / 2, ym = (y1 + y2) / 2;
+    var P = function (x, y) { return f1(x) + ' ' + f1(y); };
+    var d = 'M' + P(x1 + nx * hw, y1 + ny * hw) + 'Q' + P(xm + nx * cw, ym + ny * cw) + ' ' + P(x2 + nx * hw, y2 + ny * hw) +
+      'L' + P(x2 - nx * hw, y2 - ny * hw) + 'Q' + P(xm - nx * cw, ym - ny * cw) + ' ' + P(x1 - nx * hw, y1 - ny * hw) + 'Z';
+    var knobs = [[x1 - ux * ext + nx * ko, y1 - uy * ext + ny * ko], [x1 - ux * ext - nx * ko, y1 - uy * ext - ny * ko],
+                 [x2 + ux * ext + nx * ko, y2 + uy * ext + ny * ko], [x2 + ux * ext - nx * ko, y2 + uy * ext - ny * ko]];
+    if (pass === 'd') {
+      var ln = lightN(ux, uy), a = kr * 1.4, s2 = '';
+      s2 += '<path d="M' + P(x1 + ux * a + ln[0] * hm * 0.5, y1 + uy * a + ln[1] * hm * 0.5) + 'L' + P(x2 - ux * a + ln[0] * hm * 0.5, y2 - uy * a + ln[1] * hm * 0.5) + '" stroke="#fff" stroke-opacity=".6" stroke-width="' + f1(w * 0.13) + '" stroke-linecap="round" fill="none"/>';
+      s2 += '<path d="M' + P(x1 + ux * a - ln[0] * hm * 0.62, y1 + uy * a - ln[1] * hm * 0.62) + 'L' + P(x2 - ux * a - ln[0] * hm * 0.62, y2 - uy * a - ln[1] * hm * 0.62) + '" stroke="#5a3d17" stroke-opacity=".28" stroke-width="' + f1(w * 0.14) + '" stroke-linecap="round" fill="none"/>';
+      knobs.forEach(function (k) { s2 += '<circle cx="' + f1(k[0] + ln[0] * kr * 0.35) + '" cy="' + f1(k[1] + ln[1] * kr * 0.35) + '" r="' + f1(kr * 0.38) + '" fill="#fff" fill-opacity=".55"/>'; });
+      return s2;
+    }
+    var st = pass === 'o' ? ' stroke="' + out + '" stroke-width="2.4" stroke-linejoin="round"' : '';
+    return '<path d="' + d + '" fill="' + fill + '"' + st + '/>' + knobs.map(function (k) { return '<circle cx="' + f1(k[0]) + '" cy="' + f1(k[1]) + '" r="' + f1(kr) + '" fill="' + fill + '"' + st + '/>'; }).join('');
+  }
+  // Wirbelkette: einzelne Wirbelkörper mit Dornfortsätzen
+  function spineChain(p, pass, fill, out) {
+    var pts = p[1], w = p[2], s2 = '', i, d = '';
+    if (pass === 'o') {
+      for (i = 0; i < pts.length; i += 2) d += (i ? 'L' : 'M') + pts[i] + ' ' + pts[i + 1];
+      s2 = '<path d="' + d + '" fill="none" stroke="' + out + '" stroke-width="' + f1(w + 2.4) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    for (i = 2; i < pts.length; i += 2) {
+      var ax = pts[i - 2], ay = pts[i - 1], bx = pts[i], by = pts[i + 1], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+      var ln = lightN(ux, uy), mx = (ax + bx) / 2, my = (ay + by) / 2, gap = Math.min(w * 0.42, L * 0.2);
+      var sx = ax + ux * gap, sy = ay + uy * gap, ex = bx - ux * gap, ey = by - uy * gap;
+      // Dornfortsatz zur Rückenseite
+      var sp = 'M' + f1(mx - ux * w * 0.32) + ' ' + f1(my - uy * w * 0.32) + 'L' + f1(mx + ln[0] * w * 0.95 - ux * w * 0.12) + ' ' + f1(my + ln[1] * w * 0.95 - uy * w * 0.12) + 'L' + f1(mx + ux * w * 0.32) + ' ' + f1(my + uy * w * 0.32) + 'Z';
+      if (pass === 'o') { s2 += '<path d="' + sp + '" fill="' + out + '" stroke="' + out + '" stroke-width="2.2" stroke-linejoin="round"/>'; continue; }
+      if (pass === 'f') {
+        s2 += '<path d="' + sp + '" fill="' + fill + '"/>';
+        s2 += '<path d="M' + f1(sx) + ' ' + f1(sy) + 'L' + f1(ex) + ' ' + f1(ey) + '" stroke="' + fill + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+      } else {
+        s2 += '<path d="M' + f1(sx + ln[0] * w * 0.2) + ' ' + f1(sy + ln[1] * w * 0.2) + 'L' + f1(ex + ln[0] * w * 0.2) + ' ' + f1(ey + ln[1] * w * 0.2) + '" stroke="#fff" stroke-opacity=".55" stroke-width="' + f1(w * 0.2) + '" stroke-linecap="round"/>';
+        s2 += '<path d="M' + f1(sx - ln[0] * w * 0.26) + ' ' + f1(sy - ln[1] * w * 0.26) + 'L' + f1(ex - ln[0] * w * 0.26) + ' ' + f1(ey - ln[1] * w * 0.26) + '" stroke="#5a3d17" stroke-opacity=".25" stroke-width="' + f1(w * 0.18) + '" stroke-linecap="round"/>';
+        s2 += '<circle cx="' + f1(mx) + '" cy="' + f1(my) + '" r="' + f1(w * 0.12) + '" fill="#5a3d17" fill-opacity=".35"/>';
+      }
+    }
+    return s2;
+  }
   function primSVG(p, pass, v) {
     v = v || 'n';
     var BONE_OUT = VAR_OUT[v], fillU = 'url(#boneFill' + (v !== 'n' ? '-' + v : '') + ')';
-    var o = pass === 'o', col = o ? BONE_OUT : fillU, i, s = '';
-    if (p[0] === 'S') return '<path d="' + p[1] + '" fill="' + col + '"' + (o ? ' stroke="' + BONE_OUT + '" stroke-width="2.6" stroke-linejoin="round"' : '') + '/>';
-    if (p[0] === 'H') return o ? '' : '<circle cx="' + p[1] + '" cy="' + p[2] + '" r="' + p[3] + '" fill="#4a3720"/>';
-    if (p[0] === 'R') return '<path d="' + p[1] + '" fill="none" stroke="' + (o ? BONE_OUT : fillU) + '" stroke-width="' + (p[2] + (o ? 2.4 : 0)) + '" stroke-linecap="round"/>';
-    if (p[0] === 'B') {
-      var w = p[5] + (o ? 2.6 : 0), r = p[5] * 0.72 + (o ? 1.3 : 0), c = o ? BONE_OUT : fillU;
-      return '<path d="M' + p[1] + ' ' + p[2] + 'L' + p[3] + ' ' + p[4] + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>' +
-        '<circle cx="' + p[1] + '" cy="' + p[2] + '" r="' + r + '" fill="' + c + '"/><circle cx="' + p[3] + '" cy="' + p[4] + '" r="' + r + '" fill="' + c + '"/>';
-    }
-    if (p[0] === 'V') {
-      var pts = p[1], w2 = p[2] + (o ? 2.6 : 0), c2 = o ? BONE_OUT : fillU, d = '';
-      for (i = 0; i < pts.length; i += 2) d += (i ? 'L' : 'M') + pts[i] + ' ' + pts[i + 1];
-      s = '<path d="' + d + '" fill="none" stroke="' + c2 + '" stroke-width="' + w2 + '" stroke-linecap="round" stroke-linejoin="round"/>';
-      for (i = 0; i < pts.length; i += 2) s += '<circle cx="' + pts[i] + '" cy="' + pts[i + 1] + '" r="' + (p[2] * 0.66 + (o ? 1.3 : 0)) + '" fill="' + c2 + '"/>';
-      if (!o) for (i = 2; i < pts.length; i += 2) {
-        var mx = (pts[i] + pts[i - 2]) / 2, my = (pts[i + 1] + pts[i - 1]) / 2;
-        s += '<circle cx="' + mx + '" cy="' + my + '" r=".7" fill="' + BONE_OUT + '" opacity=".5"/>';
+    var o = pass === 'o', col = o ? BONE_OUT : fillU;
+    if (p[0] === 'S') {
+      if (pass === 'd') {
+        var ex = '';
+        if (p[2] === 'plate') { // Mittelgrat und Rillen einer Rückenplatte
+          var px = p[3], py = p[4], ph = p[5];
+          ex = '<path d="M' + px + ' ' + (py + 4) + 'L' + px + ' ' + (py - ph + 3) + '" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-linecap="round"/>' +
+            '<path d="M' + (px + 0.9) + ' ' + (py + 4) + 'L' + (px + 0.9) + ' ' + (py - ph + 4) + '" stroke="#5a3d17" stroke-opacity=".3" stroke-width=".6"/>';
+          for (var q = 1; q <= 3; q++) { var yy = py + 4 - q * (ph / 4); ex += '<path d="M' + px + ' ' + f1(yy) + 'l' + f1(-3.6 + q * 0.7) + ' ' + f1(2.4) + 'M' + px + ' ' + f1(yy) + 'l' + f1(3.6 - q * 0.7) + ' ' + f1(2.4) + '" stroke="#5a3d17" stroke-opacity=".25" stroke-width=".45" fill="none" stroke-linecap="round"/>'; }
+        }
+        return '<path d="' + p[1] + '" fill="url(#boneTex)"/><path d="' + p[1] + '" fill="url(#boneShade)"/>' + ex;
       }
-      return s;
+      return '<path d="' + p[1] + '" fill="' + col + '"' + (o ? ' stroke="' + BONE_OUT + '" stroke-width="2.6" stroke-linejoin="round"' : '') + '/>';
     }
+    if (p[0] === 'H') {
+      if (pass !== 'd') return '';
+      return '<circle cx="' + p[1] + '" cy="' + p[2] + '" r="' + p[3] + '" fill="url(#boneHole)" stroke="#3b2a14" stroke-opacity=".5" stroke-width=".7"/>' +
+        '<path d="M' + f1(p[1] - p[3] * 0.7) + ' ' + f1(p[2] + p[3] * 0.75) + 'a' + p[3] + ' ' + p[3] + ' 0 0 0 ' + f1(p[3] * 1.4) + ' 0" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round"/>';
+    }
+    if (p[0] === 'R') {
+      if (pass === 'd') return '<path d="' + p[1] + '" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="' + f1(p[2] * 0.32) + '" stroke-linecap="round" transform="translate(-.3 -.35)"/>';
+      return '<path d="' + p[1] + '" fill="none" stroke="' + col + '" stroke-width="' + (p[2] + (o ? 2.4 : 0)) + '" stroke-linecap="round"/>';
+    }
+    if (p[0] === 'B') return longBone(p, pass, col, BONE_OUT);
+    if (p[0] === 'V') return spineChain(p, pass, col, BONE_OUT);
     return '';
   }
   function partInner(k, id, ghost) {
     var g = partDef(k, id).g, v = bvar(k);
-    return g.map(function (p) { return primSVG(p, 'o', v); }).join('') + (ghost ? '' : g.map(function (p) { return primSVG(p, 'f', v); }).join(''));
+    return g.map(function (p) { return primSVG(p, 'o', v); }).join('') + (ghost ? '' : g.map(function (p) { return primSVG(p, 'f', v); }).join('') + g.map(function (p) { return primSVG(p, 'd', v); }).join(''));
   }
   function ownedCount(k, id) { return (state.parts[k] && state.parts[k][id]) || 0; }
   function isBuilt(k, id) { return !!(state.built[k] && state.built[k][id]); }
@@ -312,6 +364,9 @@
     };
     html += us('boneFill', ['#fffaf0', '#f2e6c6', '#e2cf9f']) + us('boneFill-s', ['#ffffff', '#e2e8f0', '#94a3b8']) +
             us('boneFill-g', ['#fff7c2', '#fcd34d', '#d97706']) + us('boneFill-r', ['#fca5a5', '#fdba74', '#fde047', '#86efac', '#93c5fd', '#d8b4fe'], true);
+    html += '<linearGradient id="boneShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#5a3d17" stop-opacity="0"/><stop offset="1" stop-color="#5a3d17" stop-opacity=".4"/></linearGradient>' +
+      '<radialGradient id="boneHole" cx=".45" cy=".4" r=".65"><stop offset="0" stop-color="#1c120a"/><stop offset=".7" stop-color="#3b2a17"/><stop offset="1" stop-color="#6b5230"/></radialGradient>' +
+      '<pattern id="boneTex" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><circle cx="1" cy="1" r=".45" fill="#6b4d22" fill-opacity=".28"/><circle cx="3.4" cy="3.1" r=".3" fill="#6b4d22" fill-opacity=".22"/><path d="M0 4.4h2.2" stroke="#6b4d22" stroke-opacity=".14" stroke-width=".35"/></pattern>';
     html += '<linearGradient id="d-horn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbeb"/><stop offset="1" stop-color="#d6c39a"/></linearGradient>';
     $('#dinoDefs').innerHTML = html;
   }
