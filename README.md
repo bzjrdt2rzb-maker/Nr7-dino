@@ -25,7 +25,9 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
    Sterne: 3 für eine komplett abgesuchte Ebene, 1 wenn du vorher weitergegangen bist. Geschaffte Ebenen kannst du jederzeit nochmal spielen.
    Fundorte: Sandgrube, Roter Canyon, Dschungelsumpf, Vulkanhang, Eisgletscher, Kristallhöhle. Der nächste öffnet sich ab Ebene 5
    (Roter Canyon schon ab Ebene 4 in der Sandgrube). Insgesamt 60 Ebenen und 180 Sterne.
-6. **Park:** Ein erwachter Dino zieht in ein freies Gehege. Er verdient Münzen pro Sekunde.
+6. **Park:** Jeder Fundort hat seinen eigenen Park. Ein erwachter Dino zieht in ein freies Gehege im Park seines Fundorts
+   und verdient Münzen pro Sekunde. Jeder Park startet mit einem Gehege und lässt sich auf bis zu 10 Gehege erweitern
+   (jeder neue Fundort bringt ein Gratis-Gehege mit).
    Tippe auf die Münzblase zum Einsammeln. Ein Gehege sammelt höchstens 10 Minuten lang, auch während du nicht spielst.
 7. **Werkstatt:** Schaufel (mehr Schichten pro Treffer), Pinsel (putzt schneller) und Detektor.
 8. **Einstellungen:** Zahnrad oben rechts (auch in der Werkstatt). Dort: Grafik-Modus, Ton, Spielstand löschen.

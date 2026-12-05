@@ -7,7 +7,7 @@
   var COLLECTION_URL = 'https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/';
   var COLS = 6, ROWS = 6;
   var PEN_CAP_SECONDS = 600;     // so lange sammelt ein Gehege höchstens
-  var MAX_PENS = 12;
+  var PARK_MAX = 10;            // so viele Tiere passen höchstens in den Park eines Fundorts
   var METERS_PER_LAYER = 2;
 
   // ---------- Dino-Arten: 6 Fundorte x 6 Arten, drei Seltenheitsstufen ----------
@@ -384,7 +384,7 @@
       max: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       stars: { sand: {}, canyon: {}, jungle: {}, volcano: {}, ice: {}, crystal: {} },
       fields: {}, bones: bones, parts: {}, built: {}, album: {}, seen: {}, speciesV: 1, dirty: [], nextId: 1,
-      pens: [{ dino: null, level: 1, stored: 0 }],
+      pens: [{ site: 'sand', dino: null, level: 1, stored: 0 }],
       sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0, built: 0, special: 0, sold: 0 }
     };
   }
@@ -435,6 +435,7 @@
     Object.keys(f.up).forEach(function (k) { if (typeof s.up[k] !== 'number') s.up[k] = 0; });
     Object.keys(f.stats).forEach(function (k) { if (typeof s.stats[k] !== 'number') s.stats[k] = 0; });
     if (!s.daily || typeof s.daily !== 'object') s.daily = f.daily;
+    (s.pens || []).forEach(function (p) { if (!p.site || !SITES[p.site]) p.site = p.dino ? SPECIES[bsp(p.dino)].site : 'sand'; });
     SITE_ORDER.forEach(function (k) {
       if (typeof s.sites[k] !== 'boolean') s.sites[k] = k === 'sand';
       if (typeof s.layer[k] !== 'number') s.layer[k] = 1;
@@ -462,9 +463,12 @@
   function penIncome(p) { return p.dino ? dinoIncome(p.dino) * (1 + 0.6 * (p.level - 1)) : 0; }
   function penCap(p) { return penIncome(p) * PEN_CAP_SECONDS; }
   function penUpCost(p) { return Math.round(dinoIncome(p.dino) * 45 * Math.pow(1.9, p.level - 1)); }
-  function buildCost() { return Math.round(80 * Math.pow(2.6, state.pens.length - 1)); }
+  function sitePens(site) { return state.pens.filter(function (p) { return p.site === site; }); }
+  function buildCost(site) { return Math.round(80 * SITE_MULT[site] * Math.pow(2.3, Math.max(0, sitePens(site).length - 1))); }
+  function ensureParks() { SITE_ORDER.forEach(function (k) { if (state.sites[k] && !sitePens(k).length) state.pens.push({ site: k, dino: null, level: 1, stored: 0 }); }); }
   function totalIncome() { return state.pens.reduce(function (s, p) { return s + penIncome(p); }, 0); }
-  function freePen() { for (var i = 0; i < state.pens.length; i++) if (!state.pens[i].dino) return i; return -1; }
+  function freePen(site) { for (var i = 0; i < state.pens.length; i++) if (!state.pens[i].dino && state.pens[i].site === site) return i; return -1; }
+  function freeFor(k) { return freePen(spec(k).site); }
   function curLayer() { return state.layer[state.site]; }
   function depthScale(n) { return 1 + 0.15 * (n - 1); }
 
@@ -649,7 +653,7 @@
     $('#depthSub').textContent = (n * METERS_PER_LAYER) + ' m · ' + SITES[state.site].name;
     var dirty = state.dirty.length;
     var db = $('#digBadge'); db.hidden = !dirty; db.textContent = dirty;
-    var ready = activeKeys().filter(function (k) { return placeable(k).length > 0 || (isComplete(k) && freePen() >= 0); }).length;
+    var ready = activeKeys().filter(function (k) { return placeable(k).length > 0 || (isComplete(k) && freeFor(k) >= 0); }).length;
     var bb = $('#boneBadge'); bb.hidden = !ready; bb.textContent = ready;
     var full = state.pens.filter(function (p) { return p.dino && p.stored >= penCap(p) * 0.999; }).length;
     var pb = $('#parkBadge'); pb.hidden = !full; pb.textContent = full;
@@ -870,7 +874,7 @@
     SITE_ORDER.forEach(function (k) {
       var u = SITES[k].unlock;
       if (state.sites[k] || !u || state.max[u.site] < u.layer) return;
-      state.sites[k] = true; save();
+      state.sites[k] = true; ensureParks(); save();
       sfx.fanfare();
       showModal({ title: 'Neuer Fundort: ' + SITES[k].name, body: '<p>' + esc(SITES[k].desc) + '</p><p>Du kannst jederzeit oben zwischen den Fundorten wechseln. Jeder merkt sich seine Tiefe.</p>',
         actions: [{ label: 'Dorthin wechseln', primary: true, icon: 'i-pin', run: function () { switchSite(k); } }, { label: 'Hier bleiben', icon: 'i-shovel', run: renderDig }] });
@@ -1249,7 +1253,7 @@
     $('#boneList').hidden = boneTab !== 'lager'; $('#album').hidden = boneTab !== 'album';
     if (boneTab === 'album') { renderAlbum(); return; }
     var list = $('#boneList'); list.innerHTML = '';
-    var free = freePen(), keys = activeKeys();
+    var keys = activeKeys();
     if (!keys.length) list.innerHTML = '<li class="empty-note">' + icon('i-shovel', 'i big') + '<p>Noch keine Skelettteile. Grab los! Welche Dinos es gibt, siehst du im Sammelalbum.</p></li>';
     keys.forEach(function (k) {
       var s = spec(k), N = skel(k).length, v = bvar(k);
@@ -1279,7 +1283,8 @@
         var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls + ' small';
         b.innerHTML = icon(ic) + '<span>' + label + '</span>'; b.addEventListener('click', fn); act.appendChild(b);
       };
-      if (done) btn(free >= 0 ? 'primary' : 'ghost', free >= 0 ? 'i-fence' : 'i-plus', free >= 0 ? 'Ins Gehege setzen' : 'Erst Gehege bauen', function () { if (free >= 0) placeDino(k); else setView('park'); });
+      var free = freeFor(k);
+      if (done) btn(free >= 0 ? 'primary' : 'ghost', free >= 0 ? 'i-fence' : 'i-plus', free >= 0 ? 'Ins Gehege setzen' : 'Erst Park erweitern', function () { if (free >= 0) placeDino(k); else setView('park'); });
       else if (can) btn('primary', 'i-wrench', 'Skelett bauen', function () { openBuild(k); });
       if (!done && dirty) btn('ghost', 'i-brush', 'Jetzt säubern', function () { openClean(state.dirty.filter(function (d) { return bkey(d.sp, d.v) === k; })[0].id); });
       if (!done && !can && built) btn('ghost', 'i-wrench', 'Skelett ansehen', function () { openBuild(k); });
@@ -1412,7 +1417,7 @@
   }
   function buildComplete() {
     if (!bd) return;
-    var k = bd.k, s = spec(k), free = freePen();
+    var k = bd.k, s = spec(k), free = freeFor(k);
     sfx.roar(); setTimeout(sfx.fanfare, 350); vibrate([30, 40, 60]);
     state.stats.built = (state.stats.built || 0) + 1;
     var site = spec(k).site, wasSet = setDone(site);
@@ -1421,7 +1426,7 @@
     if (firstTime) setTimeout(function () { toast('Neu im Sammelalbum: <b>' + esc(dinoName(k)) + '</b>', 'i-star'); }, 900);
     var d = $('#buildDone');
     d.innerHTML = '<div class="alive-art">' + dinoSVG(k) + '</div><b>' + esc(dinoName(k)) + ' lebt!</b>' +
-      '<div class="modal-actions"><button type="button" class="btn primary" id="buildPlace">' + icon(free >= 0 ? 'i-fence' : 'i-plus') + '<span>' + (free >= 0 ? 'Ins Gehege setzen' : 'Erst Gehege bauen') + '</span></button></div>';
+      '<div class="modal-actions"><button type="button" class="btn primary" id="buildPlace">' + icon(free >= 0 ? 'i-fence' : 'i-plus') + '<span>' + (free >= 0 ? 'Ins Gehege setzen' : 'Park ' + esc(SITES[s.site].name) + ' erweitern') + '</span></button></div>';
     d.hidden = false;
     setHint('Das Skelett ist komplett und der Dino ist erwacht!');
     $('#buildPlace').addEventListener('click', function () {
@@ -1468,12 +1473,13 @@
   }
 
   function placeDino(k) {
-    var i = freePen(); if (i < 0 || !isComplete(k)) return;
+    var i = freeFor(k); if (i < 0 || !isComplete(k)) return;
     var s = spec(k);
     state.built[k] = {};
-    state.pens[i] = { dino: k, level: 1, stored: 0 };
+    state.pens[i] = { site: spec(k).site, dino: k, level: 1, stored: 0 };
     state.stats.dinos++;
     save(); renderHud();
+    if (view === 'park') renderPark();
     sfx.roar(); setTimeout(sfx.fanfare, 350); vibrate([30, 40, 60]);
     showModal({
       art: dinoSVG(k),
@@ -1485,57 +1491,72 @@
 
   // ---------- Park ----------
   var TREE = '<svg class="tree" viewBox="0 0 34 64" aria-hidden="true"><path d="M15 30h4l2 34h-8Z" fill="#7a4a1f"/><path d="M17 4C6 4 0 14 2 24c2 8 10 12 15 12s13-4 15-12c2-10-4-20-15-20Z" fill="#3f7d2a"/><path d="M17 4C8 4 4 12 6 20c4-6 10-10 18-10-2-4-4-6-7-6Z" fill="#6cb04a"/></svg>';
+  function penLI(p, i) {
+    var li = document.createElement('li');
+    li.className = 'pen' + (p.dino ? '' : ' empty');
+    li.dataset.i = i;
+    if (p.dino) {
+      var stars = '';
+      for (var j = 1; j <= 5; j++) stars += '<i class="' + (j <= p.level ? 'on' : '') + '"></i>';
+      var dur = 11 + (i * 3.7) % 7, delay = -((i * 2.3) % dur);
+      li.innerHTML =
+        '<div class="pen-scene"><i class="hill"></i>' + TREE.replace('class="tree"', 'class="tree" style="left:' + (8 + (i * 37) % 70) + '%"') +
+          '<i class="disco" aria-hidden="true"></i>' +
+          '<div class="walker" style="--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's">' + dinoSVG(p.dino) + '</div>' +
+          '<b class="say" data-say="' + i + '" style="--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's" aria-hidden="true"></b><i class="fence"></i>' +
+          '<button class="bubble" type="button" data-collect="' + i + '">' + icon('g-coin') + '<span class="amt">0</span></button>' +
+        '</div>' +
+        '<div class="pen-info"><div><h3 class="nm r' + spec(p.dino).rarity + '">' + esc(dinoName(p.dino)) + (bvar(p.dino) !== 'n' ? ' <span class="xmult v-' + bvar(p.dino) + '">' + VARS[bvar(p.dino)].mult + 'x</span>' : '') + '<span class="stars" aria-label="Stufe ' + p.level + ' von 5">' + stars + '</span></h3>' +
+        '<p class="meta">' + fmt(penIncome(p)) + ' Münzen/s · fasst ' + fmt(penCap(p)) + '</p></div></div>';
+      if (p.level < 5) {
+        var c = penUpCost(p), ub = document.createElement('button');
+        ub.type = 'button'; ub.className = 'btn ghost small'; ub.dataset.up = i; ub.dataset.cost = c;
+        ub.innerHTML = icon('i-up') + '<span>Ausbauen</span>' + coinPrice(c);
+        ub.setAttribute('aria-label', 'Gehege ausbauen für ' + c + ' Münzen');
+        li.querySelector('.pen-info').appendChild(ub);
+      }
+    } else {
+      li.innerHTML = '<div class="pen-scene"><i class="hill"></i><i class="fence"></i></div>' +
+        '<div class="pen-info"><div><h3>Leeres Gehege</h3><p class="meta">Hier ziehen nur Dinos aus ' + esc(SITES[p.site].name) + ' ein.</p></div></div>';
+      var ready = activeKeys().filter(function (k) { return isComplete(k) && spec(k).site === p.site; });
+      if (ready.length) {
+        var pb = document.createElement('button'), rk = ready[ready.length - 1];
+        pb.type = 'button'; pb.className = 'btn primary small';
+        pb.innerHTML = icon('i-plus') + '<span>' + esc(dinoName(rk)) + ' einsetzen</span>';
+        pb.addEventListener('click', function () { placeDino(rk); });
+        li.querySelector('.pen-info').appendChild(pb);
+      }
+    }
+    return li;
+  }
   function renderPark() {
     var box = $('#pens'); box.innerHTML = '';
-    var any = false;
-    state.pens.forEach(function (p, i) {
-      var li = document.createElement('li');
-      li.className = 'pen' + (p.dino ? '' : ' empty');
-      li.dataset.i = i;
-      if (p.dino) {
-        any = true;
-        var s = spec(p.dino), stars = '';
-        for (var j = 1; j <= 5; j++) stars += '<i class="' + (j <= p.level ? 'on' : '') + '"></i>';
-        var dur = 11 + (i * 3.7) % 7, delay = -((i * 2.3) % dur);
-        li.innerHTML =
-          '<div class="pen-scene"><i class="hill"></i>' + TREE.replace('class="tree"', 'class="tree" style="left:' + (8 + (i * 37) % 70) + '%"') +
-            '<i class="disco" aria-hidden="true"></i>' +
-            '<div class="walker" style="--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's">' + dinoSVG(p.dino) + '</div>' +
-            '<b class="say" data-say="' + i + '" style="--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's" aria-hidden="true"></b><i class="fence"></i>' +
-            '<button class="bubble" type="button" data-collect="' + i + '">' + icon('g-coin') + '<span class="amt">0</span></button>' +
-          '</div>' +
-          '<div class="pen-info"><div><h3 class="nm r' + spec(p.dino).rarity + '">' + esc(dinoName(p.dino)) + (bvar(p.dino) !== 'n' ? ' <span class="xmult v-' + bvar(p.dino) + '">' + VARS[bvar(p.dino)].mult + 'x</span>' : '') + '<span class="stars" aria-label="Stufe ' + p.level + ' von 5">' + stars + '</span></h3>' +
-          '<p class="meta">' + fmt(penIncome(p)) + ' Münzen/s · fasst ' + fmt(penCap(p)) + '</p></div></div>';
-        var info = li.querySelector('.pen-info');
-        if (p.level < 5) {
-          var c = penUpCost(p), ub = document.createElement('button');
-          ub.type = 'button'; ub.className = 'btn ghost small'; ub.dataset.up = i; ub.dataset.cost = c;
-          ub.innerHTML = icon('i-up') + '<span>Ausbauen</span>' + coinPrice(c);
-          ub.setAttribute('aria-label', 'Gehege ausbauen für ' + c + ' Münzen');
-          info.appendChild(ub);
-        }
+    var any = state.pens.some(function (p) { return p.dino; });
+    SITE_ORDER.forEach(function (site) {
+      if (!state.sites[site]) return;
+      var own = [], used = 0;
+      state.pens.forEach(function (p, i) { if (p.site === site) { own.push(i); if (p.dino) used++; } });
+      var sec = document.createElement('section'); sec.className = 'park w-' + site;
+      var meter = '';
+      for (var m = 0; m < PARK_MAX; m++) meter += '<i class="' + (m < used ? 'on' : m < own.length ? 'free' : '') + '"></i>';
+      sec.innerHTML = '<header class="park-head"><div><p class="kicker">Park</p><h2>' + esc(SITES[site].name) + '</h2></div>' +
+        '<div class="park-cap" aria-label="' + used + ' Tiere, ' + own.length + ' von ' + PARK_MAX + ' Gehegen"><span><b>' + used + '</b> ' + (used === 1 ? 'Tier' : 'Tiere') + ' · ' + own.length + '/' + PARK_MAX + ' Gehege</span><span class="cap-meter">' + meter + '</span></div></header>';
+      var ul = document.createElement('ul'); ul.className = 'pens';
+      own.forEach(function (i) { ul.appendChild(penLI(state.pens[i], i)); });
+      if (own.length < PARK_MAX) {
+        var c = buildCost(site), li = document.createElement('li');
+        li.className = 'pen build';
+        li.innerHTML = '<div>' + icon('i-fence', 'i big') + '<p>Park erweitern: Platz ' + (own.length + 1) + ' von ' + PARK_MAX + ' für Dinos aus ' + esc(SITES[site].name) + '.</p>' +
+          '<button class="btn primary" type="button" data-build="' + site + '" data-cost="' + c + '">' + icon('i-plus') + '<span>Gehege bauen</span>' + coinPrice(c) + '</button></div>';
+        ul.appendChild(li);
       } else {
-        li.innerHTML = '<div class="pen-scene"><i class="hill"></i><i class="fence"></i></div>' +
-          '<div class="pen-info"><div><h3>Leeres Gehege</h3><p class="meta">Setz ein komplettes Skelett zusammen und der Dino zieht hier ein.</p></div></div>';
-        var ready = activeKeys().filter(isComplete);
-        if (ready.length) {
-          var pb = document.createElement('button');
-          pb.type = 'button'; pb.className = 'btn primary small';
-          pb.innerHTML = icon('i-plus') + '<span>' + esc(dinoName(ready[ready.length - 1])) + ' einsetzen</span>';
-          pb.addEventListener('click', function () { placeDino(ready[ready.length - 1]); });
-          li.querySelector('.pen-info').appendChild(pb);
-        }
+        var full = document.createElement('li'); full.className = 'pen build maxed';
+        full.innerHTML = '<div>' + icon('i-check', 'i big') + '<p>Dieser Park ist voll ausgebaut: ' + PARK_MAX + ' Gehege.</p></div>';
+        ul.appendChild(full);
       }
-      box.appendChild(li);
+      sec.appendChild(ul); box.appendChild(sec);
     });
-    if (state.pens.length < MAX_PENS) {
-      var c = buildCost(), li = document.createElement('li');
-      li.className = 'pen build';
-      li.innerHTML = '<div>' + icon('i-fence', 'i big') + '<p>Neues Gehege für einen weiteren Dino.</p>' +
-        '<button class="btn primary" type="button" id="buildBtn" data-cost="' + c + '">' + icon('i-plus') + '<span>Gehege bauen</span>' + coinPrice(c) + '</button></div>';
-      box.appendChild(li);
-    }
-    $('#parkInfo').textContent = any ? 'Dinos verdienen Münzen. Tippe auf die Münzblase, um einzusammeln.' : 'Noch kein Dino im Park. Grabe Knochen aus, säubere sie und setze deinen ersten Dino ins Gehege.';
+    $('#parkInfo').textContent = any ? 'Jeder Fundort hat seinen eigenen Park mit bis zu ' + PARK_MAX + ' Gehegen. Tippe auf die Münzblase, um einzusammeln.' : 'Noch kein Dino im Park. Grabe Knochen aus, säubere sie und setze deinen ersten Dino ins Gehege.';
     updatePark();
   }
   function updatePark() {
@@ -1550,7 +1571,7 @@
       b.setAttribute('aria-label', fmt(amt) + ' Münzen einsammeln');
     });
     $$('[data-up]').forEach(function (b) { b.disabled = state.coins < +b.dataset.cost; });
-    var bb = $('#buildBtn'); if (bb) bb.disabled = state.coins < +bb.dataset.cost;
+    $$('[data-build]').forEach(function (b) { b.disabled = state.coins < +b.dataset.cost; });
     $('#collectAllBtn').disabled = total < 1;
   }
   function collect(i, el) {
@@ -1587,6 +1608,7 @@
     { id: 'stars30', name: 'Sternsammler', desc: 'Sammle 30 Sterne auf der Levelkarte.', goal: 30, now: starCount, prize: 1000 },
     { id: 'stars180', name: 'Sternenhimmel', desc: 'Sammle alle 180 Sterne.', goal: 180, now: starCount, prize: 200000 },
     { id: 'pens6', name: 'Parkdirektor', desc: 'Besitze 6 Gehege.', goal: 6, now: function () { return state.pens.length; }, prize: 5000 },
+    { id: 'park10', name: 'Volles Haus', desc: 'Setze 10 Dinos in den Park eines Fundorts.', goal: 10, now: function () { return Math.max.apply(null, SITE_ORDER.map(function (k) { return sitePens(k).filter(function (p) { return p.dino; }).length; })); }, prize: 50000 },
     { id: 'sell', name: 'Händler', desc: 'Verkaufe 20 Teile aus deinem Vorrat.', goal: 20, now: function () { return state.stats.sold; }, prize: 400 }
   ];
   function achReady(a) { return !state.ach[a.id] && a.now() >= a.goal; }
@@ -1856,6 +1878,7 @@
 
   function init() {
     state = load();
+    ensureParks();
     bwWatch();
     applyGfx();
     fxLayer = $('#fx');
@@ -1958,10 +1981,12 @@
         state.coins -= cost; p.level++; sfx.fanfare(); toast('Gehege ausgebaut: ' + fmt(penIncome(p)) + ' Münzen/s', 'i-up');
         save(); renderHud(); renderPark(); return;
       }
-      if (e.target.closest('#buildBtn')) {
-        var bc = buildCost(); if (state.coins < bc) return;
-        state.coins -= bc; state.pens.push({ dino: null, level: 1, stored: 0 });
-        sfx.fanfare(); toast('Neues Gehege gebaut', 'i-fence'); save(); renderHud(); renderPark();
+      var bt = e.target.closest('[data-build]');
+      if (bt) {
+        var site = bt.dataset.build, bc = buildCost(site);
+        if (state.coins < bc || sitePens(site).length >= PARK_MAX) return;
+        state.coins -= bc; state.pens.push({ site: site, dino: null, level: 1, stored: 0 });
+        sfx.fanfare(); toast('Park ' + esc(SITES[site].name) + ': ' + sitePens(site).length + ' von ' + PARK_MAX + ' Gehegen', 'i-fence'); save(); renderHud(); renderPark();
       }
     });
     $('#achList').addEventListener('click', function (e) { var b = e.target.closest('[data-ach]'); if (b) claimAch(b.dataset.ach); });
