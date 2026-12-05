@@ -52,7 +52,7 @@
   function setDone(site) { return ORDER.every(function (id) { return SPECIES[id].site !== site || VAR_KEYS.some(function (v) { return state.album[bkey(id, v)]; }); }); }
   var SET_BONUS = 1.5;
   function dinoIncome(k) { return spec(k).income * VARS[bvar(k)].mult * (state && setDone(spec(k).site) ? SET_BONUS : 1); }
-  function rollVar() { var m = 1 + 0.5 * ((state && state.up.luck) || 0), r = Math.random(); return r < 0.02 * m ? 'r' : r < 0.07 * m ? 'g' : r < 0.19 * m ? 's' : 'n'; }
+  function rollVar() { var m = (1 + 0.5 * ((state && state.up.luck) || 0)) * (state ? luckEvent() : 1), r = Math.random(); return r < 0.02 * m ? 'r' : r < 0.07 * m ? 'g' : r < 0.19 * m ? 's' : 'n'; }
   var OLD_SPECIES = { raptor: 'sand1', stego: 'sand2', trice: 'canyon3', trex: 'volcano4', brachio: 'volcano5' };
 
   // ---------- Echte Skelettteile ----------
@@ -379,14 +379,14 @@
     var bones = {}; ORDER.forEach(function (k) { bones[k] = 0; });
     return {
       v: 2, coins: 0, lastTs: Date.now(),
-      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0, pinned: null, vib: true, quests: null, vitrine: {},
+      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0, pinned: null, vib: true, quests: null, vitrine: {}, tool: 'shovel', tools: { hammer: 3, pick: 2, dyn: 1, xray: 2, t: 0 }, mapParts: 0,
       sites: { sand: true, canyon: false, jungle: false, volcano: false, ice: false, crystal: false }, site: 'sand',
       layer: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       max: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       stars: { sand: {}, canyon: {}, jungle: {}, volcano: {}, ice: {}, crystal: {} },
       fields: {}, bones: bones, parts: {}, built: {}, alive: {}, album: {}, seen: {}, speciesV: 1, dirty: [], nextId: 1,
       pens: [{ site: 'sand', dino: null, level: 1, stored: 0 }],
-      sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0, built: 0, special: 0, sold: 0, deco: 0, boosts: 0, crates: 0, collected: 0, layers: 0, fossils: 0, quests: 0 }
+      sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0, built: 0, special: 0, sold: 0, deco: 0, boosts: 0, crates: 0, collected: 0, layers: 0, fossils: 0, quests: 0, treasures: 0, tools: 0 }
     };
   }
   function load() {
@@ -443,6 +443,10 @@
     if (!s.deco || typeof s.deco !== 'object') s.deco = {};
     if (s.pinned && !SITES[s.pinned]) s.pinned = null;
     if (typeof s.vib !== 'boolean') s.vib = true;
+    if (!s.tools || typeof s.tools !== 'object') s.tools = f.tools;
+    Object.keys(f.tools).forEach(function (k) { if (typeof s.tools[k] !== 'number') s.tools[k] = f.tools[k]; });
+    if (typeof s.mapParts !== 'number') s.mapParts = 0;
+    s.tool = 'shovel';
     if (!s.vitrine || typeof s.vitrine !== 'object') s.vitrine = {};
     if (typeof s.boostUntil !== 'number') s.boostUntil = 0;
     (s.pens || []).forEach(function (p) { if (!p.site || !SITES[p.site]) p.site = p.dino ? SPECIES[bsp(p.dino)].site : 'sand'; });
@@ -522,12 +526,21 @@
     for (i = 0; i < 3; i++) items.push({ t: 'coin', n: Math.round(rnd(S.coins[0], S.coins[1]) * sc) });
     if (n % 2 === 1 || Math.random() < 0.5) items.push({ t: 'amber', n: Math.round(S.coins[1] * 3 * sc) });
     for (i = 0; i < 3; i++) items.push({ t: 'stone' });
+    if (Math.random() < 0.22) items[items.length - 1] = { t: 'cave', n: Math.round(S.coins[1] * 2 * sc) };
+    if ((state.mapParts || 0) < 4 && Math.random() < 0.18) items[items.length - 2] = { t: 'map' };
     items.forEach(function (it, j) {
       var t = tiles[spots[j]];
       t.item = it;
       if (it.t === 'bone' && t.max < hi) { t.d = t.max = t.max + 1; } // Knochen liegen eher tief
     });
-    return { id: state.nextId++, site: site, layer: n, tiles: tiles, done: false };
+    var nf = { id: state.nextId++, site: site, layer: n, tiles: tiles, done: false };
+    // Wasseradern: erst abpumpen, dann graben
+    if (Math.random() < ({ jungle: 0.6, ice: 0.5 }[site] || 0.25)) {
+      shuffle(Array.from({ length: cells }, function (_, j) { return j; })).slice(0, rnd(3, 5)).forEach(function (j) { tiles[j].w = 2; });
+    }
+    // Erdbeben lockert den Boden
+    if (n > 1 && Math.random() < 0.1) { nf.quake = true; tiles.forEach(function (t) { if (t.d > 1) { t.d--; t.max = t.d; } }); }
+    return nf;
   }
   function field() {
     var f = state.fields[state.site];
@@ -535,6 +548,116 @@
     return f;
   }
   function remaining(f) { return f.tiles.filter(function (t) { return t.item && t.item.t !== 'stone' && t.d > 0; }).length; }
+
+  // ---------- Wetter, Ereignisse ----------
+  function hashStr(str) { var h = 7; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 1000003; return h; }
+  var WEATHER = {
+    sun:   { name: 'Sonnig',  icon: 'i-sun',   desc: 'Ganz normales Grabewetter.' },
+    rain:  { name: 'Regen',   icon: 'i-rain',  desc: 'Weicher Boden: eine Schicht mehr pro Tipp. Knochen werden aber schmutziger.' },
+    heat:  { name: 'Hitze',   icon: 'i-heat',  desc: 'Knochen trocknen doppelt so schnell, Münzfunde +25 %.' },
+    snow:  { name: 'Schnee',  icon: 'i-snow',  desc: 'Münzfunde +50 %.' },
+    storm: { name: 'Gewitter', icon: 'i-storm', desc: 'Silber-, Gold- und Regenbogenknochen doppelt so häufig.' }
+  };
+  var SITE_WEATHER = { sand: ['sun', 'heat', 'rain', 'sun'], canyon: ['sun', 'heat', 'storm', 'heat'], jungle: ['rain', 'storm', 'sun', 'rain'],
+    volcano: ['heat', 'storm', 'heat', 'sun'], ice: ['snow', 'sun', 'storm', 'snow'], crystal: ['sun', 'storm', 'snow', 'sun'] };
+  var WX_PERIOD = 20 * 60 * 1000;
+  function weatherOf(site) { var l = SITE_WEATHER[site || state.site]; return l[hashStr((site || state.site) + Math.floor(Date.now() / WX_PERIOD)) % l.length]; }
+  function wxLeft() { return WX_PERIOD - Date.now() % WX_PERIOD; }
+  function isGoldenDay() { return hashStr('gold' + dayKey()) % 5 === 0; }
+  function luckEvent() { return (weatherOf() === 'storm' ? 2 : 1) * (isGoldenDay() ? 2 : 1) * weekLuck(); }
+  function weekLuck() { return 1; }
+  function coinWx() { var w = weatherOf(); return w === 'snow' ? 1.5 : w === 'heat' ? 1.25 : 1; }
+
+  // ---------- Spezialwerkzeuge ----------
+  var TOOLS = [
+    { id: 'shovel', name: 'Schaufel', icon: 'i-shovel', desc: 'Normal graben, auch per Wischen.' },
+    { id: 'hammer', name: 'Hammer',   icon: 'i-hammer', max: 5, price: 20, desc: 'Schlägt ein Feld mit einem Schlag ganz frei.' },
+    { id: 'pick',   name: 'Spitzhacke', icon: 'i-pick', max: 3, price: 45, desc: 'Gräbt eine ganze Reihe um 2 Schichten tiefer.' },
+    { id: 'dyn',    name: 'Dynamit',  icon: 'i-dyn',    max: 2, price: 90, desc: 'Sprengt ein 3×3-Feld komplett frei.' },
+    { id: 'xray',   name: 'Röntgen',  icon: 'i-xray',   max: 3, price: 35, desc: 'Zeigt 4 Sekunden lang alle Funde unter der Erde.' }
+  ];
+  var TOOL_REFILL = 3 * 60 * 1000;
+  function toolDef(id) { return TOOLS.filter(function (t) { return t.id === id; })[0]; }
+  function toolPrice(t) { return Math.round(t.price * SITE_MULT[state.site]); }
+  function refillTools() {
+    var T = state.tools, now = Date.now();
+    if (!T.t) { T.t = now; return; }
+    var n = Math.floor((now - T.t) / TOOL_REFILL); if (n < 1) return;
+    var full = true;
+    TOOLS.forEach(function (d) { if (d.max) { T[d.id] = Math.min(d.max, T[d.id] + n); if (T[d.id] < d.max) full = false; } });
+    T.t = full ? now : T.t + n * TOOL_REFILL;
+  }
+  function renderTools() {
+    var bar = $('#toolBar'); if (!bar) return;
+    refillTools();
+    var allFull = TOOLS.every(function (d) { return !d.max || state.tools[d.id] >= d.max; });
+    var left = Math.max(0, TOOL_REFILL - (Date.now() - state.tools.t)), mm = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60;
+    bar.innerHTML = TOOLS.map(function (d) {
+      var n = d.max ? state.tools[d.id] : -1, sel = state.tool === d.id, empty = d.max && n < 1;
+      var dots = ''; if (d.max) for (var k = 0; k < d.max; k++) dots += '<i class="' + (k < n ? 'on' : '') + '"></i>';
+      return '<button type="button" class="tool' + (sel ? ' sel' : '') + (empty ? ' empty' : '') + '" data-tool="' + d.id + '" aria-pressed="' + sel + '" title="' + esc(d.desc) + '" aria-label="' + esc(d.name + ': ' + d.desc + (d.max ? ' ' + n + ' von ' + d.max + ' Ladungen.' : '') + (empty ? ' Leer, nachkaufen für ' + toolPrice(d) + ' Münzen.' : '')) + '">' +
+        icon(d.icon) + '<span class="tn">' + d.name + '</span>' + (d.max ? (empty ? coinPrice(toolPrice(d)) : '<span class="charges">' + dots + '</span>') : '') + '</button>';
+    }).join('') + '<span class="tool-refill">' + (allFull ? 'Alle Werkzeuge voll' : '+1 Ladung in ' + mm + ':' + ('0' + ss).slice(-2)) + '</span>';
+    var hint = $('#toolHint'), cur = toolDef(state.tool);
+    hint.hidden = state.tool === 'shovel';
+    hint.innerHTML = state.tool === 'shovel' ? '' : icon(cur.icon) + '<span><b>' + cur.name + ' bereit:</b> Tippe auf ein Feld. ' + esc(cur.desc) + '</span>';
+  }
+  function chooseTool(id) {
+    var d = toolDef(id); if (!d) return;
+    if (id === 'shovel' || state.tool === id) { state.tool = 'shovel'; sfx.click(); renderTools(); return; }
+    if (state.tools[id] < 1) {
+      var c = toolPrice(d); if (state.coins < c) { toast('Zu wenig Münzen für ' + d.name + ' (' + fmt(c) + ')', 'i-lock'); return; }
+      state.coins -= c; state.tools[id]++; renderHud(); toast(d.name + ' nachgekauft', d.icon);
+    }
+    if (id === 'xray') { useXray(); return; }
+    state.tool = id; sfx.click(); vibrate(10); renderTools(); save();
+  }
+  var xrayT = 0;
+  function useXray() {
+    state.tools.xray--; state.stats.tools++; state.tool = 'shovel';
+    var fe = $('#field'); fe.classList.add('xray'); clearTimeout(xrayT);
+    tone(900, 0.4, 'sine', 0.08, 0, 1800); vibrate([10, 40, 10]);
+    xrayT = setTimeout(function () { fe.classList.remove('xray'); }, 4000);
+    save(); renderTools();
+  }
+  function useTool(i, el) {
+    var f = field(), id = state.tool, cols = COLS, r = Math.floor(i / cols), c0 = i % cols, list = [];
+    if (state.tools[id] < 1) { state.tool = 'shovel'; renderTools(); return; }
+    state.tools[id]--; state.stats.tools++; state.tool = 'shovel';
+    if (id === 'hammer') list = [[i, 99]];
+    if (id === 'pick') for (var x = 0; x < cols; x++) list.push([r * cols + x, 2]);
+    if (id === 'dyn') for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var rr2 = r + dy, cc = c0 + dx; if (rr2 >= 0 && rr2 < ROWS && cc >= 0 && cc < cols) list.push([rr2 * cols + cc, 99]); }
+    if (id === 'dyn') { boom(el); } else if (id === 'pick') { sfx.dig(); sfx.crack(); vibrate([15, 20, 15, 20, 15]); } else { tone(120, 0.12, 'square', 0.15); sfx.crack(); vibrate(35); }
+    list.forEach(function (p, k) {
+      var tel = $('#field .tile[data-i="' + p[0] + '"]');
+      if (tel) setTimeout(function () { dig(p[0], tel, p[1], true); }, id === 'pick' ? k * 60 : 0);
+    });
+    save(); renderTools();
+  }
+  function boom(el) {
+    tone(70, 0.6, 'sawtooth', 0.2, 0, 35); noise(0.6, 0.3, 900); vibrate([60, 30, 90]);
+    var fw = $('.field-wrap'); fw.classList.remove('boom'); void fw.offsetWidth; fw.classList.add('boom');
+    crumbs(el, 30);
+    if (canAnimate) {
+      var c = center(el), fl = document.createElement('i'); fl.className = 'blast';
+      fl.style.left = c.x + 'px'; fl.style.top = c.y + 'px'; fxLayer.appendChild(fl);
+      fl.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(3.2)', opacity: 0 }], { duration: 520, easing: 'ease-out' }).onfinish = function () { fl.parentNode && fl.parentNode.removeChild(fl); };
+    }
+  }
+  function renderWeather() {
+    var w = WEATHER[weatherOf()], chip = $('#wxChip'); if (!chip) return;
+    var left = Math.ceil(wxLeft() / 60000);
+    chip.innerHTML = icon(w.icon) + '<span><b>' + w.name + '</b> · noch ' + left + ' Min.</span>';
+    chip.title = w.desc; chip.setAttribute('aria-label', 'Wetter: ' + w.name + '. ' + w.desc + ' Wechselt in ' + left + ' Minuten.');
+    var fw = $('.field-wrap'); fw.dataset.wx = weatherOf();
+    var ev = [];
+    if (isGoldenDay()) ev.push('<span class="ev gold">' + icon('i-sparkle') + '<span><b>Goldener Tag:</b> Sonderknochen doppelt so häufig</span></span>');
+    ev = ev.concat(weekBanner());
+    if (state.mapParts > 0) ev.push('<span class="ev map">' + icon('i-map') + '<span><b>Schatzkarte</b> ' + state.mapParts + '/4 Teile</span></span>');
+    $('#eventRow').innerHTML = ev.join('');
+    $('#eventRow').hidden = !ev.length;
+  }
+  function weekBanner() { return []; }
 
   // ---------- Sound ----------
   var ac = null;
@@ -731,6 +854,8 @@
     if (it.t === 'bone') return partLabel(bkey(it.sp, it.v), it.part) + (it.dirty ? ' (schmutzig)' : '');
     if (it.t === 'coin') return it.n + ' Münzen';
     if (it.t === 'amber') return 'Bernstein, ' + it.n + ' Münzen wert';
+    if (it.t === 'cave') return 'Höhle mit Knochen und Münzen';
+    if (it.t === 'map') return 'Stück einer Schatzkarte';
     return 'Gestein';
   }
   function tileLabel(t, i) {
@@ -739,8 +864,9 @@
     if (!t.item) return pos + 'leer';
     return pos + itemName(t.item) + (t.item.dirty ? ', antippen zum Säubern' : '');
   }
+  function itemSym(it) { return { bone: 'g-bone', coin: 'g-coin', amber: 'g-amber', stone: 'g-stone', cave: 'g-cave', map: 'g-map' }[it.t]; }
   function itemHTML(it) {
-    var sym = { bone: 'g-bone', coin: 'g-coin', amber: 'g-amber', stone: 'g-stone' }[it.t];
+    var sym = itemSym(it);
     var cls = it.dirty ? 'item dirty' : 'item taken';
     return '<span class="' + cls + (it.v && it.v !== 'n' ? ' v-' + it.v : '') + '">' + icon(sym) + (it.t === 'bone' ? '<i class="tint" style="background:' + spec(it.sp).c + '"></i>' : '') +
       (it.dirty ? '<i class="brush-hint">' + icon('i-brush') + '</i>' : '') + '</span>';
@@ -768,8 +894,10 @@
     el.classList.toggle('glint', !!(t.item && t.item.t !== 'stone' && t.d > 0 && t.d <= hintAt));
     var layers = '';
     if (t.d > 0) { layers = '<span class="layers">'; for (var j = 0; j < t.d; j++) layers += '<i></i>'; layers += '</span>'; }
-    el.innerHTML = t.d > 0 ? crackSVG(t, i, fresh) + layers : (t.item ? itemHTML(t.item) : '');
-    el.setAttribute('aria-label', tileLabel(t, i) + (t.d > 0 && t.hits ? ', rissig' : ''));
+    var xr = t.d > 0 && t.item && t.item.t !== 'stone' ? '<span class="xr">' + icon(itemSym(t.item)) + '</span>' : '';
+    el.innerHTML = t.d > 0 ? crackSVG(t, i, fresh) + layers + xr + (t.w > 0 ? '<i class="water w' + t.w + '"></i>' : '') : (t.item ? itemHTML(t.item) : '');
+    el.classList.toggle('wet', t.w > 0 && t.d > 0);
+    el.setAttribute('aria-label', tileLabel(t, i) + (t.w > 0 && t.d > 0 ? ', Wasser: noch ' + t.w + '-mal abpumpen' : '') + (t.d > 0 && t.hits ? ', rissig' : ''));
   }
   function renderSites(box) {
     box.innerHTML = '<span class="where">' + icon('i-pin') + '<span><b>' + esc(SITES[state.site].name) + '</b> · Ebene ' + curLayer() + ' von ' + LEVELS + '</span></span>';
@@ -802,7 +930,13 @@
       updateTile(b, t, i);
       box.appendChild(b);
     });
-    renderDigInfo();
+    renderDigInfo(); renderTools(); renderWeather();
+    if (f.quake && !f.quakeShown) {
+      f.quakeShown = true; save();
+      var fw = $('.field-wrap'); fw.classList.remove('quake'); void fw.offsetWidth; fw.classList.add('quake');
+      noise(0.9, 0.2, 200); vibrate([80, 40, 80, 40, 120]);
+      toast('Erdbeben! Der Boden in dieser Ebene ist gelockert: jedes Feld hat eine Schicht weniger.', 'i-layers');
+    }
   }
   function renderDigInfo() {
     var f = field(), r = remaining(f), n = f.layer, S = SITES[state.site];
@@ -829,19 +963,26 @@
   function digTileEl(el, first) {
     var f = field(), i = +el.dataset.i, t = f.tiles[i];
     if (!t) return;
-    if (t.d > 0) dig(i, el);
+    if (t.d > 0) { if (first && state.tool !== 'shovel') useTool(i, el); else if (first || state.tool === 'shovel') dig(i, el); }
     else if (first && t.item && t.item.dirty) {
       var e = entryFor(f.id, i);
       if (e) pendingClean = e.id;
     }
   }
-  function dig(i, el) {
+  function dig(i, el, amt, quiet) {
     var f = field(), t = f.tiles[i];
     if (!t || t.d <= 0 || f.done) return;
     state.stats.dug++;
-    t.d = Math.max(0, t.d - power());
+    if (t.w > 0 && !amt) { // Wasserader: erst abpumpen
+      t.w--; sfx.blubb(); vibrate([8, 20, 8]);
+      floaty(el, t.w ? 'Pumpen …' : 'Trocken!', 'water');
+      splash(el);
+      updateTile(el, t, i, true); save(); return;
+    }
+    t.w = 0;
+    t.d = Math.max(0, t.d - (amt || (power() + (weatherOf() === 'rain' ? 1 : 0))));
     t.hits = (t.hits || 0) + 1;
-    sfx.dig(); sfx.crack(); vibrate(t.d === 0 ? 18 : 6 + Math.min(10, t.d * 2));
+    if (!quiet) { sfx.dig(); sfx.crack(); vibrate(t.d === 0 ? 18 : 6 + Math.min(10, t.d * 2)); }
     if (state.gfx === 'bwae') {
       el.style.setProperty('--h', rnd(0, 359));
       el.style.setProperty('--blob', blob());
@@ -855,6 +996,48 @@
     if (!f.done && remaining(f) === 0) finishField();
     renderDigInfo(); renderHud();
     save();
+  }
+  function splash(el) {
+    if (reduceMotion || !canAnimate) return;
+    var c = center(el);
+    for (var k = 0; k < 8; k++) {
+      var p = document.createElement('i'); p.className = 'crumb drop';
+      p.style.left = c.x + 'px'; p.style.top = c.y + 'px'; fxLayer.appendChild(p);
+      var a = -Math.PI / 2 + (Math.random() - .5) * 2.2, dd = 20 + Math.random() * 26;
+      p.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd + 'px), calc(-50% + ' + (Math.sin(a) * dd + 30) + 'px))', opacity: 0 }], { duration: 500, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = p.remove.bind(p);
+    }
+  }
+  function addFound(sp, v, site, layer, fid) {
+    var bk = bkey(sp, v), pt = partDef(bk, randomPart(bk));
+    var entry = { id: state.nextId++, sp: sp, v: v, part: pt.id, shape: pt.shape, site: site, layer: layer, field: fid, i: -1 };
+    state.dirty.push(entry); state.seen[sp] = true; if (v !== 'n') state.stats.special++;
+    return entry;
+  }
+  function caveFind(f, el, it) {
+    var a = addFound(pick(SITES[f.site].w), rollVar(), f.site, f.layer, 'höhle'), b = addFound(pick(SITES[f.site].w), rollVar(), f.site, f.layer, 'höhle');
+    var cn = Math.round(it.n * coinWx());
+    sfx.fanfare(); vibrate([20, 30, 20, 30, 50]); floaty(el, 'Höhle!', 'gold');
+    fly(el, $('#coinStat'), 'g-coin', function () { addCoins(cn); });
+    bump($('.tab[data-view="wash"]'));
+    toast('Eine Höhle! Darin: ' + esc(partLabel(bkey(a.sp, a.v), a.part)) + ', ' + esc(partLabel(bkey(b.sp, b.v), b.part)) + ' und ' + fmt(cn) + ' Münzen.', 'i-sparkle');
+  }
+  function mapFind(el) {
+    state.mapParts = Math.min(4, (state.mapParts || 0) + 1);
+    sfx.amber(); vibrate([15, 30, 15]); floaty(el, 'Kartenteil ' + state.mapParts + '/4', 'gold');
+    if (state.mapParts >= 4) {
+      var prize = Math.round(SITES[bestSite()].bonus * 8);
+      state.mapParts = 0; state.stats.treasures++;
+      setTimeout(function () {
+        sfx.fanfare(); vibrate([30, 40, 30, 40, 80]); addCoins(prize);
+        showModal({ title: 'Schatz gefunden!', body: '<div class="fossil-big">' + treasureSVG() + '</div><p>Die Schatzkarte ist komplett. Du folgst dem Kreuz und gräbst eine Truhe mit <b>' + fmt(prize) + ' Münzen</b> aus!</p>',
+          actions: [{ label: 'Juhu!', primary: true, icon: 'i-gift' }] });
+      }, 500);
+    } else toast('Ein Stück Schatzkarte! ' + state.mapParts + ' von 4. Ist sie komplett, wartet ein Schatz.', 'i-map');
+    renderWeather();
+  }
+  function treasureSVG() {
+    return '<svg class="fossil-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 20h34v20H7Z" fill="#a16207"/><path d="M7 20c0-8 6-12 17-12s17 4 17 12Z" fill="#ca8a04"/><path d="M7 20h34v4H7Z" fill="#713f12"/>' +
+      '<path d="M21 22h6v8h-6Z" fill="#fde047" stroke="#713f12" stroke-width="1.5"/><path d="M14 14l3-3M34 14l-3-3M24 8v-4" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/><path d="M10 26h28M10 33h28" stroke="rgb(0 0 0 / .2)" stroke-width="1.2"/><path d="M10 12c3-2 7-3 10-3" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>';
   }
   function reveal(f, t, i, el) {
     var it = t.item, span = el.querySelector('.item');
@@ -874,8 +1057,13 @@
       return;
     }
     if (it.t === 'coin') {
-      sfx.coin(); floaty(el, '+' + it.n, 'gold'); vibrate([10, 40, 10]);
-      fly(el, $('#coinStat'), 'g-coin', function () { addCoins(it.n); });
+      var cn = Math.round(it.n * coinWx());
+      sfx.coin(); floaty(el, '+' + cn, 'gold'); vibrate([10, 40, 10]);
+      fly(el, $('#coinStat'), 'g-coin', function () { addCoins(cn); });
+    } else if (it.t === 'cave') {
+      it.dirty = false; caveFind(f, el, it);
+    } else if (it.t === 'map') {
+      mapFind(el);
     } else if (it.t === 'amber') {
       sfx.amber(); floaty(el, 'Bernstein! +' + it.n, 'gold');
       fly(el, $('#coinStat'), 'g-amber', function () { addCoins(it.n); });
@@ -1124,7 +1312,7 @@
         if (nx >= 0 && ny >= 0 && nx < GX && ny < GY && mask[ny * GX + nx] && Math.hypot(dx, dy) <= reach) { dirt[gy * GX + gx] = 1; break; }
       }
     }
-    var base = Math.min(6, 2 + Math.floor((entry.layer - 1) / 3) + SITE_ORDER.indexOf(entry.site) * 0.5);
+    var base = Math.min(6, 2 + Math.floor((entry.layer - 1) / 3) + SITE_ORDER.indexOf(entry.site) * 0.5) * (weatherOf(entry.site) === 'rain' ? 1.3 : 1);
     var hp = new Float32Array(N), max = new Float32Array(N), jit = new Float32Array(N * 3), cells = [], maskCount = 0;
     for (i = 0; i < N; i++) {
       jit[i * 3] = (Math.random() - .5) * 6; jit[i * 3 + 1] = (Math.random() - .5) * 6; jit[i * 3 + 2] = Math.random();
@@ -1148,7 +1336,7 @@
       var i = gy * GX + gx; if (!cl.mask[i]) continue;
       var cx = gx * CELL + 8, cy = gy * CELL + 8, d = Math.hypot(cx - x, cy - y);
       if (d > radius) continue;
-      var a = strength * 1.5 * (1 - 0.5 * d / radius);
+      var a = strength * 1.5 * (1 - 0.5 * d / radius) * (cl.phase === 2 && weatherOf(cl.entry.site) === 'heat' ? 2 : 1);
       if (cl.phase === 1 && cl.wet[i] < 1) {
         cl.wet[i] = Math.min(1, cl.wet[i] + a); hit++;
         if (cl.particles.length < 260 && Math.random() < 0.03) cl.particles.push({ kind: 'bubble', x: cx + (Math.random() - .5) * 10, y: cy, vx: (Math.random() - .5) * .4, vy: -0.2 - Math.random() * .4, life: 1, r: 2.5 + Math.random() * 5, ph: Math.random() * 6 });
@@ -2126,6 +2314,8 @@
     { id: 'pen10', name: 'Luxus-Gehege', desc: 'Baue einen Dino auf Stufe 10 aus.', goal: 10, now: function () { return Math.max.apply(null, state.pens.map(function (p) { return p.dino ? p.level : 0; })); }, prize: 40000 },
     { id: 'vitrine', name: 'Museumsdirektor', desc: 'Fülle die Vitrine mit allen 8 Fundstücken.', goal: 8, now: function () { return fossilCount(); }, prize: 100000 },
     { id: 'quest10', name: 'Fleißig', desc: 'Erledige 10 Tagesaufträge.', goal: 10, now: function () { return state.stats.quests || 0; }, prize: 20000 },
+    { id: 'treasure', name: 'Schatzjäger', desc: 'Finde 3 Schätze mit der Schatzkarte.', goal: 3, now: function () { return state.stats.treasures; }, prize: 30000 },
+    { id: 'tools50', name: 'Sprengmeister', desc: 'Setze 50-mal ein Spezialwerkzeug ein.', goal: 50, now: function () { return state.stats.tools; }, prize: 15000 },
     { id: 'sell', name: 'Händler', desc: 'Verkaufe 20 Teile aus deinem Vorrat.', goal: 20, now: function () { return state.stats.sold; }, prize: 400 }
   ];
   function achReady(a) { return !state.ach[a.id] && a.now() >= a.goal; }
@@ -2498,6 +2688,9 @@
       e.preventDefault(); $('#field .tile[data-i="' + j + '"]').focus();
     });
     $('#deeperBtn').addEventListener('click', askDeeper);
+    $('#toolBar').addEventListener('click', function (e) { var b = e.target.closest('[data-tool]'); if (b) chooseTool(b.dataset.tool); });
+    $('#wxChip').addEventListener('click', function () { var w = WEATHER[weatherOf()]; toast('<b>' + w.name + ':</b> ' + esc(w.desc), w.icon); });
+    setInterval(function () { if (view === 'dig') { renderTools(); renderWeather(); } }, 1000);
     $('#nextFieldBtn').addEventListener('click', deeper);
     $('#againBtn').addEventListener('click', function () { restartLevel(false); });
     $('#replayBtn').addEventListener('click', function () { restartLevel(true); });
