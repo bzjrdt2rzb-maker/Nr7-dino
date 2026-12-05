@@ -50,6 +50,9 @@
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8Z"/></symbol>
     <symbol id="i-trophy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4l1 3H9Z"/></g></symbol>
     <symbol id="i-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11"/><path d="M12 9c-2-4-6-4-6-1.5S10 9 12 9Zm0 0c2-4 6-4 6-1.5S14 9 12 9Z"/></g></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11Z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></g></symbol>
+    <symbol id="i-towel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v13a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z"/><path d="M5 9h14M5 13h14"/><path d="M3 4h18"/></g></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 15 9"/><path d="M15 3v2M15 13v2M19 9h2M9 9h2M17.8 6.2l1.4-1.4M17.8 11.8l1.4 1.4M12.2 6.2 10.8 4.8"/></g></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-brush" viewBox="0 0 24 24"><path d="M14.5 3.5 20.5 9.5"/><path d="M13 5l6 6-3.5 3.5-6-6Z"/><path d="M9.5 8.5 6 12c-1.5 1.5-1.5 3.5-.5 5l-2.5 3.5 3.5-2.5c1.5 1 3.5 1 5-.5l3.5-3.5"/><path d="M7 15l2 2"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
@@ -131,6 +134,10 @@
           <p class="hint-line" id="mapInfo"></p>
         </div>
       </div>
+      <div class="seg dseg" role="tablist" aria-label="Grabung">
+        <button type="button" role="tab" data-go="dig" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-shovel"/></svg><span>Graben</span></button>
+        <button type="button" role="tab" data-go="map" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>Levelkarte</span></button>
+      </div>
       <div class="worlds" id="worlds"></div>
     </section>
 
@@ -142,10 +149,13 @@
           <p class="hint-line" id="digInfo">Tippe oder wische über den Boden, um zu graben.</p>
         </div>
         <div class="head-actions">
-          <button class="btn primary" id="cleanBtn" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-brush"/></svg><span id="cleanLabel">Knochen säubern</span></button>
           <button class="btn ghost" id="replayBtn" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Ebene neu starten</span></button>
           <button class="btn ghost" id="deeperBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span id="deeperLabel">Tiefer graben</span></button>
         </div>
+      </div>
+      <div class="seg dseg" role="tablist" aria-label="Grabung">
+        <button type="button" role="tab" data-go="dig" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-shovel"/></svg><span>Graben</span></button>
+        <button type="button" role="tab" data-go="map" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>Levelkarte</span></button>
       </div>
       <div class="sites" id="siteChips"></div>
       <div class="depth-row"><span id="layerName"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></span><span id="layerNext"></span></div>
@@ -159,11 +169,52 @@
         </div>
       </div>
       <div class="legend">
-        <span><svg class="g" aria-hidden="true"><use href="#g-bone"/></svg>Knochen: danach säubern</span>
+        <span><svg class="g" aria-hidden="true"><use href="#g-bone"/></svg>Knochen: danach waschen</span>
         <span><svg class="g" aria-hidden="true"><use href="#g-coin"/></svg>Münzen</span>
         <span><svg class="g" aria-hidden="true"><use href="#g-amber"/></svg>Bernstein: viele Münzen</span>
         <span><svg class="g" aria-hidden="true"><use href="#g-stone"/></svg>Gestein</span>
       </div>
+    </section>
+
+    <!-- Waschen -->
+    <section class="view" id="view-wash" aria-labelledby="t-wash" hidden>
+      <div class="view-head">
+        <div>
+          <h1 class="title" id="t-wash">Wasch-<span>Station</span></h1>
+          <p class="hint-line" id="washInfo"></p>
+        </div>
+      </div>
+      <ol class="steps" id="washSteps" aria-label="Schritte beim Waschen">
+        <li><svg class="i" aria-hidden="true"><use href="#i-brush"/></svg><span><small>Schritt 1</small>Abstauben</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-drop"/></svg><span><small>Schritt 2</small>Nass machen</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-towel"/></svg><span><small>Schritt 3</small>Abtrocknen</span></li>
+      </ol>
+      <div class="clean inline" id="washStation">
+        <div class="clean-panel">
+          <div class="clean-head">
+            <div>
+              <p class="kicker"><span class="species" id="cleanSpecies"></span><span id="cleanKicker"></span></p>
+              <h2 id="cleanTitle">Knochen waschen</h2>
+            </div>
+          </div>
+          <div class="stage">
+            <canvas id="cleanCanvas" width="640" height="400" tabindex="0" aria-label="Knochen in der Wasch-Station. Wischen zum Bearbeiten, Leertaste arbeitet mit der Tastatur."></canvas>
+            <div class="clean-done" id="cleanDone" hidden><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><b id="cleanDoneText">Sauber!</b></div>
+          </div>
+          <div class="clean-foot">
+            <div class="pbar big" id="cleanBar" role="progressbar" aria-label="Abstauben" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="cleanFill"></i></div>
+            <b id="cleanPct">0 %</b>
+          </div>
+          <p class="clean-hint"><svg class="i" id="cleanHintIcon" aria-hidden="true"><use href="#i-brush"/></svg><span id="cleanHintText"></span></p>
+        </div>
+      </div>
+      <div class="empty-note wash-empty" id="washEmpty" hidden>
+        <svg class="i big" aria-hidden="true"><use href="#i-drop"/></svg>
+        <p>Keine schmutzigen Knochen. Grab neue aus, dann landen sie hier.</p>
+        <button class="btn primary" id="washDig" type="button"><svg class="i" aria-hidden="true"><use href="#i-shovel"/></svg><span>Zur Grabung</span></button>
+      </div>
+      <h2 class="sub-title" id="washQueueTitle" hidden>Warten aufs Waschen</h2>
+      <ul class="wash-queue" id="washQueue"></ul>
     </section>
 
     <!-- Knochen -->
@@ -174,7 +225,7 @@
           <p class="hint-line">Jeder Dino besteht aus echten Skelettteilen. Säubere die Teile und setz das Skelett selbst zusammen. Ist es komplett, wird der Dino lebendig.</p>
         </div>
       </div>
-      <div class="seg" role="tablist" aria-label="Knochen-Ansicht">
+      <div class="seg" id="boneSeg" role="tablist" aria-label="Knochen-Ansicht">
         <button type="button" role="tab" data-bt="lager" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-bone"/></svg><span>Lager</span></button>
         <button type="button" role="tab" data-bt="album" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span>Sammelalbum</span></button>
       </div>
@@ -211,33 +262,12 @@
   </main>
 
   <nav class="tabs" aria-label="Bereiche">
-    <button class="tab" type="button" data-view="dig" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-shovel"/></svg><span>Graben</span><b class="badge" id="digBadge" hidden></b></button>
-    <button class="tab" type="button" data-view="map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>Karte</span></button>
+    <button class="tab" type="button" data-view="dig" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-shovel"/></svg><span>Grabung</span></button>
+    <button class="tab" type="button" data-view="wash"><svg class="i" aria-hidden="true"><use href="#i-drop"/></svg><span>Waschen</span><b class="badge" id="washBadge" hidden></b></button>
     <button class="tab" type="button" data-view="bones"><svg class="i" aria-hidden="true"><use href="#i-bone"/></svg><span>Knochen</span><b class="badge" id="boneBadge" hidden></b></button>
     <button class="tab" type="button" data-view="park"><svg class="i" aria-hidden="true"><use href="#i-fence"/></svg><span>Park</span><b class="badge" id="parkBadge" hidden></b></button>
     <button class="tab" type="button" data-view="shop"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg><span>Werkstatt</span><b class="badge" id="shopBadge" hidden></b></button>
   </nav>
-
-  <div class="clean" id="clean" hidden role="dialog" aria-modal="true" aria-labelledby="cleanTitle">
-    <div class="clean-panel">
-      <div class="clean-head">
-        <div>
-          <p class="kicker"><span class="species" id="cleanSpecies"></span><span id="cleanKicker"></span></p>
-          <h2 id="cleanTitle">Knochen säubern</h2>
-        </div>
-        <button class="btn ghost small" id="cleanLater" type="button"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span>Später</span></button>
-      </div>
-      <div class="stage">
-        <canvas id="cleanCanvas" width="640" height="400" tabindex="0" aria-label="Knochen unter Dreck. Wischen oder tippen zum Säubern, Leertaste putzt mit der Tastatur."></canvas>
-        <div class="clean-done" id="cleanDone" hidden><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><b id="cleanDoneText">Sauber!</b></div>
-      </div>
-      <div class="clean-foot">
-        <div class="pbar big" id="cleanBar" role="progressbar" aria-label="Sauber" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="cleanFill"></i></div>
-        <b id="cleanPct">0 %</b>
-      </div>
-      <p class="clean-hint"><svg class="i" aria-hidden="true"><use href="#i-brush"/></svg>Wische mit dem Pinsel über den Knochen oder tippe auf Dreckklumpen. <span id="cleanQueue"></span></p>
-    </div>
-  </div>
 
   <div class="clean build" id="build" hidden role="dialog" aria-modal="true" aria-labelledby="buildTitle">
     <div class="clean-panel build-panel">

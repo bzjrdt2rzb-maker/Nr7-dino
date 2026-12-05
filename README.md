@@ -10,17 +10,19 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
 1. **Graben:** Tippe auf die Felder oder wische über mehrere auf einmal. Jeder Treffer trägt eine Schicht ab.
    Die Striche unten auf einem Feld zeigen, wie viele Schichten noch übrig sind. Glitzern verrät einen Fund.
    Es gibt keine Energie: Du kannst so viel graben, wie du willst.
-2. **Funde:** Echte Skelettteile (Farbpunkt = Dino-Art), Münzen, Bernstein (viele Münzen) oder nur Gestein.
+2. **Funde:** Echte Skelettteile (Farbpunkt = Seltenheit), Münzen, Bernstein (viele Münzen) oder nur Gestein.
    Jeder Dino hat eigene Teile, zum Beispiel Schädel, Unterkiefer, Halswirbel, Brustkorb, Becken, Beine, Hörner,
    Nackenschild, Rückenplatten oder Schwanz. Teile, die dir noch fehlen, findest du häufiger.
-3. **Säubern:** Ein ausgegrabenes Teil ist voller Dreck. In der Säuber-Station wischst du mit dem Pinsel darüber
-   oder tippst auf Dreckklumpen, bis es sauber ist. Mit „Später“ kannst du weitergraben.
+3. **Waschen (eigener Tab):** Gefundene Teile landen in der Wasch-Station und werden in drei Schritten gewaschen:
+   *Abstauben* mit dem Pinsel, *Nass machen* mit dem Schwamm, *Abtrocknen* mit dem Tuch. Unten in der Warteschlange
+   wählst du aus, welcher Knochen als Nächstes drankommt.
    **Zusammensetzen:** Im Knochenlager auf „Skelett bauen“. Im Umriss des Dinos siehst du, wo welches Teil hingehört.
    Zieh ein Teil an seine Stelle oder tippe erst das Teil und dann die Stelle an. Passt es nicht, gibt es nach zwei
-   Versuchen einen Tipp. Ist das Skelett komplett, erwacht der Dino. Doppelte Teile bleiben auf Vorrat für den nächsten Dino derselben Art.
+   Versuchen einen Tipp. Ist das Skelett komplett, kringelst du zum Schluss mit dem Zauberstab einmal um den Dino herum,
+   dann erwacht er. Doppelte Teile bleiben auf Vorrat für den nächsten Dino derselben Art.
 4. **Tiefer graben:** Ist eine Ebene abgesucht, gibt es einen Bonus und es geht eine Ebene tiefer.
    Tiefer heißt: härterer Boden, mehr Knochen und mehr Dreck auf den Knochen.
-5. **Levelkarte (Tab „Karte“):** Jeder Fundort hat 10 Ebenen, dargestellt als Kreise auf einem geschwungenen Pfad.
+5. **Levelkarte (Tab „Grabung“, oben umschalten zwischen „Graben“ und „Levelkarte“):** Jeder Fundort hat 10 Ebenen, dargestellt als Kreise auf einem geschwungenen Pfad.
    Grüner Kreis mit Nadel = hier gräbst du, gold = geschafft, blau = offen, grau = gesperrt. Ebene 10 ist der große Schatz-Kreis.
    Sterne: 3 für eine komplett abgesuchte Ebene, 1 wenn du vorher weitergegangen bist. Geschaffte Ebenen kannst du jederzeit nochmal spielen.
    Fundorte: Sandgrube, Roter Canyon, Dschungelsumpf, Vulkanhang, Eisgletscher, Kristallhöhle. Der nächste öffnet sich ab Ebene 5
