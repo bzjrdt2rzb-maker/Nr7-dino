@@ -85,6 +85,13 @@ welche Farben (Normal, Silber, Gold, Regenbogen) du schon gebaut hast.
   oder auf der Levelkarte eine geschaffte Ebene antippen. Wiederholungen geben den halben Bonus.
 - **Erfolge** (Werkstatt): 19 Aufgaben mit Münz-Belohnung. Das Abzeichen am Werkstatt-Tab zeigt, was abholbereit ist.
 - **Tagesbonus:** Einmal am Tag Münzen, 7 Tage in Folge wird er immer größer.
+- **Tagesaufträge** (Werkstatt): jeden Tag 3 neue Aufträge (z. B. Felder graben, Knochen waschen, Ebenen abschließen,
+  Münzen im Park einsammeln). Jeder bringt Münzen, alle 3 zusammen eine geschenkte Glitzerkiste.
+- **Vitrine** (Sammelalbum): 8 seltene Fundstücke stecken manchmal im Gestein (Ammonit, Trilobit, Megalodon-Zahn, Dino-Ei,
+  Fußabdruck, Mücke im Bernstein, Farn-Abdruck, Meteoritensplitter). Jedes lässt alle Dinos für immer 4 % mehr verdienen.
+- **Vibration** (Einstellungen, an/aus): Graben, Abstauben, Nassmachen und Abtrocknen ruckeln spürbar, Funde vibrieren
+  im eigenen Muster. Funktioniert auf Android über die Vibrations-Schnittstelle und auf dem iPhone (ab iOS 18) über kurze
+  Taptic-Klicks. iPads haben keinen Vibrationsmotor, dort zeigt das Spiel einen Hinweis.
 - **Dinos ausbauen** bis Stufe 10 (jede Stufe +60 % Geld).
 - **Park-Deko** pro Fundort: Brunnen (+10 %), Futterstation (+15 %), Spielplatz (+20 %), Lichterkette (+30 %),
   Goldene Dino-Statue (+50 %). Gilt für alle Dinos in diesem Park.

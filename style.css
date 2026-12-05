@@ -1010,3 +1010,24 @@ body:not(.bwae) .yic { background: linear-gradient(#e9d5a6, #b9a36a); }
 .deco-box summary:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; border-radius: var(--r2); }
 .deco-box .deco-row { background: none; padding-top: 0; }
 .deco-box .deco-label { display: none; }
+
+/* ---------- Vibration, Tagesaufträge, Vitrine ---------- */
+.set-note { margin: 0 0 var(--s2); font-size: .8125rem; color: var(--muted); }
+.quests { margin-bottom: var(--s5); }
+.ach-item.quest.bonus .ach-icon { background: linear-gradient(#c084fc, #7e22ce); color: #fff; }
+.vitrine { margin: 0 0 var(--s4); padding: var(--s3); border-radius: var(--r3); border: 1px solid rgb(255 255 255 / .14);
+  background: linear-gradient(160deg, rgb(255 255 255 / .1), rgb(0 0 0 / .2)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), var(--sh-1); }
+.vitrine .sub-title { margin-top: 0; }
+.vit-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
+.vit-card { display: grid; justify-items: center; gap: 4px; padding: var(--s3) var(--s2); text-align: center; border-radius: var(--r2);
+  background: radial-gradient(circle at 50% 30%, rgb(255 255 255 / .14), rgb(0 0 0 / .25) 70%); border: 1px solid rgb(255 255 255 / .12); }
+.vit-card b { font: 600 .9375rem/1.2 var(--f-display); }
+.vit-card small { font-size: .75rem; color: var(--dim); }
+.fossil-ic { width: 64px; height: 64px; filter: drop-shadow(0 4px 6px rgb(0 0 0 / .35)); }
+.vit-card:not(.got) .fossil-ic { filter: brightness(0) opacity(.3); }
+.vit-card.got { border-color: #fbbf2488; box-shadow: 0 0 16px rgb(251 191 36 / .18); }
+.vit-card.got .fossil-ic { animation: fossil-glow 3s ease-in-out infinite; }
+@keyframes fossil-glow { 50% { transform: translateY(-3px) rotate(-3deg); } }
+.fossil-big { display: grid; place-items: center; margin: 0 0 var(--s3); }
+.fossil-big .fossil-ic { width: 110px; height: 110px; animation: fossil-glow 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .vit-card.got .fossil-ic, .fossil-big .fossil-ic { animation: none; } }

@@ -40,6 +40,7 @@
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
     <symbol id="i-pushpin" viewBox="0 0 24 24"><path d="M9 3.5h6M10 3.5v6.2L6.5 13v1.5h11V13L14 9.7V3.5M12 14.5V21"/></symbol>
+    <symbol id="i-vibe" viewBox="0 0 24 24"><rect x="7.5" y="3.5" width="9" height="17" rx="2"/><path d="M4 8v8M20 8v8M1.5 10v4M22.5 10v4"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 21v-5h-5"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4Z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
@@ -253,9 +254,12 @@
       <div class="view-head">
         <div>
           <h1 class="title" id="t-shop">Werk-<span>statt</span></h1>
-          <p class="hint-line">Werkzeuge, Knochenkisten und deine Erfolge. Einstellungen findest du oben rechts beim Zahnrad.</p>
+          <p class="hint-line">Tagesaufträge, Werkzeuge, Knochenkisten und deine Erfolge. Einstellungen findest du oben rechts beim Zahnrad.</p>
         </div>
       </div>
+      <h2 class="sub-title">Tagesaufträge</h2>
+      <p class="hint-line" id="questInfo"></p>
+      <ul class="ach quests" id="questList"></ul>
       <h2 class="sub-title">Werkzeug</h2>
       <ul class="shop" id="upgrades"></ul>
       <h2 class="sub-title">Fossilien-Händler</h2>
@@ -313,6 +317,9 @@
     <div class="gfx" id="gfxChoice" role="radiogroup" aria-labelledby="gfxLabel" data-no-bwae></div>
     <h3 class="set-label">Ton</h3>
     <div class="settings"><button class="btn ghost" id="soundBtn" type="button"></button></div>
+    <h3 class="set-label">Vibration</h3>
+    <div class="settings"><button class="btn ghost" id="vibBtn" type="button"></button></div>
+    <p class="set-note" id="vibNote"></p>
     <h3 class="set-label">Spielstand</h3>
     <div class="settings"><button class="btn ghost danger" id="resetBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span>Spielstand löschen</span></button></div>
     <p class="foot">Dein Spielstand wird automatisch in diesem Browser gespeichert. Dinos verdienen auch, während du weg bist (bis zu 10 Minuten pro Gehege). Jeder Fundort merkt sich seine Tiefe.</p>
