@@ -58,6 +58,7 @@
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" fill="currentColor"/></symbol>
     <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="3"/><path d="M3.5 20c0-4 2.5-6.5 5.5-6.5s5.5 2.5 5.5 6.5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14c3 0 5 2 5 5.5"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></symbol>
+    <symbol id="i-museum" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5Z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18M4 18.5h16"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 21v-5h-5"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4Z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
@@ -272,9 +273,11 @@
       <div class="seg" id="boneSeg" role="tablist" aria-label="Knochen-Ansicht">
         <button type="button" role="tab" data-bt="lager" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-bone"/></svg><span>Lager</span></button>
         <button type="button" role="tab" data-bt="album" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span>Sammelalbum</span></button>
+        <button type="button" role="tab" data-bt="museum" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-museum"/></svg><span>Museum</span></button>
       </div>
       <ul class="bone-list" id="boneList"></ul>
       <div class="album" id="album" hidden></div>
+      <div class="museum" id="museum" hidden></div>
     </section>
 
     <!-- Park -->
@@ -298,6 +301,7 @@
           <p class="hint-line">Tagesaufträge, Werkzeuge, Knochenkisten und deine Erfolge. Einstellungen findest du oben rechts beim Zahnrad.</p>
         </div>
       </div>
+      <div class="rank-card" id="rankCard"></div>
       <h2 class="sub-title">Tagesaufträge</h2>
       <p class="hint-line" id="questInfo"></p>
       <ul class="ach quests" id="questList"></ul>
@@ -309,6 +313,8 @@
       <h2 class="sub-title">Erfolge</h2>
       <p class="hint-line" id="achInfo"></p>
       <ul class="ach" id="achList"></ul>
+      <h2 class="sub-title">Neue Expedition</h2>
+      <div class="expedition" id="expedition"></div>
     </section>
   </main>
 
