@@ -379,7 +379,7 @@
     var bones = {}; ORDER.forEach(function (k) { bones[k] = 0; });
     return {
       v: 2, coins: 0, lastTs: Date.now(),
-      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0,
+      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0, pinned: null,
       sites: { sand: true, canyon: false, jungle: false, volcano: false, ice: false, crystal: false }, site: 'sand',
       layer: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       max: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
@@ -441,6 +441,7 @@
     Object.keys(f.stats).forEach(function (k) { if (typeof s.stats[k] !== 'number') s.stats[k] = 0; });
     if (!s.daily || typeof s.daily !== 'object') s.daily = f.daily;
     if (!s.deco || typeof s.deco !== 'object') s.deco = {};
+    if (s.pinned && !SITES[s.pinned]) s.pinned = null;
     if (typeof s.boostUntil !== 'number') s.boostUntil = 0;
     (s.pens || []).forEach(function (p) { if (!p.site || !SITES[p.site]) p.site = p.dino ? SPECIES[bsp(p.dino)].site : 'sand'; });
     SITE_ORDER.forEach(function (k) {
@@ -1426,7 +1427,7 @@
         b.innerHTML = icon(ic) + '<span>' + label + '</span>'; b.addEventListener('click', fn); act.appendChild(b);
       };
       var free = freeFor(k);
-      if (done) btn(free >= 0 ? 'primary' : 'ghost', free >= 0 ? 'i-fence' : 'i-plus', free >= 0 ? 'Ins Gehege setzen' : 'Erst Park erweitern', function () { if (free >= 0) placeDino(k); else setView('park'); });
+      if (done) btn(free >= 0 ? 'primary' : 'ghost', free >= 0 ? 'i-fence' : 'i-plus', free >= 0 ? 'Ins Gehege setzen' : 'Erst Platz kaufen', function () { if (free >= 0) placeDino(k); else setView('park'); });
       else if (magic) btn('primary', 'i-wand', 'Zum Leben erwecken', function () { openBuild(k); });
       else if (can) btn('primary', 'i-wrench', 'Skelett bauen', function () { openBuild(k); });
       if (!done && dirty) btn('ghost', 'i-brush', 'Jetzt säubern', function () { openClean(state.dirty.filter(function (d) { return bkey(d.sp, d.v) === k; })[0].id); });
@@ -1657,7 +1658,7 @@
     if (firstTime) setTimeout(function () { toast('Neu im Sammelalbum: <b>' + esc(dinoName(k)) + '</b>', 'i-star'); }, 900);
     var d = $('#buildDone');
     d.innerHTML = '<div class="alive-art">' + dinoSVG(k) + '</div><b>' + esc(dinoName(k)) + ' lebt!</b>' +
-      '<div class="modal-actions"><button type="button" class="btn primary" id="buildPlace">' + icon(free >= 0 ? 'i-fence' : 'i-plus') + '<span>' + (free >= 0 ? 'Ins Gehege setzen' : 'Park ' + esc(SITES[s.site].name) + ' erweitern') + '</span></button></div>';
+      '<div class="modal-actions"><button type="button" class="btn primary" id="buildPlace">' + icon(free >= 0 ? 'i-fence' : 'i-plus') + '<span>' + (free >= 0 ? 'Ins Gehege setzen' : 'Platz im Gehege kaufen') + '</span></button></div>';
     d.hidden = false;
     setHint('Das Skelett ist komplett und der Zauber hat den Dino erweckt!');
     $('#buildPlace').addEventListener('click', function () {
@@ -1723,89 +1724,108 @@
 
   // ---------- Park ----------
   var TREE = '<svg class="tree" viewBox="0 0 34 64" aria-hidden="true"><path d="M15 30h4l2 34h-8Z" fill="#7a4a1f"/><path d="M17 4C6 4 0 14 2 24c2 8 10 12 15 12s13-4 15-12c2-10-4-20-15-20Z" fill="#3f7d2a"/><path d="M17 4C8 4 4 12 6 20c4-6 10-10 18-10-2-4-4-6-7-6Z" fill="#6cb04a"/></svg>';
-  function penLI(p, i) {
+  function yardRow(p, i) {
     var li = document.createElement('li');
-    li.className = 'pen' + (p.dino ? '' : ' empty');
-    li.dataset.i = i;
-    if (p.dino) {
-      var stars = '';
-      for (var j = 1; j <= PEN_LEVELS; j++) stars += '<i class="' + (j <= p.level ? 'on' : '') + '"></i>';
-      var dur = 11 + (i * 3.7) % 7, delay = -((i * 2.3) % dur);
-      li.innerHTML =
-        '<div class="pen-scene"><i class="hill"></i>' + TREE.replace('class="tree"', 'class="tree" style="left:' + (8 + (i * 37) % 70) + '%"') +
-          '<i class="disco" aria-hidden="true"></i>' +
-          '<div class="walker" style="--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's">' + dinoSVG(p.dino) + '</div>' +
-          '<b class="say" data-say="' + i + '" style="--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's" aria-hidden="true"></b><i class="fence"></i>' +
-          '<button class="bubble" type="button" data-collect="' + i + '">' + icon('g-coin') + '<span class="amt">0</span></button>' +
-        '</div>' +
-        '<div class="pen-info"><div><h3 class="nm r' + spec(p.dino).rarity + '">' + esc(dinoName(p.dino)) + (bvar(p.dino) !== 'n' ? ' <span class="xmult v-' + bvar(p.dino) + '">' + VARS[bvar(p.dino)].mult + 'x</span>' : '') + '</h3><p class="lvl-line"><span class="stars" aria-label="Stufe ' + p.level + ' von ' + PEN_LEVELS + '">' + stars + '</span><small>Stufe ' + p.level + '/' + PEN_LEVELS + '</small></p>' +
-        '<p class="meta">' + fmt(penIncome(p)) + ' Münzen/s · fasst ' + fmt(penCap(p)) + '</p></div></div>';
-      if (p.level < PEN_LEVELS) {
-        var c = penUpCost(p), ub = document.createElement('button');
-        ub.type = 'button'; ub.className = 'btn ghost small'; ub.dataset.up = i; ub.dataset.cost = c;
-        ub.innerHTML = icon('i-up') + '<span>Ausbauen</span>' + coinPrice(c);
-        ub.setAttribute('aria-label', 'Gehege ausbauen für ' + c + ' Münzen');
-        li.querySelector('.pen-info').appendChild(ub);
-      }
+    li.className = 'yrow';
+    var v = bvar(p.dino);
+    li.innerHTML = '<span class="yic">' + dinoSVG(p.dino) + '</span>' +
+      '<div class="ytx"><b class="nm r' + spec(p.dino).rarity + '">' + esc(dinoName(p.dino)) + (v !== 'n' ? ' <span class="xmult v-' + v + '">' + VARS[v].mult + 'x</span>' : '') + '</b>' +
+      '<small>Stufe ' + p.level + '/' + PEN_LEVELS + ' · ' + fmt(penIncome(p)) + '/s</small></div>';
+    if (p.level < PEN_LEVELS) {
+      var c = penUpCost(p), ub = document.createElement('button');
+      ub.type = 'button'; ub.className = 'btn ghost small yup'; ub.dataset.up = i; ub.dataset.cost = c;
+      ub.innerHTML = icon('i-up') + coinPrice(c);
+      ub.setAttribute('aria-label', esc(dinoName(p.dino)) + ' ausbauen auf Stufe ' + (p.level + 1) + ' für ' + c + ' Münzen');
+      li.appendChild(ub);
     } else {
-      li.innerHTML = '<div class="pen-scene"><i class="hill"></i><i class="fence"></i></div>' +
-        '<div class="pen-info"><div><h3>Leeres Gehege</h3><p class="meta">Hier ziehen nur Dinos aus ' + esc(SITES[p.site].name) + ' ein.</p></div></div>';
-      var ready = activeKeys().filter(function (k) { return isAlive(k) && spec(k).site === p.site; });
-      if (ready.length) {
-        var pb = document.createElement('button'), rk = ready[ready.length - 1];
-        pb.type = 'button'; pb.className = 'btn primary small';
-        pb.innerHTML = icon('i-plus') + '<span>' + esc(dinoName(rk)) + ' einsetzen</span>';
-        pb.addEventListener('click', function () { placeDino(rk); });
-        li.querySelector('.pen-info').appendChild(pb);
-      }
+      li.insertAdjacentHTML('beforeend', '<span class="ymax">' + icon('i-check') + 'Max</span>');
     }
     return li;
+  }
+  function yardScene(site, idx) {
+    var html = '<div class="pen-scene yard"><i class="hill"></i>' +
+      TREE.replace('class="tree"', 'class="tree" style="left:6%"') + TREE.replace('class="tree"', 'class="tree t2" style="left:78%"') +
+      '<i class="disco" aria-hidden="true"></i>';
+    var n = idx.length;
+    idx.forEach(function (i, o) {
+      var dur = 10 + (i * 3.7) % 7, delay = -((i * 2.3) % dur);
+      var left = n > 1 ? 2 + (o * 56 / (n - 1)) : 20, bottom = 10 + (o % 3) * 9, range = 40 + (i * 23) % 70;
+      var st = 'left:' + left.toFixed(1) + '%;bottom:' + bottom + 'px;z-index:' + (6 - o % 3) + ';--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's;--range:' + range + 'px';
+      html += '<div class="walker" style="' + st + '">' + dinoSVG(state.pens[i].dino) + '</div>' +
+        '<b class="say" data-say="' + i + '" style="' + st.replace(/bottom:\d+px;z-index:\d;/, '') + '" aria-hidden="true"></b>';
+    });
+    if (!n) html += '<span class="yard-empty">Noch leer</span>';
+    html += '<i class="fence"></i><button class="bubble" type="button" data-collect="' + site + '">' + icon('g-coin') + '<span class="amt">0</span></button></div>';
+    return html;
+  }
+  function parkOrder() {
+    var list = SITE_ORDER.filter(function (k) { return state.sites[k]; });
+    if (state.pinned && state.sites[state.pinned]) list = [state.pinned].concat(list.filter(function (k) { return k !== state.pinned; }));
+    return list;
   }
   function renderPark() {
     var box = $('#pens'); box.innerHTML = '';
     var any = state.pens.some(function (p) { return p.dino; });
-    SITE_ORDER.forEach(function (site) {
-      if (!state.sites[site]) return;
-      var own = [], used = 0;
-      state.pens.forEach(function (p, i) { if (p.site === site) { own.push(i); if (p.dino) used++; } });
-      var sec = document.createElement('section'); sec.className = 'park w-' + site;
+    parkOrder().forEach(function (site) {
+      var own = [], used = [], slots = 0;
+      state.pens.forEach(function (p, i) { if (p.site === site) { slots++; own.push(i); if (p.dino) used.push(i); } });
+      var pinned = state.pinned === site;
+      var sec = document.createElement('section'); sec.className = 'park w-' + site + (pinned ? ' pinned' : '');
       var meter = '';
-      for (var m = 0; m < PARK_MAX; m++) meter += '<i class="' + (m < used ? 'on' : m < own.length ? 'free' : '') + '"></i>';
+      for (var m = 0; m < PARK_MAX; m++) meter += '<i class="' + (m < used.length ? 'on' : m < slots ? 'free' : '') + '"></i>';
       var dOwn = (state.deco[site] = state.deco[site] || {}), pb = parkBonus(site);
-      var decoHTML = '<div class="deco-row"><span class="deco-label">Deko: <b>+' + Math.round((pb - 1) * 100) + ' %</b> Geld</span>' + PARK_DECO.map(function (d) {
+      var nOwn = PARK_DECO.filter(function (d) { return dOwn[d.id]; }).length;
+      var decoHTML = '<details class="deco-box"' + (state.decoOpen && state.decoOpen[site] ? ' open' : '') + ' data-site="' + site + '"><summary>' + icon('i-sparkle') + '<span>Deko ' + nOwn + '/' + PARK_DECO.length + ' · <b>+' + Math.round((pb - 1) * 100) + ' %</b> Geld</span>' + icon('i-down', 'i chev') + '</summary><div class="deco-row">' + PARK_DECO.map(function (d) {
         var has = dOwn[d.id], c = decoCost(site, d);
         return has ? '<span class="pdeco owned" title="' + esc(d.name) + ' +' + Math.round(d.bonus * 100) + ' %">' + decoSVG(d.id) + '<span>' + esc(d.name) + '</span></span>'
           : '<button type="button" class="pdeco buy" data-deco="' + site + '|' + d.id + '" data-cost="' + c + '" aria-label="' + esc(d.name) + ' kaufen: +' + Math.round(d.bonus * 100) + ' % Geld für ' + c + ' Münzen">' + decoSVG(d.id) + '<span>' + esc(d.name) + ' <b>+' + Math.round(d.bonus * 100) + ' %</b></span>' + coinPrice(c) + '</button>';
-      }).join('') + '</div>';
-      sec.innerHTML = '<header class="park-head"><div><p class="kicker">Park</p><h2>' + esc(SITES[site].name) + '</h2></div>' +
-        '<div class="park-cap" aria-label="' + used + ' Tiere, ' + own.length + ' von ' + PARK_MAX + ' Gehegen"><span><b>' + used + '</b> ' + (used === 1 ? 'Tier' : 'Tiere') + ' · ' + own.length + '/' + PARK_MAX + ' Gehege</span><span class="cap-meter">' + meter + '</span></div></header>' + decoHTML;
-      var ul = document.createElement('ul'); ul.className = 'pens';
-      own.forEach(function (i) { ul.appendChild(penLI(state.pens[i], i)); });
-      if (own.length < PARK_MAX) {
-        var c = buildCost(site), li = document.createElement('li');
-        li.className = 'pen build';
-        li.innerHTML = '<div>' + icon('i-fence', 'i big') + '<p>Park erweitern: Platz ' + (own.length + 1) + ' von ' + PARK_MAX + ' für Dinos aus ' + esc(SITES[site].name) + '.</p>' +
-          '<button class="btn primary" type="button" data-build="' + site + '" data-cost="' + c + '">' + icon('i-plus') + '<span>Gehege bauen</span>' + coinPrice(c) + '</button></div>';
-        ul.appendChild(li);
-      } else {
-        var full = document.createElement('li'); full.className = 'pen build maxed';
-        full.innerHTML = '<div>' + icon('i-check', 'i big') + '<p>Dieser Park ist voll ausgebaut: ' + PARK_MAX + ' Gehege.</p></div>';
-        ul.appendChild(full);
+      }).join('') + '</div></details>';
+      var sum = used.reduce(function (a, i) { return a + penIncome(state.pens[i]); }, 0);
+      sec.innerHTML = '<header class="park-head"><div><p class="kicker">' + (pinned ? icon('i-pin') + 'Angepinnt' : 'Gehege') + '</p><h2>' + esc(SITES[site].name) + '</h2></div>' +
+        '<div class="park-tools"><div class="park-cap" aria-label="' + used.length + ' Dinos, ' + slots + ' von ' + PARK_MAX + ' Plätzen"><span><b>' + used.length + '/' + slots + '</b> Plätze · ' + fmt(sum) + '/s</span><span class="cap-meter">' + meter + '</span></div>' +
+        '<button type="button" class="pin-btn' + (pinned ? ' on' : '') + '" data-pin="' + site + '" aria-pressed="' + pinned + '" aria-label="' + (pinned ? 'Gehege ' + esc(SITES[site].name) + ' lösen' : 'Gehege ' + esc(SITES[site].name) + ' oben anpinnen') + '" title="' + (pinned ? 'Lösen' : 'Oben anpinnen') + '">' + icon('i-pushpin') + '</button></div></header>' +
+        yardScene(site, used);
+      var ul = document.createElement('ul'); ul.className = 'yard-list';
+      used.forEach(function (i) { ul.appendChild(yardRow(state.pens[i], i)); });
+      var free = slots - used.length;
+      var ready = activeKeys().filter(function (k) { return isAlive(k) && spec(k).site === site; });
+      if (free > 0) {
+        var fl = document.createElement('li'); fl.className = 'yrow yfree';
+        fl.innerHTML = '<span class="yic empty">' + icon('i-plus') + '</span><div class="ytx"><b>' + free + (free === 1 ? ' Platz frei' : ' Plätze frei') + '</b><small>' + (ready.length ? 'Bereit zum Einsetzen:' : 'Setze hier fertige Dinos aus ' + esc(SITES[site].name) + ' ein.') + '</small></div>';
+        ready.slice(-Math.min(free, 3)).forEach(function (rk) {
+          var pbn = document.createElement('button');
+          pbn.type = 'button'; pbn.className = 'btn primary small';
+          pbn.innerHTML = icon('i-plus') + '<span>' + esc(dinoName(rk)) + '</span>';
+          pbn.setAttribute('aria-label', esc(dinoName(rk)) + ' einsetzen');
+          pbn.addEventListener('click', function () { placeDino(rk); });
+          fl.appendChild(pbn);
+        });
+        ul.appendChild(fl);
       }
-      sec.appendChild(ul); box.appendChild(sec);
+      if (slots < PARK_MAX) {
+        var c = buildCost(site), bl = document.createElement('li'); bl.className = 'yrow ybuild';
+        bl.innerHTML = '<span class="yic empty">' + icon('i-fence') + '</span><div class="ytx"><b>Platz ' + (slots + 1) + ' von ' + PARK_MAX + '</b><small>Mehr Platz im Gehege</small></div>' +
+          '<button class="btn ghost small" type="button" data-build="' + site + '" data-cost="' + c + '">' + icon('i-plus') + '<span>Platz kaufen</span>' + coinPrice(c) + '</button>';
+        ul.appendChild(bl);
+      }
+      sec.appendChild(ul);
+      sec.insertAdjacentHTML('beforeend', decoHTML);
+      sec.querySelector('.deco-box').addEventListener('toggle', function (ev) { state.decoOpen = state.decoOpen || {}; state.decoOpen[site] = ev.target.open; save(); });
+      box.appendChild(sec);
     });
-    $('#parkInfo').textContent = any ? 'Jeder Fundort hat seinen eigenen Park mit bis zu ' + PARK_MAX + ' Gehegen. Tippe auf die Münzblase, um einzusammeln.' : 'Noch kein Dino im Park. Grabe Knochen aus, säubere sie und setze deinen ersten Dino ins Gehege.';
+    $('#parkInfo').textContent = any ? 'Jeder Fundort hat ein Gehege mit bis zu ' + PARK_MAX + ' Plätzen. Mit der Nadel pinnst du ein Gehege nach oben.' : 'Noch kein Dino im Park. Grabe Knochen aus, säubere sie und setze deinen ersten Dino ins Gehege.';
     updatePark();
   }
   function updatePark() {
     if (view !== 'park') return;
     var total = 0;
-    state.pens.forEach(function (p, i) {
-      var b = $('.bubble[data-collect="' + i + '"]'); if (!b) return;
-      var amt = Math.floor(p.stored); total += amt;
+    $$('.bubble[data-collect]').forEach(function (b) {
+      var amt = 0, full = false;
+      sitePens(b.dataset.collect).forEach(function (p) { if (!p.dino) return; amt += Math.floor(p.stored); if (p.stored >= penCap(p) * 0.999) full = true; });
+      total += amt;
       b.querySelector('.amt').textContent = fmt(amt);
       b.disabled = amt < 1;
-      b.classList.toggle('full', p.stored >= penCap(p) * 0.999);
+      b.classList.toggle('full', full);
       b.setAttribute('aria-label', fmt(amt) + ' Münzen einsammeln');
     });
     $$('[data-up]').forEach(function (b) { b.disabled = state.coins < +b.dataset.cost; });
@@ -1820,10 +1840,10 @@
     }
     $('#collectAllBtn').disabled = total < 1;
   }
-  function collect(i, el) {
-    var p = state.pens[i], amt = Math.floor(p.stored);
+  function collect(site, el) {
+    var amt = 0;
+    sitePens(site).forEach(function (p) { var a = Math.floor(p.stored); p.stored -= a; amt += a; });
     if (amt < 1) return;
-    p.stored -= amt;
     sfx.coin(); vibrate(10);
     floaty(el, '+' + fmt(amt), 'gold');
     fly(el, $('#coinStat'), 'g-coin', function () { addCoins(amt); updatePark(); });
@@ -1853,11 +1873,11 @@
     { id: 'album36', name: 'Museumsreif', desc: 'Sammle alle 36 Arten im Album.', goal: 36, now: function () { return albumCount(); }, prize: 500000 },
     { id: 'stars30', name: 'Sternsammler', desc: 'Sammle 30 Sterne auf der Levelkarte.', goal: 30, now: starCount, prize: 1000 },
     { id: 'stars180', name: 'Sternenhimmel', desc: 'Sammle alle 180 Sterne.', goal: 180, now: starCount, prize: 200000 },
-    { id: 'pens6', name: 'Parkdirektor', desc: 'Besitze 6 Gehege.', goal: 6, now: function () { return state.pens.length; }, prize: 5000 },
+    { id: 'pens6', name: 'Parkdirektor', desc: 'Besitze 6 Gehege-Plätze.', goal: 6, now: function () { return state.pens.length; }, prize: 5000 },
     { id: 'park10', name: 'Volles Haus', desc: 'Setze 10 Dinos in den Park eines Fundorts.', goal: 10, now: function () { return Math.max.apply(null, SITE_ORDER.map(function (k) { return sitePens(k).filter(function (p) { return p.dino; }).length; })); }, prize: 50000 },
     { id: 'deco5', name: 'Parkgestalter', desc: 'Kaufe 5 Dekorationen für deine Parks.', goal: 5, now: function () { return state.stats.deco; }, prize: 8000 },
     { id: 'crate10', name: 'Kistenknacker', desc: 'Öffne 10 Kisten beim Fossilien-Händler.', goal: 10, now: function () { return state.stats.crates; }, prize: 5000 },
-    { id: 'pen10', name: 'Luxus-Gehege', desc: 'Baue ein Gehege auf Stufe 10 aus.', goal: 10, now: function () { return Math.max.apply(null, state.pens.map(function (p) { return p.dino ? p.level : 0; })); }, prize: 40000 },
+    { id: 'pen10', name: 'Luxus-Gehege', desc: 'Baue einen Dino auf Stufe 10 aus.', goal: 10, now: function () { return Math.max.apply(null, state.pens.map(function (p) { return p.dino ? p.level : 0; })); }, prize: 40000 },
     { id: 'sell', name: 'Händler', desc: 'Verkaufe 20 Teile aus deinem Vorrat.', goal: 20, now: function () { return state.stats.sold; }, prize: 400 }
   ];
   function achReady(a) { return !state.ach[a.id] && a.now() >= a.goal; }
@@ -2270,12 +2290,18 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bd) closeBuild(); });
 
     $('#pens').addEventListener('click', function (e) {
-      var c = e.target.closest('[data-collect]'); if (c) return collect(+c.dataset.collect, c);
+      var c = e.target.closest('[data-collect]'); if (c) return collect(c.dataset.collect, c);
+      var pn = e.target.closest('[data-pin]');
+      if (pn) {
+        var ps = pn.dataset.pin; state.pinned = state.pinned === ps ? null : ps;
+        sfx.click(); toast(state.pinned ? 'Gehege ' + esc(SITES[ps].name) + ' oben angepinnt' : 'Gehege gelöst', 'i-pushpin');
+        save(); renderPark(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+      }
       var u = e.target.closest('[data-up]');
       if (u) {
         var p = state.pens[+u.dataset.up], cost = penUpCost(p);
         if (state.coins < cost || p.level >= PEN_LEVELS) return;
-        state.coins -= cost; p.level++; sfx.fanfare(); toast('Gehege ausgebaut: ' + fmt(penIncome(p)) + ' Münzen/s', 'i-up');
+        state.coins -= cost; p.level++; sfx.fanfare(); toast(esc(dinoName(p.dino)) + ' ausgebaut: ' + fmt(penIncome(p)) + ' Münzen/s', 'i-up');
         save(); renderHud(); renderPark(); return;
       }
       var dc = e.target.closest('[data-deco]');
@@ -2291,7 +2317,7 @@
         var site = bt.dataset.build, bc = buildCost(site);
         if (state.coins < bc || sitePens(site).length >= PARK_MAX) return;
         state.coins -= bc; state.pens.push({ site: site, dino: null, level: 1, stored: 0 });
-        sfx.fanfare(); toast('Park ' + esc(SITES[site].name) + ': ' + sitePens(site).length + ' von ' + PARK_MAX + ' Gehegen', 'i-fence'); save(); renderHud(); renderPark();
+        sfx.fanfare(); toast('Gehege ' + esc(SITES[site].name) + ': ' + sitePens(site).length + ' von ' + PARK_MAX + ' Plätzen', 'i-fence'); save(); renderHud(); renderPark();
       }
     });
     $('#achList').addEventListener('click', function (e) { var b = e.target.closest('[data-ach]'); if (b) claimAch(b.dataset.ach); });
@@ -2305,7 +2331,7 @@
       save(); renderHud(); renderPark();
     });
     $('#collectAllBtn').addEventListener('click', function () {
-      state.pens.forEach(function (p, i) { var b = $('.bubble[data-collect="' + i + '"]'); if (b && p.stored >= 1) collect(i, b); });
+      $$('.bubble[data-collect]').forEach(function (b) { collect(b.dataset.collect, b); });
     });
     $$('.tab').forEach(function (t) { t.addEventListener('click', function () { sfx.click(); setView(t.dataset.view); }); });
     $('#soundBtn').addEventListener('click', function () { state.sound = !state.sound; save(); renderSoundBtn(); if (state.sound) sfx.click(); });

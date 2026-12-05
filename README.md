@@ -27,10 +27,12 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
    Sterne: 3 für eine komplett abgesuchte Ebene, 1 wenn du vorher weitergegangen bist. Geschaffte Ebenen kannst du jederzeit nochmal spielen.
    Fundorte: Sandgrube, Roter Canyon, Dschungelsumpf, Vulkanhang, Eisgletscher, Kristallhöhle. Der nächste öffnet sich ab Ebene 5
    (Roter Canyon schon ab Ebene 4 in der Sandgrube). Insgesamt 60 Ebenen und 180 Sterne.
-6. **Park:** Jeder Fundort hat seinen eigenen Park. Ein erwachter Dino zieht in ein freies Gehege im Park seines Fundorts
-   und verdient Münzen pro Sekunde. Jeder Park startet mit einem Gehege und lässt sich auf bis zu 10 Gehege erweitern
-   (jeder neue Fundort bringt ein Gratis-Gehege mit).
-   Tippe auf die Münzblase zum Einsammeln. Ein Gehege sammelt höchstens 10 Minuten lang, auch während du nicht spielst.
+6. **Park:** Jeder Fundort hat genau ein kompaktes Gehege, in dem alle seine Dinos zusammen herumlaufen.
+   Ein erwachter Dino zieht auf einen freien Platz im Gehege seines Fundorts und verdient Münzen pro Sekunde.
+   Jedes Gehege startet mit einem Platz und lässt sich auf bis zu 10 Plätze erweitern („Platz kaufen“).
+   Unter der Szene steht jeder Dino als schmale Zeile mit Stufe, Einkommen und Ausbau-Knopf; die Deko ist einklappbar.
+   Mit der Nadel oben rechts pinnst du ein Gehege ganz nach oben (nochmal tippen löst es).
+   Tippe auf die Münzblase, um alles aus dem Gehege einzusammeln. Jeder Dino sammelt höchstens 10 Minuten lang, auch während du nicht spielst.
 7. **Werkstatt:** Schaufel (mehr Schichten pro Treffer), Pinsel (putzt schneller) und Detektor.
 8. **Einstellungen:** Zahnrad oben rechts (auch in der Werkstatt). Dort: Grafik-Modus, Ton, Spielstand löschen.
 9. **Grafik-Modus:** *Normal* ist die klassische Ausgrabung in Erdbraun mit natürlich gefärbten Dinos.
@@ -83,7 +85,7 @@ welche Farben (Normal, Silber, Gold, Regenbogen) du schon gebaut hast.
   oder auf der Levelkarte eine geschaffte Ebene antippen. Wiederholungen geben den halben Bonus.
 - **Erfolge** (Werkstatt): 19 Aufgaben mit Münz-Belohnung. Das Abzeichen am Werkstatt-Tab zeigt, was abholbereit ist.
 - **Tagesbonus:** Einmal am Tag Münzen, 7 Tage in Folge wird er immer größer.
-- **Gehege ausbauen** bis Stufe 10 (jede Stufe +60 % Geld).
+- **Dinos ausbauen** bis Stufe 10 (jede Stufe +60 % Geld).
 - **Park-Deko** pro Fundort: Brunnen (+10 %), Futterstation (+15 %), Spielplatz (+20 %), Lichterkette (+30 %),
   Goldene Dino-Statue (+50 %). Gilt für alle Dinos in diesem Park.
 - **Turbo-Futter** (Park): 5 Minuten lang doppeltes Geld, kostet etwa 4 Minuten Einkommen.
