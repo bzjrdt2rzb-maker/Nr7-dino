@@ -48,6 +48,8 @@
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 3 3 5v16l6-2 6 2 6-2V3l-6 2-6-2ZM9 3v16M15 5v16"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5L2.6 9.4l6.5-.8Z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4l1 3H9Z"/></g></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11"/><path d="M12 9c-2-4-6-4-6-1.5S10 9 12 9Zm0 0c2-4 6-4 6-1.5S14 9 12 9Z"/></g></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-brush" viewBox="0 0 24 24"><path d="M14.5 3.5 20.5 9.5"/><path d="M13 5l6 6-3.5 3.5-6-6Z"/><path d="M9.5 8.5 6 12c-1.5 1.5-1.5 3.5-.5 5l-2.5 3.5 3.5-2.5c1.5 1 3.5 1 5-.5l3.5-3.5"/><path d="M7 15l2 2"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
@@ -141,6 +143,7 @@
         </div>
         <div class="head-actions">
           <button class="btn primary" id="cleanBtn" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-brush"/></svg><span id="cleanLabel">Knochen säubern</span></button>
+          <button class="btn ghost" id="replayBtn" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Ebene neu starten</span></button>
           <button class="btn ghost" id="deeperBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span id="deeperLabel">Tiefer graben</span></button>
         </div>
       </div>
@@ -151,7 +154,8 @@
         <div class="field-done" id="fieldDone" hidden>
           <svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>
           <p><b>Ebene geschafft!</b> <span id="fieldBonus"></span></p>
-          <button class="btn primary" id="nextFieldBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span id="nextFieldLabel">Tiefer graben</span></button>
+          <div class="done-acts"><button class="btn primary" id="nextFieldBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span id="nextFieldLabel">Tiefer graben</span></button>
+          <button class="btn ghost" id="againBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Nochmal spielen</span></button></div>
         </div>
       </div>
       <div class="legend">
@@ -195,14 +199,14 @@
       <div class="view-head">
         <div>
           <h1 class="title" id="t-shop">Werk-<span>statt</span></h1>
-          <p class="hint-line">Bessere Werkzeuge. Neue Fundorte öffnen sich, wenn du tief genug gräbst.</p>
+          <p class="hint-line">Bessere Werkzeuge und deine Erfolge. Einstellungen findest du oben rechts beim Zahnrad.</p>
         </div>
       </div>
       <h2 class="sub-title">Werkzeug</h2>
       <ul class="shop" id="upgrades"></ul>
-      <h2 class="sub-title">Einstellungen</h2>
-      <button class="btn primary set-open" id="shopSetBtn" type="button"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span>Einstellungen öffnen</span></button>
-      <p class="foot">Die Einstellungen findest du auch jederzeit oben rechts beim Zahnrad.</p>
+      <h2 class="sub-title">Erfolge</h2>
+      <p class="hint-line" id="achInfo"></p>
+      <ul class="ach" id="achList"></ul>
     </section>
   </main>
 
@@ -211,7 +215,7 @@
     <button class="tab" type="button" data-view="map"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>Karte</span></button>
     <button class="tab" type="button" data-view="bones"><svg class="i" aria-hidden="true"><use href="#i-bone"/></svg><span>Knochen</span><b class="badge" id="boneBadge" hidden></b></button>
     <button class="tab" type="button" data-view="park"><svg class="i" aria-hidden="true"><use href="#i-fence"/></svg><span>Park</span><b class="badge" id="parkBadge" hidden></b></button>
-    <button class="tab" type="button" data-view="shop"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg><span>Werkstatt</span></button>
+    <button class="tab" type="button" data-view="shop"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg><span>Werkstatt</span><b class="badge" id="shopBadge" hidden></b></button>
   </nav>
 
   <div class="clean" id="clean" hidden role="dialog" aria-modal="true" aria-labelledby="cleanTitle">

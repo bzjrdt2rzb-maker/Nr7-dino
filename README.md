@@ -41,7 +41,8 @@ Beim Graben bekommen die Felder mit jedem Treffer mehr Risse.
 
 ## Arten und Seltenheit
 
-Jeder Fundort hat 6 eigene Arten, insgesamt 36. Pro Fundort gibt es drei Seltenheitsstufen:
+Jeder Fundort hat 6 eigene, echte Dinosaurier-Arten, insgesamt 36. Pro Fundort gibt es drei Seltenheitsstufen.
+Die Farbe zeigt überall die Seltenheit: grau = häufig, blau = selten, gold = legendär.
 
 | Stufe | Arten pro Fundort | Chance pro Knochen | Geld |
 | --- | --- | --- | --- |
@@ -51,12 +52,12 @@ Jeder Fundort hat 6 eigene Arten, insgesamt 36. Pro Fundort gibt es drei Seltenh
 
 | Fundort | Häufig | Selten | Legendär |
 | --- | --- | --- | --- |
-| Sandgrube | Sandflitzer, Dünen-Stego, Krümelhorn | Wüsten-Rex, Oasen-Langhals | Pharao-Raptor |
-| Roter Canyon | Felsenhüpfer, Canyon-Stego, Rotkamm-Horn | Klippen-Rex, Schluchten-Langhals | Feuerplatten-Stego |
-| Dschungelsumpf | Farnflitzer, Moos-Stego, Lianenhorn | Sumpf-Rex, Dschungelriese | Smaragd-Horn |
-| Vulkanhang | Aschen-Raptor, Lava-Stego, Gluthorn | Magma-Rex, Rauchhals | Vulkankönig |
-| Eisgletscher | Frostflitzer, Eiszapfen-Stego, Schneehorn | Yeti-Rex, Gletscherhals | Polarlicht-Langhals |
-| Kristallhöhle | Glitzer-Raptor, Quarz-Stego, Amethysthorn | Diamant-Rex, Kristallhals | Prisma-Raptor |
+| Sandgrube | Oviraptor, Wuerhosaurus, Protoceratops | Tarbosaurus, Mamenchisaurus | Utahraptor |
+| Roter Canyon | Coelophysis, Hesperosaurus, Styracosaurus | Allosaurus, Diplodocus | Stegosaurus |
+| Dschungelsumpf | Microraptor, Huayangosaurus, Centrosaurus | Spinosaurus, Apatosaurus | Triceratops |
+| Vulkanhang | Dilophosaurus, Tuojiangosaurus, Chasmosaurus | Carnotaurus, Camarasaurus | Tyrannosaurus |
+| Eisgletscher | Troodon, Miragaia, Pachyrhinosaurus | Cryolophosaurus, Giraffatitan | Argentinosaurus |
+| Kristallhöhle | Compsognathus, Kentrosaurus, Kosmoceratops | Giganotosaurus, Brachiosaurus | Velociraptor |
 
 Körperbau und Teile: Raptor 4, Stego 6, Horn (Triceratops) 8, Rex 10, Langhals 12 Teile. Je weiter hinten der
 Fundort, desto mehr verdient die Art.
@@ -68,6 +69,18 @@ Silber 1,5x, Gold 3x, Regenbogen 5x.
 **Sammelalbum:** Im Knochen-Tab zwischen „Lager“ und „Sammelalbum“ umschalten. Das Album zeigt alle 36 Arten nach
 Fundort. Unentdeckte Arten sind „???“, gesichtete als Schatten, fertig gebaute in Farbe. Vier Punkte zeigen,
 welche Farben (Normal, Silber, Gold, Regenbogen) du schon gebaut hast.
+
+**Fundort-Set:** Hast du alle 6 Arten eines Fundorts gebaut, verdienen dessen Dinos 50 % mehr.
+
+## Weitere Features
+
+- **Ebene nochmal spielen:** „Ebene neu starten“ oben beim Graben, „Nochmal spielen“ nach einer geschafften Ebene,
+  oder auf der Levelkarte eine geschaffte Ebene antippen. Wiederholungen geben den halben Bonus.
+- **Erfolge** (Werkstatt): 19 Aufgaben mit Münz-Belohnung. Das Abzeichen am Werkstatt-Tab zeigt, was abholbereit ist.
+- **Tagesbonus:** Einmal am Tag Münzen, 7 Tage in Folge wird er immer größer.
+- **Vorrat verkaufen:** Doppelte Teile im Lager gegen Münzen verkaufen.
+- **Glückslupe** (Werkstatt): Sonderknochen kommen öfter (bis 2,5-mal so oft).
+- Einstellungen gibt es nur noch an einer Stelle: Zahnrad oben rechts.
 
 ## Technik
 

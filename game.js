@@ -11,17 +11,17 @@
   var METERS_PER_LAYER = 2;
 
   // ---------- Dino-Arten: 6 Fundorte x 6 Arten, drei Seltenheitsstufen ----------
-  var RARITY = [{ name: 'Häufig', w: 20, mult: 1 }, { name: 'Selten', w: 15, mult: 2.5 }, { name: 'Legendär', w: 10, mult: 8 }];
+  var RARITY = [{ name: 'Häufig', w: 20, mult: 1, col: '#cbd5e1' }, { name: 'Selten', w: 15, mult: 2.5, col: '#60a5fa' }, { name: 'Legendär', w: 10, mult: 8, col: '#fbbf24' }];
   var TPL_BASE = { raptor: 1, stego: 3, trice: 6, trex: 15, brachio: 30 };
   var SITE_MULT = { sand: 1, canyon: 2.5, jungle: 5, volcano: 10, ice: 20, crystal: 40 };
   var SITE_HUE = { sand: [36, 42], canyon: [14, 48], jungle: [95, 30], volcano: [12, 12], ice: [205, 24], crystal: [275, 24] };
   var DINO_LIST = {
-    sand:    [['Sandflitzer', 'raptor', 0], ['Dünen-Stego', 'stego', 0], ['Krümelhorn', 'trice', 0], ['Wüsten-Rex', 'trex', 1], ['Oasen-Langhals', 'brachio', 1], ['Pharao-Raptor', 'raptor', 2]],
-    canyon:  [['Felsenhüpfer', 'raptor', 0], ['Canyon-Stego', 'stego', 0], ['Rotkamm-Horn', 'trice', 0], ['Klippen-Rex', 'trex', 1], ['Schluchten-Langhals', 'brachio', 1], ['Feuerplatten-Stego', 'stego', 2]],
-    jungle:  [['Farnflitzer', 'raptor', 0], ['Moos-Stego', 'stego', 0], ['Lianenhorn', 'trice', 0], ['Sumpf-Rex', 'trex', 1], ['Dschungelriese', 'brachio', 1], ['Smaragd-Horn', 'trice', 2]],
-    volcano: [['Aschen-Raptor', 'raptor', 0], ['Lava-Stego', 'stego', 0], ['Gluthorn', 'trice', 0], ['Magma-Rex', 'trex', 1], ['Rauchhals', 'brachio', 1], ['Vulkankönig', 'trex', 2]],
-    ice:     [['Frostflitzer', 'raptor', 0], ['Eiszapfen-Stego', 'stego', 0], ['Schneehorn', 'trice', 0], ['Yeti-Rex', 'trex', 1], ['Gletscherhals', 'brachio', 1], ['Polarlicht-Langhals', 'brachio', 2]],
-    crystal: [['Glitzer-Raptor', 'raptor', 0], ['Quarz-Stego', 'stego', 0], ['Amethysthorn', 'trice', 0], ['Diamant-Rex', 'trex', 1], ['Kristallhals', 'brachio', 1], ['Prisma-Raptor', 'raptor', 2]]
+    sand:    [['Oviraptor', 'raptor', 0], ['Wuerhosaurus', 'stego', 0], ['Protoceratops', 'trice', 0], ['Tarbosaurus', 'trex', 1], ['Mamenchisaurus', 'brachio', 1], ['Utahraptor', 'raptor', 2]],
+    canyon:  [['Coelophysis', 'raptor', 0], ['Hesperosaurus', 'stego', 0], ['Styracosaurus', 'trice', 0], ['Allosaurus', 'trex', 1], ['Diplodocus', 'brachio', 1], ['Stegosaurus', 'stego', 2]],
+    jungle:  [['Microraptor', 'raptor', 0], ['Huayangosaurus', 'stego', 0], ['Centrosaurus', 'trice', 0], ['Spinosaurus', 'trex', 1], ['Apatosaurus', 'brachio', 1], ['Triceratops', 'trice', 2]],
+    volcano: [['Dilophosaurus', 'raptor', 0], ['Tuojiangosaurus', 'stego', 0], ['Chasmosaurus', 'trice', 0], ['Carnotaurus', 'trex', 1], ['Camarasaurus', 'brachio', 1], ['Tyrannosaurus', 'trex', 2]],
+    ice:     [['Troodon', 'raptor', 0], ['Miragaia', 'stego', 0], ['Pachyrhinosaurus', 'trice', 0], ['Cryolophosaurus', 'trex', 1], ['Giraffatitan', 'brachio', 1], ['Argentinosaurus', 'brachio', 2]],
+    crystal: [['Compsognathus', 'raptor', 0], ['Kentrosaurus', 'stego', 0], ['Kosmoceratops', 'trice', 0], ['Giganotosaurus', 'trex', 1], ['Brachiosaurus', 'brachio', 1], ['Velociraptor', 'raptor', 2]]
   };
   var SPECIES = {}, ORDER = [];
   (function () {
@@ -32,7 +32,7 @@
         SPECIES[id] = {
           id: id, name: d[0], short: d[0], tpl: d[1], rarity: d[2], site: site,
           income: Math.round(TPL_BASE[d[1]] * SITE_MULT[site] * RARITY[d[2]].mult * 10) / 10,
-          c: hsl(h, 85, 58), a: [hsl(h, 95, 80), hsl(h, 88, 58), hsl(h, 75, 32)], belly: hsl(h, 100, 94), acc: hsl(h + 150, 85, 55), spot: hsl(h + 180, 85, 58),
+          c: RARITY[d[2]].col, a: [hsl(h, 95, 80), hsl(h, 88, 58), hsl(h, 75, 32)], belly: hsl(h, 100, 94), acc: hsl(h + 150, 85, 55), spot: hsl(h + 180, 85, 58),
           frill: hsl(h + 60, 95, 66), hair: [hsl(h + 200, 90, 66), hsl(h + 240, 80, 46)],
           n: { a: [hsl(nh, ns, 64), hsl(nh, ns, 44), hsl(nh, ns + 5, 22)], belly: hsl(nh, ns - 10, 84), acc: d[2] === 2 ? '#c8961e' : hsl(nh + 20, ns, 30), spot: hsl(nh - 10, ns, 34), frill: hsl(nh + 12, ns + 5, 54) }
         };
@@ -49,8 +49,10 @@
   function spec(k) { return SPECIES[bsp(k)]; }
   function skel(k) { return SKEL[spec(k).tpl]; }
   function dinoName(k) { var v = bvar(k); return (v !== 'n' ? VARS[v].name + '-' : '') + spec(k).name; }
-  function dinoIncome(k) { return spec(k).income * VARS[bvar(k)].mult; }
-  function rollVar() { var r = Math.random(); return r < 0.02 ? 'r' : r < 0.07 ? 'g' : r < 0.19 ? 's' : 'n'; }
+  function setDone(site) { return ORDER.every(function (id) { return SPECIES[id].site !== site || VAR_KEYS.some(function (v) { return state.album[bkey(id, v)]; }); }); }
+  var SET_BONUS = 1.5;
+  function dinoIncome(k) { return spec(k).income * VARS[bvar(k)].mult * (state && setDone(spec(k).site) ? SET_BONUS : 1); }
+  function rollVar() { var m = 1 + 0.5 * ((state && state.up.luck) || 0), r = Math.random(); return r < 0.02 * m ? 'r' : r < 0.07 * m ? 'g' : r < 0.19 * m ? 's' : 'n'; }
   var OLD_SPECIES = { raptor: 'sand1', stego: 'sand2', trice: 'canyon3', trex: 'volcano4', brachio: 'volcano5' };
 
   // ---------- Echte Skelettteile ----------
@@ -195,7 +197,9 @@
     brush:    { name: 'Pinsel',   icon: 'i-brush', max: 4, cost: function (l) { return Math.round(100 * Math.pow(2.5, l)); },
                 desc: function (l) { return l >= 4 ? 'Breiter Profi-Pinsel, putzt doppelt so schnell.' : 'Breiter und kräftiger: Knochen sind schneller sauber.'; } },
     detector: { name: 'Detektor', icon: 'i-sparkle', max: 1, cost: function () { return 500; },
-                desc: function (l) { return l ? 'Funde glitzern schon zwei Schichten vorher.' : 'Funde glitzern schon zwei Schichten vorher statt einer.'; } }
+                desc: function (l) { return l ? 'Funde glitzern schon zwei Schichten vorher.' : 'Funde glitzern schon zwei Schichten vorher statt einer.'; } },
+    luck:     { name: 'Glückslupe', icon: 'i-sparkle', max: 3, cost: function (l) { return [2500, 40000, 600000][l]; },
+                desc: function (l) { return 'Silber-, Gold- und Regenbogenknochen kommen ' + (l >= 3 ? '2,5-mal so oft wie am Anfang.' : 'öfter: ' + [1, 1.5, 2, 2.5][l + 1].toString().replace('.', ',') + '-mal so oft wie am Anfang' + (l ? ' (jetzt ' + [1, 1.5, 2, 2.5][l].toString().replace('.', ',') + '-mal).' : '.')); } }
   };
 
   // ---------- Hilfen ----------
@@ -374,14 +378,14 @@
     var bones = {}; ORDER.forEach(function (k) { bones[k] = 0; });
     return {
       v: 2, coins: 0, lastTs: Date.now(),
-      up: { shovel: 0, brush: 0, detector: 0 },
+      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 },
       sites: { sand: true, canyon: false, jungle: false, volcano: false, ice: false, crystal: false }, site: 'sand',
       layer: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       max: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       stars: { sand: {}, canyon: {}, jungle: {}, volcano: {}, ice: {}, crystal: {} },
       fields: {}, bones: bones, parts: {}, built: {}, album: {}, seen: {}, speciesV: 1, dirty: [], nextId: 1,
       pens: [{ dino: null, level: 1, stored: 0 }],
-      sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0 }
+      sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0, built: 0, special: 0, sold: 0 }
     };
   }
   function load() {
@@ -416,12 +420,12 @@
     ORDER.forEach(function (k) {
       if (!s.parts[k]) s.parts[k] = {};
       if (!s.built[k]) s.built[k] = {};
-      if (s.parts[k] && Object.keys(s.parts[k]).length) s.seen[k] = true;
       if (oldBones && s.bones[k] > 0) { // alte Knochen-Anzahl auf echte Teile verteilen
         for (var c = 0; c < s.bones[k]; c++) { var id = skel(k)[c % skel(k).length].id; s.parts[k][id] = (s.parts[k][id] || 0) + 1; }
         s.bones[k] = 0;
       }
     });
+    Object.keys(s.parts).forEach(function (k) { if (SPECIES[bsp(k)] && Object.keys(s.parts[k]).length) s.seen[bsp(k)] = true; });
     var anyPart = function (k) { return skel(k)[rnd(0, skel(k).length - 1)]; };
     s.dirty.forEach(function (d) { if (!d.part) { var p = anyPart(d.sp); d.part = p.id; } });
     Object.keys(s.fields || {}).forEach(function (fk) {
@@ -429,6 +433,8 @@
       fl.tiles.forEach(function (t) { if (t.item && t.item.t === 'bone' && !t.item.part) { var p = anyPart(t.item.sp); t.item.part = p.id; t.item.shape = p.shape; } });
     });
     Object.keys(f.up).forEach(function (k) { if (typeof s.up[k] !== 'number') s.up[k] = 0; });
+    Object.keys(f.stats).forEach(function (k) { if (typeof s.stats[k] !== 'number') s.stats[k] = 0; });
+    if (!s.daily || typeof s.daily !== 'object') s.daily = f.daily;
     SITE_ORDER.forEach(function (k) {
       if (typeof s.sites[k] !== 'boolean') s.sites[k] = k === 'sand';
       if (typeof s.layer[k] !== 'number') s.layer[k] = 1;
@@ -647,6 +653,7 @@
     var bb = $('#boneBadge'); bb.hidden = !ready; bb.textContent = ready;
     var full = state.pens.filter(function (p) { return p.dino && p.stored >= penCap(p) * 0.999; }).length;
     var pb = $('#parkBadge'); pb.hidden = !full; pb.textContent = full;
+    var ar = ACH.filter(achReady).length, sb = $('#shopBadge'); sb.hidden = !ar; sb.textContent = ar;
   }
 
   // ---------- Grabung ----------
@@ -695,9 +702,7 @@
     el.setAttribute('aria-label', tileLabel(t, i) + (t.d > 0 && t.hits ? ', rissig' : ''));
   }
   function renderSites(box) {
-    box.innerHTML = '<button class="btn primary map-btn" type="button" id="mapBtn">' + icon('i-map') + '<span>Levelkarte</span></button>' +
-      '<span class="where">' + icon('i-pin') + '<span><b>' + esc(SITES[state.site].name) + '</b> · Ebene ' + curLayer() + ' von ' + LEVELS + '</span></span>';
-    $('#mapBtn').addEventListener('click', function () { sfx.click(); setView('map'); });
+    box.innerHTML = '<span class="where">' + icon('i-pin') + '<span><b>' + esc(SITES[state.site].name) + '</b> · Ebene ' + curLayer() + ' von ' + LEVELS + '</span></span>';
   }
   function switchSite(k) {
     state.site = k; sfx.click(); save(); renderHud();
@@ -739,10 +744,11 @@
     $('#layerNext').innerHTML = nu ? icon('i-lock') + 'Ab Ebene ' + nu.layer + ': ' + esc(SITES[nu.site].name) : '';
     $('#fieldDone').hidden = !f.done;
     if (f.done) {
-      $('#fieldBonus').innerHTML = 'Bonus: ' + coinPrice(layerBonus(n));
+      $('#fieldBonus').innerHTML = 'Bonus: ' + coinPrice(f.bonus || layerBonus(n)) + (f.again ? ' <small>(Wiederholung: halber Bonus)</small>' : '');
       $('#nextFieldLabel').textContent = n < LEVELS ? 'Tiefer graben: Ebene ' + (n + 1) : 'Zur Levelkarte';
     }
     $('#deeperLabel').textContent = n < LEVELS ? 'Tiefer graben' : 'Levelkarte';
+    $('#replayBtn').hidden = f.done || state.stats.dug === 0;
     var c = state.dirty.length, cb = $('#cleanBtn');
     cb.hidden = !c;
     $('#cleanLabel').textContent = c === 1 ? '1 Knochen säubern' : c + ' Knochen säubern';
@@ -791,7 +797,7 @@
       it.dirty = true;
       var entry = { id: state.nextId++, sp: it.sp, v: it.v || 'n', part: it.part, shape: it.shape, site: f.site, layer: f.layer, field: f.id, i: i };
       state.seen[it.sp] = true;
-      if (entry.v !== 'n') { setTimeout(function () { sfx.fanfare(); toast(VARS[entry.v].name + '-Knochen gefunden! Ein ganzes ' + VARS[entry.v].name + '-Skelett bringt ' + VARS[entry.v].mult + 'x Geld.', 'i-sparkle'); }, 300); }
+      if (entry.v !== 'n') { state.stats.special++; setTimeout(function () { sfx.fanfare(); toast(VARS[entry.v].name + '-Knochen gefunden! Ein ganzes ' + VARS[entry.v].name + '-Skelett bringt ' + VARS[entry.v].mult + 'x Geld.', 'i-sparkle'); }, 300); }
       state.dirty.push(entry);
       updateTile(el, t, i);
       sfx.bone(); vibrate(20);
@@ -814,12 +820,15 @@
   function finishField() {
     var f = field(); f.done = true;
     var k = f.site, n = f.layer, bonus = layerBonus(n);
+    f.again = state.stars[k][n] === 3;
+    if (f.again) bonus = Math.round(bonus / 2);
+    f.bonus = bonus;
     state.stars[k][n] = 3;
     if (n < LEVELS) state.max[k] = Math.max(state.max[k], n + 1);
     save();
     setTimeout(function () {
       addCoins(bonus); sfx.fanfare();
-      toast(n < LEVELS ? 'Ebene ' + n + ' geschafft: +' + bonus + ' Münzen' : SITES[k].name + ' komplett geschafft! +' + bonus + ' Münzen', n < LEVELS ? 'g-coin' : 'i-star');
+      toast(f.again ? 'Ebene ' + n + ' nochmal geschafft: +' + bonus + ' Münzen' : n < LEVELS ? 'Ebene ' + n + ' geschafft: +' + bonus + ' Münzen' : SITES[k].name + ' komplett geschafft! +' + bonus + ' Münzen', n < LEVELS ? 'g-coin' : 'i-star');
       checkUnlocks();
     }, 700);
   }
@@ -843,6 +852,19 @@
     var w = $('.field-wrap'); w.classList.remove('descend'); void w.offsetWidth; w.classList.add('descend');
     var first = $('#field .tile'); if (first) first.focus({ preventScroll: true });
     checkUnlocks();
+  }
+  function restartLevel(ask) {
+    var f = field(), r = remaining(f);
+    if (ask && !f.done && r > 0) {
+      showModal({ title: 'Ebene ' + f.layer + ' neu starten?', body: '<p>Hier liegen noch ' + r + (r === 1 ? ' Fund' : ' Funde') + '. Beim Neustart wird die Ebene neu verbuddelt, mit neuen Funden.</p>',
+        actions: [{ label: 'Neu starten', primary: true, icon: 'i-refresh', run: function () { restartLevel(false); } }, { label: 'Weitergraben', icon: 'i-shovel' }] });
+      return;
+    }
+    delete state.fields[state.site];
+    sfx.click(); tone(440, 0.2, 'sine', 0.1, 0, 220);
+    save(); renderHud(); renderDig();
+    var w = $('.field-wrap'); w.classList.remove('descend'); void w.offsetWidth; w.classList.add('descend');
+    toast('Ebene ' + curLayer() + ' neu gestartet', 'i-refresh');
   }
   function checkUnlocks() {
     SITE_ORDER.forEach(function (k) {
@@ -916,7 +938,7 @@
   function playLevel(k, n) {
     if (!state.sites[k] || n > state.max[k]) return;
     state.site = k;
-    if (state.layer[k] !== n) { state.layer[k] = n; delete state.fields[k]; }
+    if (state.layer[k] !== n || (state.fields[k] && state.fields[k].done)) { state.layer[k] = n; delete state.fields[k]; }
     sfx.click(); save(); renderHud(); setView('dig');
   }
 
@@ -1261,13 +1283,32 @@
       else if (can) btn('primary', 'i-wrench', 'Skelett bauen', function () { openBuild(k); });
       if (!done && dirty) btn('ghost', 'i-brush', 'Jetzt säubern', function () { openClean(state.dirty.filter(function (d) { return bkey(d.sp, d.v) === k; })[0].id); });
       if (!done && !can && built) btn('ghost', 'i-wrench', 'Skelett ansehen', function () { openBuild(k); });
+      if (spare) {
+        var price = sparePrice(k) * spare;
+        btn('ghost', 'g-coin', 'Vorrat verkaufen +' + fmt(price), function () { sellSpare(k); });
+      }
       list.appendChild(li);
     });
+  }
+  function sparePrice(k) { return Math.max(5, Math.round(dinoIncome(k) * 20 / skel(k).length)); }
+  function sellSpare(k) {
+    var n = 0;
+    skel(k).forEach(function (p) {
+      var keep = isBuilt(k, p.id) ? 0 : 1, c = ownedCount(k, p.id);
+      if (c > keep) { n += c - keep; state.parts[k][p.id] = keep; }
+    });
+    if (!n) return;
+    var amt = sparePrice(k) * n;
+    state.stats.sold += n; addCoins(amt); sfx.coin(); save();
+    toast(n + (n === 1 ? ' Teil' : ' Teile') + ' verkauft: +' + fmt(amt) + ' Münzen', 'g-coin');
+    renderBones();
   }
   function renderAlbum() {
     var box = $('#album'), html = '', got = 0, gotV = 0;
     SITE_ORDER.forEach(function (site) {
-      html += '<section class="alb-site"><h2 class="sub-title">' + esc(SITES[site].name) + (state.sites[site] ? '' : ' ' + icon('i-lock')) + '</h2><ul class="alb-grid">';
+      var have = ORDER.filter(function (id) { return SPECIES[id].site === site && VAR_KEYS.some(function (v) { return state.album[bkey(id, v)]; }); }).length, full = have === 6;
+      html += '<section class="alb-site"><h2 class="sub-title">' + esc(SITES[site].name) + (state.sites[site] ? '' : ' ' + icon('i-lock')) +
+        '<span class="set-tag' + (full ? ' on' : '') + '">' + (full ? icon('i-check') + 'Komplett: +50 % Geld' : have + '/6 · komplett = +50 % Geld') + '</span></h2><ul class="alb-grid">';
       ORDER.filter(function (id) { return SPECIES[id].site === site; }).forEach(function (id) {
         var s = SPECIES[id], has = VAR_KEYS.filter(function (v) { return state.album[bkey(id, v)]; }), seen = state.seen[id] || has.length;
         if (has.length) got++;
@@ -1282,7 +1323,7 @@
       html += '</ul></section>';
     });
     box.innerHTML = '<div class="alb-sum"><span>' + icon('i-star') + '<b>' + got + '</b> von ' + ORDER.length + ' Arten</span><span><i class="vd v-s on"></i><i class="vd v-g on"></i><i class="vd v-r on"></i><b>' + gotV + '</b> von ' + (ORDER.length * 3) + ' Sonderfarben</span></div>' +
-      '<p class="hint-line">Pro Fundort: 3 häufige Arten (je 20 %), 2 seltene (je 15 %) und 1 legendäre (10 %). Die Punkte zeigen Normal, Silber, Gold und Regenbogen.</p>' + html;
+      '<p class="hint-line">Pro Fundort: 3 häufige Arten (je 20 %), 2 seltene (je 15 %) und 1 legendäre (10 %). Die Punkte zeigen Normal, Silber, Gold und Regenbogen. Hast du alle 6 Arten eines Fundorts gebaut, verdienen dessen Dinos 50 % mehr.</p>' + html;
   }
 
   // ---------- Skelett zusammensetzen ----------
@@ -1374,7 +1415,9 @@
     var k = bd.k, s = spec(k), free = freePen();
     sfx.roar(); setTimeout(sfx.fanfare, 350); vibrate([30, 40, 60]);
     state.stats.built = (state.stats.built || 0) + 1;
+    var site = spec(k).site, wasSet = setDone(site);
     var firstTime = !state.album[k]; state.album[k] = true; save(); renderHud();
+    if (!wasSet && setDone(site)) setTimeout(function () { sfx.fanfare(); toast('Alle 6 Arten aus ' + esc(SITES[site].name) + ' gesammelt! Ihre Dinos verdienen jetzt 50 % mehr.', 'i-star'); }, 2200);
     if (firstTime) setTimeout(function () { toast('Neu im Sammelalbum: <b>' + esc(dinoName(k)) + '</b>', 'i-star'); }, 900);
     var d = $('#buildDone');
     d.innerHTML = '<div class="alive-art">' + dinoSVG(k) + '</div><b>' + esc(dinoName(k)) + ' lebt!</b>' +
@@ -1461,7 +1504,7 @@
             '<b class="say" data-say="' + i + '" style="--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's" aria-hidden="true"></b><i class="fence"></i>' +
             '<button class="bubble" type="button" data-collect="' + i + '">' + icon('g-coin') + '<span class="amt">0</span></button>' +
           '</div>' +
-          '<div class="pen-info"><div><h3>' + esc(dinoName(p.dino)) + (bvar(p.dino) !== 'n' ? ' <span class="xmult v-' + bvar(p.dino) + '">' + VARS[bvar(p.dino)].mult + 'x</span>' : '') + '<span class="stars" aria-label="Stufe ' + p.level + ' von 5">' + stars + '</span></h3>' +
+          '<div class="pen-info"><div><h3 class="nm r' + spec(p.dino).rarity + '">' + esc(dinoName(p.dino)) + (bvar(p.dino) !== 'n' ? ' <span class="xmult v-' + bvar(p.dino) + '">' + VARS[bvar(p.dino)].mult + 'x</span>' : '') + '<span class="stars" aria-label="Stufe ' + p.level + ' von 5">' + stars + '</span></h3>' +
           '<p class="meta">' + fmt(penIncome(p)) + ' Münzen/s · fasst ' + fmt(penCap(p)) + '</p></div></div>';
         var info = li.querySelector('.pen-info');
         if (p.level < 5) {
@@ -1521,6 +1564,82 @@
   }
 
   // ---------- Werkstatt ----------
+  // ---------- Erfolge ----------
+  function albumCount(f) { return ORDER.filter(function (id) { return VAR_KEYS.some(function (v) { return state.album[bkey(id, v)] && (!f || f(id, v)); }); }).length; }
+  function anyAlbum(f) { return Object.keys(state.album).some(function (k) { return state.album[k] && SPECIES[bsp(k)] && f(k); }); }
+  function starCount() { var n = 0; SITE_ORDER.forEach(function (k) { var st = state.stars[k] || {}; Object.keys(st).forEach(function (l) { n += st[l] || 0; }); }); return n; }
+  var ACH = [
+    { id: 'dig100', name: 'Buddelprofi', desc: 'Grabe 100 Felder frei.', goal: 100, now: function () { return state.stats.dug; }, prize: 100 },
+    { id: 'dig1000', name: 'Maulwurf', desc: 'Grabe 1.000 Felder frei.', goal: 1000, now: function () { return state.stats.dug; }, prize: 3000 },
+    { id: 'clean25', name: 'Putzteufel', desc: 'Säubere 25 Knochen.', goal: 25, now: function () { return state.stats.cleaned; }, prize: 300 },
+    { id: 'clean250', name: 'Hochglanz', desc: 'Säubere 250 Knochen.', goal: 250, now: function () { return state.stats.cleaned; }, prize: 8000 },
+    { id: 'build1', name: 'Es lebt!', desc: 'Setze dein erstes Skelett zusammen.', goal: 1, now: function () { return state.stats.built; }, prize: 50 },
+    { id: 'build10', name: 'Dino-Doktor', desc: 'Setze 10 Skelette zusammen.', goal: 10, now: function () { return state.stats.built; }, prize: 2000 },
+    { id: 'special', name: 'Glitzerfund', desc: 'Finde einen Silber-, Gold- oder Regenbogenknochen.', goal: 1, now: function () { return state.stats.special; }, prize: 200 },
+    { id: 'rare', name: 'Seltener Gast', desc: 'Baue einen seltenen Dino.', goal: 1, now: function () { return albumCount(function (id) { return SPECIES[id].rarity === 1; }); }, prize: 500 },
+    { id: 'legend', name: 'Legende', desc: 'Baue einen legendären Dino.', goal: 1, now: function () { return albumCount(function (id) { return SPECIES[id].rarity === 2; }); }, prize: 3000 },
+    { id: 'silver', name: 'Silberglanz', desc: 'Baue einen Silber-Dino.', goal: 1, now: function () { return anyAlbum(function (k) { return bvar(k) === 's'; }) ? 1 : 0; }, prize: 1500 },
+    { id: 'gold', name: 'Goldrichtig', desc: 'Baue einen Gold-Dino.', goal: 1, now: function () { return anyAlbum(function (k) { return bvar(k) === 'g'; }) ? 1 : 0; }, prize: 6000 },
+    { id: 'rainbow', name: 'Regenbogenjäger', desc: 'Baue einen Regenbogen-Dino.', goal: 1, now: function () { return anyAlbum(function (k) { return bvar(k) === 'r'; }) ? 1 : 0; }, prize: 25000 },
+    { id: 'set', name: 'Fundort komplett', desc: 'Baue alle 6 Arten eines Fundorts.', goal: 1, now: function () { return SITE_ORDER.filter(setDone).length; }, prize: 2500 },
+    { id: 'album12', name: 'Forscher', desc: 'Sammle 12 Arten im Album.', goal: 12, now: function () { return albumCount(); }, prize: 10000 },
+    { id: 'album36', name: 'Museumsreif', desc: 'Sammle alle 36 Arten im Album.', goal: 36, now: function () { return albumCount(); }, prize: 500000 },
+    { id: 'stars30', name: 'Sternsammler', desc: 'Sammle 30 Sterne auf der Levelkarte.', goal: 30, now: starCount, prize: 1000 },
+    { id: 'stars180', name: 'Sternenhimmel', desc: 'Sammle alle 180 Sterne.', goal: 180, now: starCount, prize: 200000 },
+    { id: 'pens6', name: 'Parkdirektor', desc: 'Besitze 6 Gehege.', goal: 6, now: function () { return state.pens.length; }, prize: 5000 },
+    { id: 'sell', name: 'Händler', desc: 'Verkaufe 20 Teile aus deinem Vorrat.', goal: 20, now: function () { return state.stats.sold; }, prize: 400 }
+  ];
+  function achReady(a) { return !state.ach[a.id] && a.now() >= a.goal; }
+  function renderAch() {
+    var ul = $('#achList'); if (!ul) return;
+    var done = ACH.filter(function (a) { return state.ach[a.id]; }).length;
+    $('#achInfo').textContent = done + ' von ' + ACH.length + ' Erfolgen geschafft. Hol dir die Belohnung ab, sobald ein Erfolg fertig ist.';
+    var list = ACH.slice().sort(function (a, b) { return (achReady(b) - achReady(a)) || (!!state.ach[a.id] - !!state.ach[b.id]); });
+    ul.innerHTML = list.map(function (a) {
+      var cur = Math.min(a.goal, a.now()), got = !!state.ach[a.id], ready = achReady(a);
+      return '<li class="ach-item' + (got ? ' got' : ready ? ' ready' : '') + '">' +
+        '<div class="ach-icon">' + icon(got ? 'i-check' : 'i-trophy') + '</div>' +
+        '<div class="ach-text"><h3>' + esc(a.name) + '</h3><p>' + esc(a.desc) + '</p>' +
+        (got ? '' : '<div class="pbar" role="progressbar" aria-label="' + esc(a.name) + '" aria-valuemin="0" aria-valuemax="' + a.goal + '" aria-valuenow="' + cur + '"><i style="width:' + (cur / a.goal * 100) + '%"></i></div><small>' + fmt(cur) + ' / ' + fmt(a.goal) + '</small>') + '</div>' +
+        (got ? '<span class="ach-done">Abgeholt</span>'
+          : '<button type="button" class="btn ' + (ready ? 'primary' : 'ghost') + ' small" data-ach="' + a.id + '"' + (ready ? '' : ' disabled') + '>' + icon('g-coin') + '<span>' + (ready ? 'Abholen ' : '') + fmt(a.prize) + '</span></button>') +
+        '</li>';
+    }).join('');
+  }
+  function claimAch(id) {
+    var a = ACH.filter(function (x) { return x.id === id; })[0];
+    if (!a || !achReady(a)) return;
+    state.ach[id] = true; addCoins(a.prize); sfx.fanfare(); vibrate([20, 30]);
+    toast('Erfolg <b>' + esc(a.name) + '</b>: +' + fmt(a.prize) + ' Münzen', 'i-trophy');
+    save(); renderAch();
+  }
+  var achSeen = {};
+  function checkAch() {
+    ACH.forEach(function (a) {
+      if (achReady(a) && !achSeen[a.id]) { achSeen[a.id] = true; toast('Erfolg geschafft: <b>' + esc(a.name) + '</b>. Belohnung in der Werkstatt abholen.', 'i-trophy'); }
+    });
+  }
+
+  // ---------- Tagesbonus ----------
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dailyPrize(streak) { return Math.round((60 + totalIncome() * 90) * (1 + 0.5 * (streak - 1)) / 10) * 10; }
+  function checkDaily(extra) {
+    var today = dayKey(), y = new Date(); y.setDate(y.getDate() - 1);
+    if (state.daily.day === today) return false;
+    var streak = state.daily.day === dayKey(y) ? Math.min(7, state.daily.streak + 1) : 1;
+    if (state.daily.streak >= 7 && state.daily.day === dayKey(y)) streak = 1; // nach Tag 7 beginnt die Woche neu
+    var prize = dailyPrize(streak);
+    state.daily = { day: today, streak: streak };
+    addCoins(prize); save();
+    var dots = '';
+    for (var d = 1; d <= 7; d++) dots += '<li class="' + (d < streak ? 'past' : d === streak ? 'now' : '') + '"><b>' + d + '</b><span>Tag</span></li>';
+    showModal({ title: 'Tagesbonus: Tag ' + streak + ' von 7',
+      body: (extra || '') + '<p>Schön, dass du heute gräbst! Du bekommst <b>' + fmt(prize) + ' Münzen</b>. Komm morgen wieder, dann wird der Bonus größer.</p><ol class="daily">' + dots + '</ol>',
+      actions: [{ label: 'Danke!', primary: true, icon: 'i-gift' }] });
+    sfx.fanfare();
+    return true;
+  }
+
   function renderShop() {
     var ul = $('#upgrades'); ul.innerHTML = '';
     Object.keys(UPGRADES).forEach(function (k) {
@@ -1528,7 +1647,7 @@
       for (var j = 0; j < u.max; j++) lv += '<i class="' + (j < l ? 'on' : '') + '"></i>';
       var li = document.createElement('li'); li.className = 'shop-item';
       li.innerHTML = '<div class="shop-icon">' + icon(u.icon) + '</div>' +
-        '<div><h3>' + u.name + '<span class="lvl" aria-label="Stufe ' + l + ' von ' + u.max + '">' + lv + '</span></h3><p>' + esc(u.desc(l)) + '</p></div>';
+        '<div><h3>' + u.name + '<span class="uplvl" aria-label="Stufe ' + l + ' von ' + u.max + '">' + lv + '</span></h3><p>' + esc(u.desc(l)) + '</p></div>';
       var b = document.createElement('button'); b.type = 'button';
       if (maxed) { b.className = 'btn ghost small'; b.disabled = true; b.innerHTML = icon('i-check') + '<span>Maximal</span>'; }
       else {
@@ -1566,6 +1685,7 @@
       li.appendChild(b); sl.appendChild(li);
     });
     renderSoundBtn(); renderGfx();
+    renderAch();
   }
   function applyGfx() {
     var on = state.gfx === 'bwae', was = document.body.classList.contains('bwae');
@@ -1612,7 +1732,7 @@
     'Fundorte': 'Buddelplätze', 'Fundort': 'Buddelplatz', 'Funde': 'Schätze', 'Fund': 'Schatz',
     'Einstellungen': 'Verstellungen', 'Grafik-Modus': 'Glitzer-Modus', 'Kaufen': 'Haben will!', 'Ausbauen': 'Aufpimpen', 'einsammeln': 'einsacken', 'Einsammeln': 'Einsacken',
     'Alle einsammeln': 'Alles einsacken', 'Später': 'Nö, später', 'Spielstand löschen': 'Alles wegzaubern', 'Spielstand': 'Spielkram', 'Fertig': 'Bin fertig, bwä',
-    'Sammelalbum': 'Glitzer-Poesiealbum', 'Legendär': 'Mega-Ober-Legendär', 'Selten': 'Superselten', 'Häufig': 'Massenware', 'Sonderfarben': 'Schillerfarben',
+    'Sammelalbum': 'Glitzer-Poesiealbum', 'Erfolge': 'Angeber-Pokale', 'Tagesbonus': 'Taschengeld', 'Abholen': 'Einsacken', 'Glückslupe': 'Schummel-Monokel', 'Legendär': 'Mega-Ober-Legendär', 'Selten': 'Superselten', 'Häufig': 'Massenware', 'Sonderfarben': 'Schillerfarben',
     'Skelett': 'Klappergestell', 'Brustkorb': 'Rippchenkäfig', 'Unterkiefer': 'Mampfklappe', 'Halswirbel': 'Halsdingsbums', 'Nackenschild': 'Nackenfrisbee',
     'Becken': 'Popo-Knochen', 'Hörner': 'Pieks-Hörnchen', 'Ärmchen': 'Winke-Ärmchen', 'Rückenplatten': 'Rückenchips', 'Stachelschwanz': 'Piekseschwanz',
     'Oberschenkel': 'Schenkelchen', 'Rippe': 'Rippchen', 'Schädel': 'Dötz', 'Wirbel': 'Wirbelwind', 'Kralle': 'Krallekralle',
@@ -1788,6 +1908,8 @@
     });
     $('#deeperBtn').addEventListener('click', askDeeper);
     $('#nextFieldBtn').addEventListener('click', deeper);
+    $('#againBtn').addEventListener('click', function () { restartLevel(false); });
+    $('#replayBtn').addEventListener('click', function () { restartLevel(true); });
     $('#cleanBtn').addEventListener('click', function () { if (state.dirty[0]) openClean(state.dirty[0].id); });
     $('#depthStat').addEventListener('click', function () { sfx.click(); setView('map'); });
     $('#worlds').addEventListener('click', function (e) {
@@ -1842,6 +1964,8 @@
         sfx.fanfare(); toast('Neues Gehege gebaut', 'i-fence'); save(); renderHud(); renderPark();
       }
     });
+    $('#achList').addEventListener('click', function (e) { var b = e.target.closest('[data-ach]'); if (b) claimAch(b.dataset.ach); });
+    setInterval(checkAch, 1500);
     $('#collectAllBtn').addEventListener('click', function () {
       state.pens.forEach(function (p, i) { var b = $('.bubble[data-collect="' + i + '"]'); if (b && p.stored >= 1) collect(i, b); });
     });
@@ -1857,7 +1981,6 @@
     });
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
     $('#gearBtn').addEventListener('click', openSettings);
-    $('#shopSetBtn').addEventListener('click', openSettings);
     $('#setClose').addEventListener('click', closeSettings);
     $('#setDone').addEventListener('click', function () { sfx.click(); closeSettings(); });
     $('#settings').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeSettings(); });
@@ -1873,6 +1996,8 @@
     dust();
 
     var withDino = state.pens.filter(function (p) { return p.dino; });
+    ACH.forEach(function (a) { if (achReady(a)) achSeen[a.id] = true; });
+    if (checkDaily(earned > 0 && away > 30 && withDino.length ? '<p>Willkommen zurück! Deine Dinos haben in der Zwischenzeit <b>' + fmt(earned) + ' Münzen</b> verdient.</p>' : '')) return;
     if (earned > 0 && away > 30 && withDino.length) {
       showModal({ art: dinoSVG(withDino[withDino.length - 1].dino), title: 'Willkommen zurück!',
         body: '<p>Deine Dinos haben in der Zwischenzeit <b>' + fmt(earned) + ' Münzen</b> verdient.</p>',
