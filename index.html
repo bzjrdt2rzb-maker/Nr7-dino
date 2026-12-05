@@ -208,6 +208,11 @@
             <div class="pbar big" id="cleanBar" role="progressbar" aria-label="Abstauben" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="cleanFill"></i></div>
             <b id="cleanPct">0 %</b>
           </div>
+          <div class="brush-size" id="brushSize">
+            <label for="brushRange"><svg class="i" aria-hidden="true"><use href="#i-brush"/></svg><span>Pinselgröße</span><b id="brushSizeVal"></b></label>
+            <div class="bs-row"><i class="dot s" aria-hidden="true"></i><input type="range" id="brushRange" min="22" max="46" step="2"><i class="dot l" aria-hidden="true"></i></div>
+            <small id="brushSizeNote"></small>
+          </div>
           <p class="clean-hint"><svg class="i" id="cleanHintIcon" aria-hidden="true"><use href="#i-brush"/></svg><span id="cleanHintText"></span></p>
         </div>
       </div>
@@ -243,9 +248,9 @@
           <h1 class="title" id="t-park">Urzeit-<span>Park</span></h1>
           <p class="hint-line" id="parkInfo">Dinos verdienen Münzen. Tippe auf die Münzblase, um einzusammeln.</p>
         </div>
-        <div class="park-acts"><button class="btn boost" id="boostBtn" type="button"></button>
-        <button class="btn primary" id="collectAllBtn" type="button"><svg class="g" aria-hidden="true"><use href="#g-coin"/></svg><span>Alles einsammeln</span></button></div>
       </div>
+      <div class="park-acts"><button class="btn boost" id="boostBtn" type="button"></button>
+        <button class="btn primary" id="collectAllBtn" type="button"><svg class="g" aria-hidden="true"><use href="#g-coin"/></svg><span>Alles einsammeln</span></button></div>
       <div class="parks" id="pens"></div>
     </section>
 

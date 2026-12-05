@@ -196,7 +196,7 @@
     shovel:   { name: 'Schaufel', icon: 'i-shovel', max: 2, cost: function (l) { return [150, 1500][l]; },
                 desc: function (l) { return l >= 2 ? 'Gräbt 3 Schichten pro Tipp.' : 'Gräbt ' + (l + 2) + ' statt ' + (l + 1) + (l ? ' Schichten' : ' Schicht') + ' pro Tipp.'; } },
     brush:    { name: 'Pinsel',   icon: 'i-brush', max: 4, cost: function (l) { return Math.round(100 * Math.pow(2.5, l)); },
-                desc: function (l) { return l >= 4 ? 'Breiter Profi-Pinsel, putzt doppelt so schnell.' : 'Breiter und kräftiger: Knochen sind schneller sauber.'; } },
+                desc: function (l) { return l >= 4 ? 'Breiter Profi-Pinsel, putzt doppelt so schnell.' : 'Breiter und kräftiger. Danach kannst du die Pinselgröße beim Waschen selbst einstellen.'; } },
     detector: { name: 'Detektor', icon: 'i-sparkle', max: 1, cost: function () { return 500; },
                 desc: function (l) { return l ? 'Funde glitzern schon zwei Schichten vorher.' : 'Funde glitzern schon zwei Schichten vorher statt einer.'; } },
     luck:     { name: 'Glückslupe', icon: 'i-sparkle', max: 3, cost: function (l) { return [2500, 40000, 600000][l]; },
@@ -470,6 +470,11 @@
   function power() { return 1 + state.up.shovel; }
   function brushRadius() { return 46 + 8 * state.up.brush; }
   function brushPower() { return 1 + 0.3 * state.up.brush; }
+  var BRUSH_MIN = 22;
+  function sizeUnlocked() { return state.up.brush > 0; }
+  // eingestellte Größe (nur nach dem Pinsel-Kauf); kleinere Pinsel arbeiten feiner, aber kräftiger
+  function toolRadius() { var mx = brushRadius(); if (!sizeUnlocked() || typeof state.brushPx !== 'number') return mx; return Math.max(BRUSH_MIN, Math.min(mx, state.brushPx)); }
+  function toolPower() { return brushPower() * (1 + 0.6 * (1 - toolRadius() / brushRadius())); }
   var PEN_LEVELS = 10;
   var PARK_DECO = [
     { id: 'fountain', name: 'Brunnen', bonus: 0.10, cost: 400 },
@@ -1146,10 +1151,13 @@
       var a = strength * 1.5 * (1 - 0.5 * d / radius);
       if (cl.phase === 1 && cl.wet[i] < 1) {
         cl.wet[i] = Math.min(1, cl.wet[i] + a); hit++;
+        if (cl.particles.length < 260 && Math.random() < 0.03) cl.particles.push({ kind: 'bubble', x: cx + (Math.random() - .5) * 10, y: cy, vx: (Math.random() - .5) * .4, vy: -0.2 - Math.random() * .4, life: 1, r: 2.5 + Math.random() * 5, ph: Math.random() * 6 });
+        if (cl.particles.length < 260 && Math.random() < 0.025) cl.particles.push({ kind: 'drop', x: cx, y: cy, vx: (cl.vx || 0) * 0.12 + (Math.random() - .5), vy: -1 - Math.random() * 1.5, life: 1, r: 2 + Math.random() * 2, floor: cy + 20 + Math.random() * 40 });
         if (cl.wet[i] >= 1) { cl.wetN++; if (cl.particles.length < 200 && Math.random() < 0.35) cl.particles.push({ x: cx, y: cy, vx: (Math.random() - .5) * 2, vy: Math.random() * 1.5, life: 1, c: 'rgba(147,197,253,.9)', r: 2 + Math.random() * 2.5 }); }
       } else if (cl.phase === 2 && cl.wet[i] > 0) {
         cl.wet[i] = Math.max(0, cl.wet[i] - a); hit++;
-        if (cl.wet[i] <= 0) { cl.dryN++; if (cl.particles.length < 200 && Math.random() < 0.3) cl.particles.push({ x: cx, y: cy, vx: (Math.random() - .5) * 1.5, vy: -Math.random() * 1.5 - .5, life: 1, c: 'rgba(255,255,255,.75)', r: 3 + Math.random() * 3, puff: true }); }
+        if (cl.particles.length < 260 && Math.random() < 0.025) cl.particles.push({ kind: 'steam', x: cx, y: cy, vx: 0, vy: -0.6 - Math.random() * .5, life: 1, r: 6 + Math.random() * 6, ph: Math.random() * 6 });
+        if (cl.wet[i] <= 0) { cl.dryN++; if (cl.particles.length < 260 && Math.random() < 0.12) cl.particles.push({ kind: 'spark', x: cx, y: cy, vx: 0, vy: 0, life: 1, r: 4 + Math.random() * 4 }); }
       }
     }
     return hit;
@@ -1167,7 +1175,19 @@
     }
     vibrate(20); renderWashUI();
   }
+  function renderBrushSize() {
+    var box = $('#brushSize'); if (!box) return;
+    var r = $('#brushRange'), mx = brushRadius(), un = sizeUnlocked();
+    box.classList.toggle('locked', !un);
+    r.disabled = !un; r.min = BRUSH_MIN; r.max = mx; r.step = 2; r.value = toolRadius();
+    var pct = (toolRadius() - BRUSH_MIN) / Math.max(1, mx - BRUSH_MIN);
+    r.style.setProperty('--fill', (pct * 100) + '%');
+    $('#brushSizeVal').textContent = un ? (pct < 0.34 ? 'Fein' : pct < 0.67 ? 'Mittel' : 'Breit') : 'Gesperrt';
+    $('#brushSizeNote').textContent = un ? 'Klein = genauer und kräftiger, groß = schneller.' : 'Kauf in der Werkstatt einen besseren Pinsel, dann kannst du die Größe einstellen.';
+    r.setAttribute('aria-valuetext', un ? $('#brushSizeVal').textContent + ', ' + Math.round(toolRadius()) + ' Pixel' : 'gesperrt');
+  }
   function renderWashUI() {
+    renderBrushSize();
     if (!cl) return;
     $$('#washSteps li').forEach(function (li, n) {
       li.classList.toggle('done', n < cl.phase || cl.done);
@@ -1189,6 +1209,7 @@
       var cx = gx * CELL + 8, cy = gy * CELL + 8, d = Math.hypot(cx - x, cy - y);
       if (d > radius) continue;
       cl.hp[i] -= strength * (1 - 0.6 * d / radius); hit++;
+      if (cl.particles.length < 260 && Math.random() < 0.05) cl.particles.push({ kind: 'dust', x: cx, y: cy, vx: (cl.vx || 0) * 0.08 + (Math.random() - .5) * .6, vy: -0.3 - Math.random() * .5, life: 1, c: cols[2], r: 5 + Math.random() * 5 });
       if (cl.hp[i] <= 0) {
         cl.hp[i] = 0;
         if (cl.mask[i]) cl.clean++;
@@ -1224,7 +1245,7 @@
     cleanCanvas.setPointerCapture(e.pointerId);
     var p = stagePoint(e);
     cl.down = true; cl.last = p; cl.ptr = p; cl.moved = 0;
-    if (brushAt(p.x, p.y, 0.9 * brushPower(), brushRadius() * 0.75)) { cleanSound(); vibrate(5); }
+    if (brushAt(p.x, p.y, 0.9 * toolPower(), toolRadius() * 0.75)) { cleanSound(); vibrate(5); }
     afterBrush();
   }
   function onCleanMove(e) {
@@ -1232,7 +1253,8 @@
     var p = stagePoint(e); cl.ptr = p;
     if (!cl.down || cl.done) return;
     var dx = p.x - cl.last.x, dy = p.y - cl.last.y, dist = Math.hypot(dx, dy), steps = Math.max(1, Math.ceil(dist / 10)), hit = 0;
-    for (var s = 1; s <= steps; s++) hit += brushAt(cl.last.x + dx * s / steps, cl.last.y + dy * s / steps, 0.2 * brushPower(), brushRadius());
+    cl.vx = (cl.vx || 0) * 0.6 + dx * 0.4; cl.vy = (cl.vy || 0) * 0.6 + dy * 0.4;
+    for (var s = 1; s <= steps; s++) hit += brushAt(cl.last.x + dx * s / steps, cl.last.y + dy * s / steps, 0.2 * toolPower(), toolRadius());
     cl.moved += dist; cl.last = p;
     if (hit) { cleanSound(); rumble(cl.phase === 0 ? 8 : cl.phase === 1 ? 5 : 4); }
     afterBrush();
@@ -1277,35 +1299,120 @@
       c.fillStyle = 'rgba(255,255,255,.95)'; c.fill(glint);
     }
     // Partikel
+    var now = performance.now();
     for (var j = cl.particles.length - 1; j >= 0; j--) {
       var q = cl.particles[j];
-      q.x += q.vx; q.y += q.vy; q.vy += q.puff ? -0.02 : 0.25; q.life -= 0.025;
-      if (q.life <= 0) { cl.particles.splice(j, 1); continue; }
-      c.globalAlpha = Math.max(0, q.life); c.fillStyle = q.c;
-      c.beginPath(); c.arc(q.x, q.y, q.r * (q.gold ? 1 : q.life), 0, 7); c.fill();
+      if (!q.kind) {
+        q.x += q.vx; q.y += q.vy; q.vy += q.puff ? -0.02 : 0.25; q.life -= 0.025;
+        if (q.life <= 0) { cl.particles.splice(j, 1); continue; }
+        c.globalAlpha = Math.max(0, q.life); c.fillStyle = q.c;
+        c.beginPath(); c.arc(q.x, q.y, q.r * (q.gold ? 1 : q.life), 0, 7); c.fill();
+        continue;
+      }
+      if (!simParticle(c, q, now)) cl.particles.splice(j, 1);
     }
     c.globalAlpha = 1;
     // Pinsel am Zeiger
     if (cl.ptr && !cl.done) (cl.phase === 1 ? drawSponge : cl.phase === 2 ? drawTowel : drawBrush)(c, cl.ptr.x, cl.ptr.y, cl.down);
   }
+  // Simulierte Effekte: Staubwolken, Seifenblasen, Tropfen mit Spritzern, Dampf und Glanzfunken
+  function simParticle(c, q, now) {
+    if (q.kind === 'dust') {
+      q.x += q.vx; q.y += q.vy; q.vx *= 0.97; q.r += 0.45; q.life -= 0.018;
+      if (q.life <= 0) return false;
+      c.globalAlpha = q.life * 0.35; c.fillStyle = q.c;
+      c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill();
+      c.globalAlpha = q.life * 0.2; c.beginPath(); c.arc(q.x - q.r * .3, q.y - q.r * .2, q.r * .6, 0, 7); c.fill();
+      return true;
+    }
+    if (q.kind === 'bubble') {
+      q.x += q.vx + Math.sin(now / 300 + q.ph) * 0.25; q.y += q.vy; q.life -= 0.009;
+      if (q.life <= 0) { // Blase platzt
+        for (var k = 0; k < 5; k++) cl.particles.push({ kind: 'mist', x: q.x, y: q.y, vx: Math.cos(k * 1.26) * 1.2, vy: Math.sin(k * 1.26) * 1.2, life: .5, r: 1.2 });
+        return false;
+      }
+      c.globalAlpha = Math.min(1, q.life * 2) * .8;
+      c.strokeStyle = 'rgba(224,242,254,.9)'; c.lineWidth = 1.2; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.stroke();
+      c.fillStyle = 'rgba(186,230,253,.18)'; c.fill();
+      c.strokeStyle = 'rgba(244,114,182,.5)'; c.beginPath(); c.arc(q.x, q.y, q.r * .8, 0.3, 1.6); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.arc(q.x - q.r * .35, q.y - q.r * .4, Math.max(.8, q.r * .22), 0, 7); c.fill();
+      return true;
+    }
+    if (q.kind === 'drop') {
+      q.x += q.vx; q.y += q.vy; q.vy += 0.22; q.life -= 0.01;
+      if (q.y >= q.floor || q.life <= 0) { // Spritzer
+        cl.particles.push({ kind: 'ring', x: q.x, y: q.y, vx: 0, vy: 0, life: 1, r: 2 });
+        for (var m = 0; m < 3; m++) cl.particles.push({ kind: 'mist', x: q.x, y: q.y, vx: (Math.random() - .5) * 2.4, vy: -Math.random() * 1.8, life: .6, r: 1.3 });
+        return false;
+      }
+      var sp = Math.min(2.2, 1 + Math.abs(q.vy) * .15);
+      c.globalAlpha = .9; c.fillStyle = 'rgba(147,197,253,.95)';
+      c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * sp, 0, 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(q.x - q.r * .3, q.y - q.r * .3, q.r * .35, 0, 7); c.fill();
+      return true;
+    }
+    if (q.kind === 'ring') {
+      q.r += 0.7; q.life -= 0.05;
+      if (q.life <= 0) return false;
+      c.globalAlpha = q.life * .7; c.strokeStyle = 'rgba(191,219,254,.95)'; c.lineWidth = 1.4;
+      c.beginPath(); c.ellipse(q.x, q.y, q.r * 1.6, q.r * .55, 0, 0, 7); c.stroke();
+      return true;
+    }
+    if (q.kind === 'mist') {
+      q.x += q.vx; q.y += q.vy; q.vy += 0.12; q.life -= 0.04;
+      if (q.life <= 0) return false;
+      c.globalAlpha = q.life; c.fillStyle = 'rgba(219,234,254,.95)'; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill();
+      return true;
+    }
+    if (q.kind === 'steam') {
+      q.y += q.vy; q.x += Math.sin(now / 250 + q.ph) * 0.5; q.r += 0.25; q.life -= 0.014;
+      if (q.life <= 0) return false;
+      c.globalAlpha = q.life * .28; c.fillStyle = '#ffffff';
+      c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.arc(q.x + q.r * .6, q.y + q.r * .3, q.r * .7, 0, 7); c.fill();
+      return true;
+    }
+    if (q.kind === 'spark') {
+      q.life -= 0.022;
+      if (q.life <= 0) return false;
+      var a = Math.sin(q.life * Math.PI), r = q.r * a;
+      c.globalAlpha = a; c.fillStyle = '#fffbeb';
+      c.beginPath(); c.moveTo(q.x, q.y - r * 2); c.quadraticCurveTo(q.x, q.y, q.x + r * 2, q.y); c.quadraticCurveTo(q.x, q.y, q.x, q.y + r * 2);
+      c.quadraticCurveTo(q.x, q.y, q.x - r * 2, q.y); c.quadraticCurveTo(q.x, q.y, q.x, q.y - r * 2); c.fill();
+      return true;
+    }
+    return false;
+  }
+  function toolScale() { return Math.max(0.55, Math.min(1.4, toolRadius() / 50)); }
   function drawBrush(c, x, y, down) {
-    c.save(); c.translate(x, y); c.rotate(-0.7 + (down ? Math.sin(performance.now() / 50) * 0.12 : 0));
-    var R = brushRadius();
-    c.globalAlpha = 0.18; c.strokeStyle = '#fff6e8'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.globalAlpha = 1;
-    var bw = 26 + state.up.brush * 4;
-    var g = c.createLinearGradient(0, -10, 0, 30); g.addColorStop(0, '#5b3b1d'); g.addColorStop(1, '#2d1c0e');
-    c.fillStyle = g; c.beginPath(); c.moveTo(-bw / 2, 0); c.lineTo(bw / 2, 0); c.lineTo(bw / 2 - 3, -26); c.lineTo(-bw / 2 + 3, -26); c.closePath(); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.25)'; for (var b = -bw / 2 + 4; b < bw / 2 - 2; b += 4) c.fillRect(b, -24, 1.4, 22);
+    var rot = -0.7 + (down ? Math.sin(performance.now() / 50) * 0.12 : 0), sc = toolScale();
+    // Borsten biegen sich gegen die Bewegungsrichtung
+    var vx = down ? (cl.vx || 0) : 0, vy = down ? (cl.vy || 0) : 0;
+    var bend = Math.max(-14, Math.min(14, -(vx * Math.cos(rot) + vy * Math.sin(rot)) * 0.9)) / sc;
+    c.save(); c.translate(x, y);
+    c.globalAlpha = 0.22; c.strokeStyle = '#fff6e8'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(0, 0, toolRadius(), 0, 7); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.rotate(rot); c.scale(sc, sc);
+    var bw = 26 + state.up.brush * 4, spread = down ? 1.25 : 1, n = Math.round(bw / 2.2);
+    c.lineCap = 'round';
+    for (var b = 0; b < n; b++) {
+      var u = n > 1 ? b / (n - 1) - .5 : 0, bx = u * (bw - 6), tipX = bx * spread + bend * (1 - Math.abs(u) * .4), tipY = down ? -2 : 0;
+      c.strokeStyle = b % 3 === 0 ? '#6b4423' : b % 3 === 1 ? '#3b2412' : '#52331a'; c.lineWidth = 2.3;
+      c.beginPath(); c.moveTo(bx, -26); c.quadraticCurveTo(bx + bend * .25, -12, tipX, tipY); c.stroke();
+      c.strokeStyle = 'rgba(214,196,160,.75)'; c.lineWidth = 2; // staubige Spitzen
+      c.beginPath(); c.moveTo(tipX - (tipX - bx) * .12, tipY - 4); c.lineTo(tipX, tipY); c.stroke();
+    }
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(-bw / 2 + 3, -25, bw - 6, 3);
     var m = c.createLinearGradient(-bw / 2, 0, bw / 2, 0); m.addColorStop(0, '#9ca3af'); m.addColorStop(.5, '#f3f4f6'); m.addColorStop(1, '#6b7280');
     c.fillStyle = m; c.fillRect(-bw / 2 + 2, -40, bw - 4, 14);
+    c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(-bw / 2 + 2, -31, bw - 4, 2);
     var w = c.createLinearGradient(-6, 0, 6, 0); w.addColorStop(0, '#b45309'); w.addColorStop(.5, '#f59e0b'); w.addColorStop(1, '#92400e');
     c.fillStyle = w; c.beginPath(); c.moveTo(-7, -40); c.lineTo(7, -40); c.lineTo(5, -110); c.quadraticCurveTo(0, -118, -5, -110); c.closePath(); c.fill();
     c.restore();
   }
   function drawSponge(c, x, y, down) {
-    var R = brushRadius(), t = performance.now();
+    var R = toolRadius(), t = performance.now();
     c.save(); c.translate(x, y);
-    c.globalAlpha = 0.18; c.strokeStyle = '#dbeafe'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.globalAlpha = 1;
+    c.globalAlpha = 0.22; c.strokeStyle = '#dbeafe'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.scale(toolScale(), toolScale());
     c.rotate(-0.25 + (down ? Math.sin(t / 60) * 0.1 : 0));
     var sq = down ? 0.9 + Math.sin(t / 45) * 0.05 : 1;
     c.scale(1 / sq, sq);
@@ -1321,9 +1428,10 @@
     c.restore();
   }
   function drawTowel(c, x, y, down) {
-    var R = brushRadius(), t = performance.now();
+    var R = toolRadius(), t = performance.now();
     c.save(); c.translate(x, y);
-    c.globalAlpha = 0.18; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.globalAlpha = 1;
+    c.globalAlpha = 0.22; c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.scale(toolScale(), toolScale());
     c.rotate(0.2 + (down ? Math.sin(t / 55) * 0.16 : 0));
     c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
     var wv = down ? Math.sin(t / 70) * 3 : 0;
@@ -2416,7 +2524,7 @@
       if (best < 0) return;
       var x = (best % GX) * CELL + 8, y = ((best / GX) | 0) * CELL + 8;
       cl.ptr = { x: x, y: y };
-      brushAt(x, y, 0.9 * brushPower(), brushRadius()); cleanSound(); afterBrush();
+      brushAt(x, y, 0.9 * toolPower(), toolRadius()); cleanSound(); afterBrush();
     });
     $('#washQueue').addEventListener('click', function (e) { var b = e.target.closest('[data-wash]'); if (b) { sfx.click(); openClean(+b.dataset.wash); } });
     $('#washDig').addEventListener('click', function () { sfx.click(); setView('dig'); });
@@ -2472,6 +2580,10 @@
     $('#achList').addEventListener('click', function (e) { var b = e.target.closest('[data-ach]'); if (b) claimAch(b.dataset.ach); });
     setInterval(checkAch, 1500);
     setInterval(checkQuests, 1500);
+    var hudH = function () { var h = $('.hud'); if (h) document.documentElement.style.setProperty('--hud-h', h.offsetHeight + 'px'); };
+    hudH(); window.addEventListener('resize', hudH);
+    $('#brushRange').addEventListener('input', function (e) { state.brushPx = +e.target.value; renderBrushSize(); if (cl && !cl.ptr) cl.ptr = { x: 320, y: 200 }; });
+    $('#brushRange').addEventListener('change', function () { save(); vibrate(8); });
     $('#questList').addEventListener('click', function (e) { var b = e.target.closest('[data-quest]'); if (b) claimQuest(b.dataset.quest); });
     $('#vibBtn').addEventListener('click', function () { state.vib = !state.vib; save(); renderVibBtn(); if (state.vib) vibrate([20, 40, 20]); sfx.click(); });
     $('#boostBtn').addEventListener('click', function () {

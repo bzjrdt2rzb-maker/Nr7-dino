@@ -85,6 +85,12 @@ welche Farben (Normal, Silber, Gold, Regenbogen) du schon gebaut hast.
   oder auf der Levelkarte eine geschaffte Ebene antippen. Wiederholungen geben den halben Bonus.
 - **Erfolge** (Werkstatt): 19 Aufgaben mit Münz-Belohnung. Das Abzeichen am Werkstatt-Tab zeigt, was abholbereit ist.
 - **Tagesbonus:** Einmal am Tag Münzen, 7 Tage in Folge wird er immer größer.
+- **Mitwandernde Park-Leiste:** „Alles einsammeln“ und Turbo-Futter bleiben beim Scrollen oben unter der Kopfleiste.
+- **Pinselgröße:** Nach dem ersten Pinsel-Kauf gibt es beim Waschen einen Regler von fein bis breit (bis zur gekauften Größe).
+  Kleiner arbeitet genauer und kräftiger, größer schneller. Gilt auch für Schwamm und Tuch.
+- **Wasch-Simulation:** Borsten biegen sich gegen die Wischrichtung und haben staubige Spitzen, Staubwolken quellen auf,
+  der Schwamm macht Seifenblasen, die platzen, und Tropfen, die mit Ringen aufspritzen; beim Abtrocknen steigt Dampf auf
+  und trockene Stellen funkeln.
 - **Tagesaufträge** (Werkstatt): jeden Tag 3 neue Aufträge (z. B. Felder graben, Knochen waschen, Ebenen abschließen,
   Münzen im Park einsammeln). Jeder bringt Münzen, alle 3 zusammen eine geschenkte Glitzerkiste.
 - **Vitrine** (Sammelalbum): 8 seltene Fundstücke stecken manchmal im Gestein (Ammonit, Trilobit, Megalodon-Zahn, Dino-Ei,
