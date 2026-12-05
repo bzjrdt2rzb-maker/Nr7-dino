@@ -110,12 +110,12 @@ welche Farben (Normal, Silber, Gold, Regenbogen) du schon gebaut hast.
 
 ## Graben-Extras
 
-- **Spezialwerkzeuge** (Leiste über dem Feld): Hammer (ganzes Feld auf einmal), Spitzhacke (3er-Reihe), Dynamit
-  (3×3 Explosion) und Röntgenbrille (zeigt kurz, wo Funde liegen). Sie haben Ladungen, alle 3 Minuten kommt eine nach.
+- **Spezialwerkzeuge** (Leiste über dem Feld): Hammer (ein Feld mit einem Schlag frei), Spitzhacke (ganze Reihe 2 Schichten tiefer), Dynamit
+  (3×3 komplett frei) und Röntgen (zeigt 4 Sekunden lang alle Funde). Sie haben Ladungen, alle 3 Minuten kommt eine nach.
 - **Wasseradern:** Blau schimmernde Felder müssen erst abgepumpt werden. **Höhlen** bringen 2 Knochen und Münzen auf einmal.
 - **Erdbeben:** Manchmal bebt die Ebene und lockert viele Felder.
 - **Wetter je Fundort** (wechselt alle 20 Minuten): Regen (weicher Boden, aber dreckigere Knochen), Hitze (Abtrocknen doppelt
-  so schnell), Sturm (doppelt so viele Sonderknochen) und mehr.
+  so schnell, mehr Münzen), Schnee (+50 % Münzen), Gewitter (doppelt so viele Sonderknochen).
 - **Goldener Tag:** An manchen Tagen gibt es überall mehr Münzen und Sonderknochen.
 - **Schatzkarte:** 4 Kartenteile im Boden finden, dann wartet ein großer Schatz.
 
