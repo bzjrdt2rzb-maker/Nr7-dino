@@ -19,7 +19,7 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
    Zieh ein Teil an seine Stelle oder tippe erst das Teil und dann die Stelle an. Passt es nicht, gibt es nach zwei
    Versuchen einen Tipp. Ist das Skelett komplett, erwacht der Dino. Doppelte Teile bleiben auf Vorrat für den nächsten Dino derselben Art.
 4. **Tiefer graben:** Ist eine Ebene abgesucht, gibt es einen Bonus und es geht eine Ebene tiefer.
-   Tiefer heißt: härterer Boden, mehr Knochen, häufiger die seltenen Arten, und mehr Dreck auf den Knochen.
+   Tiefer heißt: härterer Boden, mehr Knochen und mehr Dreck auf den Knochen.
 5. **Levelkarte (Tab „Karte“):** Jeder Fundort hat 10 Ebenen, dargestellt als Kreise auf einem geschwungenen Pfad.
    Grüner Kreis mit Nadel = hier gräbst du, gold = geschafft, blau = offen, grau = gesperrt. Ebene 10 ist der große Schatz-Kreis.
    Sterne: 3 für eine komplett abgesuchte Ebene, 1 wenn du vorher weitergegangen bist. Geschaffte Ebenen kannst du jederzeit nochmal spielen.
@@ -39,18 +39,40 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
 
 Beim Graben bekommen die Felder mit jedem Treffer mehr Risse.
 
-| Dino | Teile | Münzen/s | Fundort |
+## Arten und Seltenheit
+
+Jeder Fundort hat 6 eigene Arten, insgesamt 36. Pro Fundort gibt es drei Seltenheitsstufen:
+
+| Stufe | Arten pro Fundort | Chance pro Knochen | Geld |
 | --- | --- | --- | --- |
-| Velociraptor | 4 | 1 | Sandgrube, Roter Canyon |
-| Stegosaurus | 6 | 4 | Sandgrube, Roter Canyon |
-| Triceratops | 8 | 10 | Roter Canyon, Dschungelsumpf, Vulkanhang, Eisgletscher |
-| Tyrannosaurus | 10 | 25 | Dschungelsumpf, Vulkanhang, Eisgletscher, Kristallhöhle |
-| Brachiosaurus | 12 | 60 | Vulkanhang, Eisgletscher, Kristallhöhle |
+| Häufig | 3 | je 20 % (zusammen 60 %) | 1x |
+| Selten | 2 | je 15 % (zusammen 30 %) | 2,5x |
+| Legendär (mit Krone) | 1 | 10 % | 8x |
+
+| Fundort | Häufig | Selten | Legendär |
+| --- | --- | --- | --- |
+| Sandgrube | Sandflitzer, Dünen-Stego, Krümelhorn | Wüsten-Rex, Oasen-Langhals | Pharao-Raptor |
+| Roter Canyon | Felsenhüpfer, Canyon-Stego, Rotkamm-Horn | Klippen-Rex, Schluchten-Langhals | Feuerplatten-Stego |
+| Dschungelsumpf | Farnflitzer, Moos-Stego, Lianenhorn | Sumpf-Rex, Dschungelriese | Smaragd-Horn |
+| Vulkanhang | Aschen-Raptor, Lava-Stego, Gluthorn | Magma-Rex, Rauchhals | Vulkankönig |
+| Eisgletscher | Frostflitzer, Eiszapfen-Stego, Schneehorn | Yeti-Rex, Gletscherhals | Polarlicht-Langhals |
+| Kristallhöhle | Glitzer-Raptor, Quarz-Stego, Amethysthorn | Diamant-Rex, Kristallhals | Prisma-Raptor |
+
+Körperbau und Teile: Raptor 4, Stego 6, Horn (Triceratops) 8, Rex 10, Langhals 12 Teile. Je weiter hinten der
+Fundort, desto mehr verdient die Art.
+
+**Sonderknochen:** Manchmal glitzert ein Knochen in Silber (ca. 12 %), Gold (ca. 5 %) oder Regenbogen (ca. 2 %).
+Ein Sonder-Dino braucht ein ganzes Skelett aus Teilen derselben Art *und* derselben Farbe. Dann verdient er mehr:
+Silber 1,5x, Gold 3x, Regenbogen 5x.
+
+**Sammelalbum:** Im Knochen-Tab zwischen „Lager“ und „Sammelalbum“ umschalten. Das Album zeigt alle 36 Arten nach
+Fundort. Unentdeckte Arten sind „???“, gesichtete als Schatten, fertig gebaute in Farbe. Vier Punkte zeigen,
+welche Farben (Normal, Silber, Gold, Regenbogen) du schon gebaut hast.
 
 ## Technik
 
 Ohne Build-Schritt: `index.html`, `style.css`, `game.js`. Alle Grafiken sind eigene SVGs bzw. Canvas-Zeichnungen.
-Der Spielstand liegt im `localStorage` des Browsers. Ältere Spielstände (mit Energie) werden übernommen.
+Der Spielstand liegt im `localStorage` des Browsers. Ältere Spielstände werden übernommen (die alten fünf Dinos werden passenden neuen Arten zugeordnet).
 
 ## Veröffentlichen (GitHub Pages)
 

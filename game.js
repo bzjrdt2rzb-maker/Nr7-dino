@@ -10,14 +10,48 @@
   var MAX_PENS = 12;
   var METERS_PER_LAYER = 2;
 
-  var SPECIES = {
-    raptor:  { name: 'Velociraptor',  short: 'Raptor',        need: 4,  income: 1,  c: '#ff8a00', a: ['#ffe066', '#ff9500', '#c2410c'], belly: '#fff7c2', acc: '#06b6d4', spot: '#06b6d4', hair: ['#ff4fa3', '#a855f7'] },
-    stego:   { name: 'Stegosaurus',   short: 'Stegosaurus',   need: 6,  income: 4,  c: '#22c55e', a: ['#d9f99d', '#4ade80', '#15803d'], belly: '#f0fdf4', acc: '#f472b6', spot: '#facc15', hair: ['#c084fc', '#7c3aed'] },
-    trice:   { name: 'Triceratops',   short: 'Triceratops',   need: 8,  income: 10, c: '#a855f7', a: ['#e9d5ff', '#a855f7', '#6b21a8'], belly: '#faf5ff', acc: '#f97316', spot: '#f97316', frill: '#fde047', hair: ['#ef4444', '#3b82f6'] },
-    trex:    { name: 'Tyrannosaurus', short: 'T-Rex',         need: 10, income: 25, c: '#ec4899', a: ['#fbcfe8', '#ec4899', '#9d174d'], belly: '#fef9c3', acc: '#3b82f6', spot: '#3b82f6', hair: ['#fef08a', '#eab308'] },
-    brachio: { name: 'Brachiosaurus', short: 'Brachiosaurus', need: 12, income: 60, c: '#0ea5e9', a: ['#bae6fd', '#38bdf8', '#0369a1'], belly: '#f0f9ff', acc: '#0f766e', spot: '#fb923c', hair: ['#fdba74', '#f97316'] }
+  // ---------- Dino-Arten: 6 Fundorte x 6 Arten, drei Seltenheitsstufen ----------
+  var RARITY = [{ name: 'Häufig', w: 20, mult: 1 }, { name: 'Selten', w: 15, mult: 2.5 }, { name: 'Legendär', w: 10, mult: 8 }];
+  var TPL_BASE = { raptor: 1, stego: 3, trice: 6, trex: 15, brachio: 30 };
+  var SITE_MULT = { sand: 1, canyon: 2.5, jungle: 5, volcano: 10, ice: 20, crystal: 40 };
+  var SITE_HUE = { sand: [36, 42], canyon: [14, 48], jungle: [95, 30], volcano: [12, 12], ice: [205, 24], crystal: [275, 24] };
+  var DINO_LIST = {
+    sand:    [['Sandflitzer', 'raptor', 0], ['Dünen-Stego', 'stego', 0], ['Krümelhorn', 'trice', 0], ['Wüsten-Rex', 'trex', 1], ['Oasen-Langhals', 'brachio', 1], ['Pharao-Raptor', 'raptor', 2]],
+    canyon:  [['Felsenhüpfer', 'raptor', 0], ['Canyon-Stego', 'stego', 0], ['Rotkamm-Horn', 'trice', 0], ['Klippen-Rex', 'trex', 1], ['Schluchten-Langhals', 'brachio', 1], ['Feuerplatten-Stego', 'stego', 2]],
+    jungle:  [['Farnflitzer', 'raptor', 0], ['Moos-Stego', 'stego', 0], ['Lianenhorn', 'trice', 0], ['Sumpf-Rex', 'trex', 1], ['Dschungelriese', 'brachio', 1], ['Smaragd-Horn', 'trice', 2]],
+    volcano: [['Aschen-Raptor', 'raptor', 0], ['Lava-Stego', 'stego', 0], ['Gluthorn', 'trice', 0], ['Magma-Rex', 'trex', 1], ['Rauchhals', 'brachio', 1], ['Vulkankönig', 'trex', 2]],
+    ice:     [['Frostflitzer', 'raptor', 0], ['Eiszapfen-Stego', 'stego', 0], ['Schneehorn', 'trice', 0], ['Yeti-Rex', 'trex', 1], ['Gletscherhals', 'brachio', 1], ['Polarlicht-Langhals', 'brachio', 2]],
+    crystal: [['Glitzer-Raptor', 'raptor', 0], ['Quarz-Stego', 'stego', 0], ['Amethysthorn', 'trice', 0], ['Diamant-Rex', 'trex', 1], ['Kristallhals', 'brachio', 1], ['Prisma-Raptor', 'raptor', 2]]
   };
-  var ORDER = ['raptor', 'stego', 'trice', 'trex', 'brachio'];
+  var SPECIES = {}, ORDER = [];
+  (function () {
+    var hsl = function (h, sat, l) { return 'hsl(' + Math.round(((h % 360) + 360) % 360) + ', ' + Math.max(0, Math.min(100, sat)) + '%, ' + l + '%)'; };
+    Object.keys(DINO_LIST).forEach(function (site, si) {
+      DINO_LIST[site].forEach(function (d, i) {
+        var id = site + (i + 1), h = (si * 61 + i * 53 + 18) % 360, nh = SITE_HUE[site][0] + (i - 2.5) * 7, ns = SITE_HUE[site][1];
+        SPECIES[id] = {
+          id: id, name: d[0], short: d[0], tpl: d[1], rarity: d[2], site: site,
+          income: Math.round(TPL_BASE[d[1]] * SITE_MULT[site] * RARITY[d[2]].mult * 10) / 10,
+          c: hsl(h, 85, 58), a: [hsl(h, 95, 80), hsl(h, 88, 58), hsl(h, 75, 32)], belly: hsl(h, 100, 94), acc: hsl(h + 150, 85, 55), spot: hsl(h + 180, 85, 58),
+          frill: hsl(h + 60, 95, 66), hair: [hsl(h + 200, 90, 66), hsl(h + 240, 80, 46)],
+          n: { a: [hsl(nh, ns, 64), hsl(nh, ns, 44), hsl(nh, ns + 5, 22)], belly: hsl(nh, ns - 10, 84), acc: d[2] === 2 ? '#c8961e' : hsl(nh + 20, ns, 30), spot: hsl(nh - 10, ns, 34), frill: hsl(nh + 12, ns + 5, 54) }
+        };
+        ORDER.push(id);
+      });
+    });
+  })();
+  // Sonderfarben: ganzes Skelett in dieser Farbe = Geld-Multiplikator
+  var VARS = { n: { name: 'Normal', mult: 1 }, s: { name: 'Silber', mult: 1.5 }, g: { name: 'Gold', mult: 3 }, r: { name: 'Regenbogen', mult: 5 } };
+  var VAR_KEYS = ['n', 's', 'g', 'r'];
+  function bkey(sp, v) { return v && v !== 'n' ? sp + '|' + v : sp; }
+  function bsp(k) { return String(k).split('|')[0]; }
+  function bvar(k) { return String(k).split('|')[1] || 'n'; }
+  function spec(k) { return SPECIES[bsp(k)]; }
+  function skel(k) { return SKEL[spec(k).tpl]; }
+  function dinoName(k) { var v = bvar(k); return (v !== 'n' ? VARS[v].name + '-' : '') + spec(k).name; }
+  function dinoIncome(k) { return spec(k).income * VARS[bvar(k)].mult; }
+  function rollVar() { var r = Math.random(); return r < 0.02 ? 'r' : r < 0.07 ? 'g' : r < 0.19 ? 's' : 'n'; }
+  var OLD_SPECIES = { raptor: 'sand1', stego: 'sand2', trice: 'canyon3', trex: 'volcano4', brachio: 'volcano5' };
 
   // ---------- Echte Skelettteile ----------
   // Grundformen (Koordinaten wie die Dino-Zeichnung): S = Fläche, H = Loch, B = Röhrenknochen, V = Wirbelkette, R = Rippe/Bogen
@@ -79,21 +113,23 @@
       { id: 'tail2', name: 'Schwanzspitze', shape: 'vertebra', g: [['V', [19, 65, 13, 63, 7, 59], 3]] }
     ]
   };
-  ORDER.forEach(function (k) { SPECIES[k].need = SKEL[k].length; });
-  function partDef(k, id) { var a = SKEL[k]; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return a[0]; }
-  var BONE_OUT = '#5c4526';
-  function primSVG(p, pass) {
-    var o = pass === 'o', col = o ? BONE_OUT : 'url(#boneFill)', i, s = '';
+  ORDER.forEach(function (k) { spec(k).need = skel(k).length; });
+  function partDef(k, id) { var a = skel(k); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return a[0]; }
+  var BONE_OUT = '#5c4526', VAR_OUT = { n: '#5c4526', s: '#475569', g: '#854d0e', r: '#6b21a8' };
+  function primSVG(p, pass, v) {
+    v = v || 'n';
+    var BONE_OUT = VAR_OUT[v], fillU = 'url(#boneFill' + (v !== 'n' ? '-' + v : '') + ')';
+    var o = pass === 'o', col = o ? BONE_OUT : fillU, i, s = '';
     if (p[0] === 'S') return '<path d="' + p[1] + '" fill="' + col + '"' + (o ? ' stroke="' + BONE_OUT + '" stroke-width="2.6" stroke-linejoin="round"' : '') + '/>';
     if (p[0] === 'H') return o ? '' : '<circle cx="' + p[1] + '" cy="' + p[2] + '" r="' + p[3] + '" fill="#4a3720"/>';
-    if (p[0] === 'R') return '<path d="' + p[1] + '" fill="none" stroke="' + (o ? BONE_OUT : '#f2e6c6') + '" stroke-width="' + (p[2] + (o ? 2.4 : 0)) + '" stroke-linecap="round"/>';
+    if (p[0] === 'R') return '<path d="' + p[1] + '" fill="none" stroke="' + (o ? BONE_OUT : fillU) + '" stroke-width="' + (p[2] + (o ? 2.4 : 0)) + '" stroke-linecap="round"/>';
     if (p[0] === 'B') {
-      var w = p[5] + (o ? 2.6 : 0), r = p[5] * 0.72 + (o ? 1.3 : 0), c = o ? BONE_OUT : '#f2e6c6';
+      var w = p[5] + (o ? 2.6 : 0), r = p[5] * 0.72 + (o ? 1.3 : 0), c = o ? BONE_OUT : fillU;
       return '<path d="M' + p[1] + ' ' + p[2] + 'L' + p[3] + ' ' + p[4] + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>' +
         '<circle cx="' + p[1] + '" cy="' + p[2] + '" r="' + r + '" fill="' + c + '"/><circle cx="' + p[3] + '" cy="' + p[4] + '" r="' + r + '" fill="' + c + '"/>';
     }
     if (p[0] === 'V') {
-      var pts = p[1], w2 = p[2] + (o ? 2.6 : 0), c2 = o ? BONE_OUT : '#f2e6c6', d = '';
+      var pts = p[1], w2 = p[2] + (o ? 2.6 : 0), c2 = o ? BONE_OUT : fillU, d = '';
       for (i = 0; i < pts.length; i += 2) d += (i ? 'L' : 'M') + pts[i] + ' ' + pts[i + 1];
       s = '<path d="' + d + '" fill="none" stroke="' + c2 + '" stroke-width="' + w2 + '" stroke-linecap="round" stroke-linejoin="round"/>';
       for (i = 0; i < pts.length; i += 2) s += '<circle cx="' + pts[i] + '" cy="' + pts[i + 1] + '" r="' + (p[2] * 0.66 + (o ? 1.3 : 0)) + '" fill="' + c2 + '"/>';
@@ -106,33 +142,33 @@
     return '';
   }
   function partInner(k, id, ghost) {
-    var g = partDef(k, id).g;
-    return g.map(function (p) { return primSVG(p, 'o'); }).join('') + (ghost ? '' : g.map(function (p) { return primSVG(p, 'f'); }).join(''));
+    var g = partDef(k, id).g, v = bvar(k);
+    return g.map(function (p) { return primSVG(p, 'o', v); }).join('') + (ghost ? '' : g.map(function (p) { return primSVG(p, 'f', v); }).join(''));
   }
   function ownedCount(k, id) { return (state.parts[k] && state.parts[k][id]) || 0; }
   function isBuilt(k, id) { return !!(state.built[k] && state.built[k][id]); }
-  function isComplete(k) { return SKEL[k].every(function (p) { return isBuilt(k, p.id); }); }
-  function placeable(k) { return SKEL[k].filter(function (p) { return !isBuilt(k, p.id) && ownedCount(k, p.id) > 0; }); }
-  function hasPart(k, id) { return isBuilt(k, id) || ownedCount(k, id) > 0 || state.dirty.some(function (d) { return d.sp === k && d.part === id; }); }
+  function isComplete(k) { return skel(k).every(function (p) { return isBuilt(k, p.id); }); }
+  function placeable(k) { return skel(k).filter(function (p) { return !isBuilt(k, p.id) && ownedCount(k, p.id) > 0; }); }
+  function hasPart(k, id) { return isBuilt(k, id) || ownedCount(k, id) > 0 || state.dirty.some(function (d) { return bkey(d.sp, d.v) === k && d.part === id; }); }
+  function activeKeys() {
+    var seen = {}, out = [];
+    var add = function (k) { if (!seen[k] && SPECIES[bsp(k)]) { seen[k] = 1; out.push(k); } };
+    Object.keys(state.built).forEach(function (k) { if (Object.keys(state.built[k]).length) add(k); });
+    Object.keys(state.parts).forEach(function (k) { if (Object.keys(state.parts[k]).some(function (p) { return state.parts[k][p] > 0; })) add(k); });
+    state.dirty.forEach(function (d) { add(bkey(d.sp, d.v)); });
+    return out.sort(function (a, b) { return ORDER.indexOf(bsp(a)) - ORDER.indexOf(bsp(b)) || VAR_KEYS.indexOf(bvar(a)) - VAR_KEYS.indexOf(bvar(b)); });
+  }
   function randomPart(k) {
     var w = {};
-    SKEL[k].forEach(function (p) { w[p.id] = hasPart(k, p.id) ? 1 : 4; });
+    skel(k).forEach(function (p) { w[p.id] = hasPart(k, p.id) ? 1 : 4; });
     return pick(w);
   }
-  function partLabel(k, id) { return SPECIES[k].short + ': ' + partDef(k, id).name; }
-  // Natürliche Farben für den Normal-Modus (bunt + Frisuren + Glubschaugen gibt es nur im BWÄ-Modus)
-  var NATURAL = {
-    raptor:  { a: ['#d6a35c', '#a0703a', '#5c3a1a'], belly: '#efd9a8', acc: '#5c3a1a', spot: '#7a4e26' },
-    stego:   { a: ['#a8b86a', '#6f8a3a', '#3b4a1e'], belly: '#dfe6b8', acc: '#b4683a', spot: '#4f6328' },
-    trice:   { a: ['#c9a27a', '#8f6a46', '#4e3522'], belly: '#ecdcc2', acc: '#7a4a2a', spot: '#6b4a30', frill: '#b8865a' },
-    trex:    { a: ['#9c8662', '#6b583c', '#33291b'], belly: '#d8c9a6', acc: '#3d3122', spot: '#4a3d2a' },
-    brachio: { a: ['#93a89a', '#5f7a6a', '#2f4238'], belly: '#d4e0d6', acc: '#2f4238', spot: '#4a6255' }
-  };
+  function partLabel(k, id) { return dinoName(k) + ': ' + partDef(k, id).name; }
   function bwOn() { return !!(state && state.gfx === 'bwae'); }
   function look(k) {
-    var s = SPECIES[k];
+    var s = spec(k);
     if (bwOn()) return { a: s.a, belly: s.belly, acc: s.acc, spot: s.spot, frill: s.frill, ps: '#be185d', ph: '#fce7f3', sp: '#fbcfe8' };
-    var n = NATURAL[k];
+    var n = s.n;
     return { a: n.a, belly: n.belly, acc: n.acc, spot: n.spot, frill: n.frill, ps: '#5a3a1a', ph: '#f3dcb5', sp: '#efe3c8' };
   }
 
@@ -142,14 +178,15 @@
 
   // Fundorte: jeder geht endlos tief. Der nächste öffnet sich, wenn der vorige tief genug ist.
   var SITES = {
-    sand:    { name: 'Sandgrube',    soil: 'Sand',  desc: 'Weicher Sand, flache Schichten. Raptoren und Stegosaurier.', depth: [1, 2], w: { raptor: 7, stego: 3 },            coins: [4, 10],   bonus: 15,  unlock: null },
-    canyon:  { name: 'Roter Canyon', soil: 'Fels',  desc: 'Harter roter Fels. Hier liegen Triceratops-Knochen.',        depth: [2, 3], w: { raptor: 2, stego: 4, trice: 4 }, coins: [15, 35],  bonus: 60,  unlock: { site: 'sand', layer: 4 } },
-    jungle:  { name: 'Dschungelsumpf', soil: 'Schlamm', desc: 'Matschiger Sumpf unter Riesenfarnen. Viele Triceratops, erste T-Rex-Spuren.', depth: [2, 3], w: { stego: 3, trice: 4, trex: 2 }, coins: [30, 70], bonus: 120, unlock: { site: 'canyon', layer: 5 } },
-    volcano: { name: 'Vulkanhang',   soil: 'Asche', desc: 'Tiefe Asche. Tyrannosaurus und Brachiosaurus.',               depth: [2, 4], w: { trice: 2, trex: 4, brachio: 3 }, coins: [50, 120], bonus: 200, unlock: { site: 'jungle', layer: 5 } },
-    ice:     { name: 'Eisgletscher', soil: 'Eis', desc: 'Uraltes Gletschereis. Darin stecken T-Rex und Brachiosaurus.', depth: [3, 4], w: { trice: 1, trex: 4, brachio: 4 }, coins: [80, 180], bonus: 320, unlock: { site: 'volcano', layer: 5 } },
-    crystal: { name: 'Kristallhöhle', soil: 'Kristall', desc: 'Funkelnde Höhle tief im Berg. Die meisten Brachiosaurus-Knochen.', depth: [3, 5], w: { trex: 3, brachio: 6 }, coins: [120, 260], bonus: 500, unlock: { site: 'ice', layer: 5 } }
+    sand:    { name: 'Sandgrube',    soil: 'Sand',  desc: 'Weicher Sand, flache Schichten.', depth: [1, 2], w: { raptor: 7, stego: 3 },            coins: [4, 10],   bonus: 15,  unlock: null },
+    canyon:  { name: 'Roter Canyon', soil: 'Fels',  desc: 'Harter roter Fels.',        depth: [2, 3], w: { raptor: 2, stego: 4, trice: 4 }, coins: [15, 35],  bonus: 60,  unlock: { site: 'sand', layer: 4 } },
+    jungle:  { name: 'Dschungelsumpf', soil: 'Schlamm', desc: 'Matschiger Sumpf unter Riesenfarnen.', depth: [2, 3], w: { stego: 3, trice: 4, trex: 2 }, coins: [30, 70], bonus: 120, unlock: { site: 'canyon', layer: 5 } },
+    volcano: { name: 'Vulkanhang',   soil: 'Asche', desc: 'Tiefe Asche, heiße Funde.',               depth: [2, 4], w: { trice: 2, trex: 4, brachio: 3 }, coins: [50, 120], bonus: 200, unlock: { site: 'jungle', layer: 5 } },
+    ice:     { name: 'Eisgletscher', soil: 'Eis', desc: 'Uraltes Gletschereis.', depth: [3, 4], w: { trice: 1, trex: 4, brachio: 4 }, coins: [80, 180], bonus: 320, unlock: { site: 'volcano', layer: 5 } },
+    crystal: { name: 'Kristallhöhle', soil: 'Kristall', desc: 'Funkelnde Höhle tief im Berg.', depth: [3, 5], w: { trex: 3, brachio: 6 }, coins: [120, 260], bonus: 500, unlock: { site: 'ice', layer: 5 } }
   };
   var SITE_ORDER = ['sand', 'canyon', 'jungle', 'volcano', 'ice', 'crystal'];
+  SITE_ORDER.forEach(function (k) { SITES[k].desc += ' Eigene Arten: ' + ORDER.filter(function (id) { return SPECIES[id].site === k; }).map(function (id) { return SPECIES[id].name; }).join(', ') + '.'; SITES[k].w = {}; ORDER.forEach(function (id) { if (SPECIES[id].site === k) SITES[k].w[id] = RARITY[SPECIES[id].rarity].w; }); });
   var LEVELS = 10; // Ebenen pro Fundort
 
   var UPGRADES = {
@@ -183,28 +220,32 @@
 
   // ---------- Dino-Zeichnungen (Seitenansicht, Blick nach rechts, viewBox 160x110) ----------
   function buildDinoDefs() {
-    var html = '';
-    ORDER.forEach(function (k) {
-      var n = NATURAL[k];
-      html += '<linearGradient id="d-' + k + '-na" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + n.a[0] + '"/><stop offset=".55" stop-color="' + n.a[1] + '"/><stop offset="1" stop-color="' + n.a[2] + '"/></linearGradient>' +
-              '<linearGradient id="d-' + k + '-nb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + n.a[1] + '"/><stop offset="1" stop-color="' + n.a[2] + '"/></linearGradient>';
-    });
+    var html = '', lg = function (id, stops, x2) {
+      return '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (x2 ? 1 : 0) + '" y2="' + (x2 ? 0 : 1) + '">' + stops.map(function (c, i) { return '<stop offset="' + (i / (stops.length - 1)).toFixed(2) + '" stop-color="' + c + '"/>'; }).join('') + '</linearGradient>';
+    };
     ORDER.forEach(function (k) {
       var s = SPECIES[k];
-      html += '<linearGradient id="d-' + k + '-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + s.a[0] + '"/><stop offset=".55" stop-color="' + s.a[1] + '"/><stop offset="1" stop-color="' + s.a[2] + '"/></linearGradient>' +
-              '<linearGradient id="d-' + k + '-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + s.a[1] + '"/><stop offset="1" stop-color="' + s.a[2] + '"/></linearGradient>';
+      html += lg('d-' + k + '-na', s.n.a) + lg('d-' + k + '-nb', [s.n.a[1], s.n.a[2]]) + lg('d-' + k + '-a', s.a) + lg('d-' + k + '-b', [s.a[1], s.a[2]]);
+      html += '<linearGradient id="d-' + k + '-h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + s.hair[0] + '"/><stop offset="1" stop-color="' + s.hair[1] + '"/></linearGradient>';
     });
-    ORDER.forEach(function (k) {
-      var h = SPECIES[k].hair;
-      html += '<linearGradient id="d-' + k + '-h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + h[0] + '"/><stop offset="1" stop-color="' + h[1] + '"/></linearGradient>';
-    });
-    html += '<linearGradient id="boneFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e2cf9f"/></linearGradient>';
+    var RB = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7'];
+    html += lg('d-v-s-a', ['#ffffff', '#cbd5e1', '#64748b']) + lg('d-v-s-b', ['#cbd5e1', '#475569']) +
+            lg('d-v-g-a', ['#fff7c2', '#facc15', '#a16207']) + lg('d-v-g-b', ['#facc15', '#854d0e']) +
+            lg('d-v-r-a', RB, true) + lg('d-v-r-b', RB.map(function (c) { return c; }).reverse(), true);
+    var us = function (id, stops, hor) {
+      return '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="' + (hor ? 0 : -18) + '" x2="' + (hor ? 160 : 0) + '" y2="' + (hor ? 0 : 110) + '">' +
+        stops.map(function (c, i) { return '<stop offset="' + (i / (stops.length - 1)).toFixed(2) + '" stop-color="' + c + '"/>'; }).join('') + '</linearGradient>';
+    };
+    html += us('boneFill', ['#fffaf0', '#f2e6c6', '#e2cf9f']) + us('boneFill-s', ['#ffffff', '#e2e8f0', '#94a3b8']) +
+            us('boneFill-g', ['#fff7c2', '#fcd34d', '#d97706']) + us('boneFill-r', ['#fca5a5', '#fdba74', '#fde047', '#86efac', '#93c5fd', '#d8b4fe'], true);
     html += '<linearGradient id="d-horn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbeb"/><stop offset="1" stop-color="#d6c39a"/></linearGradient>';
     $('#dinoDefs').innerHTML = html;
   }
 
   function dinoSVG(k, extraClass) {
-    var bw = bwOn(), s = look(k), A = 'url(#d-' + k + (bw ? '-a)' : '-na)'), B = 'url(#d-' + k + (bw ? '-b)' : '-nb)'), o = s.a[2];
+    var sp = bsp(k), vv = bvar(k), tpl = spec(k).tpl;
+    var bw = bwOn(), s = look(k), A = 'url(#d-' + sp + (bw ? '-a)' : '-na)'), B = 'url(#d-' + sp + (bw ? '-b)' : '-nb)'), o = s.a[2];
+    if (vv !== 'n') { A = 'url(#d-v-' + vv + '-a)'; B = 'url(#d-v-' + vv + '-b)'; o = VAR_OUT[vv]; }
     var fun = function (x) { return bw ? x : ''; };
     var gogN = 0;
     var st = ' stroke="' + o + '" stroke-width="2.2" stroke-linejoin="round"';
@@ -219,11 +260,11 @@
       return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" stroke="' + o + '" stroke-width="1.4"/><circle cx="' + (x + r * 0.25) + '" cy="' + (y + r * 0.1) + '" r="' + (r * 0.58) + '" fill="#1c1917"/><circle cx="' + (x + r * 0.5) + '" cy="' + (y - r * 0.25) + '" r="' + (r * 0.24) + '" fill="#fff"/>';
     };
     var cheek = function (x, y) { return !bw ? '' : '<ellipse cx="' + x + '" cy="' + y + '" rx="4" ry="2.6" fill="#ff6fae" opacity=".6"/>'; };
-    var H = 'url(#d-' + k + '-h)';
+    var H = 'url(#d-' + sp + '-h)';
     var TONGUE = function (d) { return '<path d="' + d + '" fill="#ff5c93" stroke="#9d174d" stroke-width="1.2" stroke-linejoin="round"/>'; };
     var shadow = '<ellipse cx="80" cy="104" rx="56" ry="5" fill="#000" opacity=".22"/>';
     var body = '';
-    if (k === 'raptor') {
+    if (tpl === 'raptor') {
       body =
         '<path d="M66 54C48 50 26 42 6 28c14 20 34 32 60 38Z" fill="' + A + '"' + st + '/>' +
         '<path d="M72 60c-4 12-8 22-4 34l-8 7h16l-1-7c4-11 8-22 8-34Z" fill="' + B + '"' + st + '/>' +
@@ -240,7 +281,7 @@
         fun(eye(117, 22, 3.6)) + cheek(133, 30) + eye(126, 24) +
         fun('<path d="M128 34c3-4 7-4 9-1 2-3 6-3 9 1-3 4-7 2-9-1-2 3-6 5-9 1Z" fill="#3b1d0e"/>') +
         '<path d="M68 44c8-4 18-5 26-2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".45"/>';
-    } else if (k === 'stego') {
+    } else if (tpl === 'stego') {
       var plates = '';
       [[50, 50, 14], [62, 42, 18], [76, 37, 20], [91, 36, 20], [105, 40, 16], [116, 47, 12]].forEach(function (p) {
         plates += '<path d="M' + (p[0] - 7) + ' ' + (p[1] + 6) + 'L' + p[0] + ' ' + (p[1] - p[2]) + 'L' + (p[0] + 7) + ' ' + (p[1] + 6) + 'Z" fill="' + s.acc + '" stroke="' + s.ps + '" stroke-width="2" stroke-linejoin="round"/>' +
@@ -260,7 +301,7 @@
         fun('<path d="M124 50a4 4 0 0 1 5-2M132 49a4 4 0 0 1 5 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".75"/>') +
         '<path d="M133 73q4 3 8 0" fill="none" stroke="' + o + '" stroke-width="1.6" stroke-linecap="round"/>' +
         cheek(136, 70) + eye(131, 66, 4.2) + fun(TONGUE('M139 74q1 9 6 8t1-8Z'));
-    } else if (k === 'trice') {
+    } else if (tpl === 'trice') {
       body =
         '<path d="M50 60C36 58 22 54 8 50c10 12 24 20 42 22Z" fill="' + A + '"' + st + '/>' +
         '<path d="M52 74h13v26H50ZM94 74h13v26H92Z" fill="' + B + '"' + st + '/>' +
@@ -281,7 +322,7 @@
         cheek(136, 63) + eye(130, 58) +
         fun('<path d="M130 66c-9-5-11-12-6-15 2-1 5 0 6 2 1-2 4-3 6-2 5 3 3 10-6 15Z" fill="#ff4fa3" fill-opacity=".8" stroke="#9d174d" stroke-width="1.4"/><path d="M124 56 108 50" stroke="#9d174d" stroke-width="1.6"/>') +
         fun(TONGUE('M144 65q1 8 6 7t0-8Z'));
-    } else if (k === 'trex') {
+    } else if (tpl === 'trex') {
       body =
         '<path d="M62 58C42 56 20 60 4 70c20-2 38 0 58 4Z" fill="' + A + '"' + st + '/>' +
         '<path d="M64 66c-6 12-8 22-6 30l-8 6h18l-1-6c2-8 6-18 8-28Z" fill="' + B + '"' + st + '/>' +
@@ -298,7 +339,7 @@
         fun('<path d="M108 20c-8-16 10-28 28-20 9 4 10 13 3 15 0-7-9-11-16-8-7 3-9 9-15 13Z" fill="' + H + '" stroke="#a16207" stroke-width="1.8" stroke-linejoin="round"/>') +
         fun('<path d="M116 10c5-5 12-6 17-3M113 15c3-3 6-4 9-4" fill="none" stroke="#fffbe0" stroke-width="1.6" stroke-linecap="round"/>') +
         fun(eye(122, 22, 3.8)) + cheek(140, 33) + eye(132, 24) + fun(TONGUE('M143 43q1 13 7 11t0-11Z'));
-    } else if (k === 'brachio') {
+    } else if (tpl === 'brachio') {
       body =
         '<path d="M42 72C28 72 16 66 6 58c8 14 20 22 36 24Z" fill="' + A + '"' + st + '/>' +
         '<path d="M48 80h13v20H46ZM92 80h13v20H90Z" fill="' + B + '"' + st + '/>' +
@@ -315,7 +356,16 @@
         '<path d="M130 15q4 2 7 -1" fill="none" stroke="' + o + '" stroke-width="1.5" stroke-linecap="round"/>' +
         cheek(131, 14) + eye(124, 11, 4.2) + fun(TONGUE('M134 15q1 7 5 6t0-6Z'));
     }
-    return '<svg class="dino-svg ' + (extraClass || '') + '" viewBox="0 -18 160 128" aria-hidden="true">' + shadow + body + '</svg>';
+    var CROWN = { raptor: [121, 6], stego: [130, 48], trice: [119, 15], trex: [126, 4], brachio: [122, -10] };
+    if (spec(k).rarity === 2) {
+      var cx = CROWN[tpl][0], cy = CROWN[tpl][1];
+      body += '<path d="M' + (cx - 9) + ' ' + (cy + 5) + 'l-2-11 6 5 5-8 5 8 6-5-2 11Z" fill="#facc15" stroke="#92400e" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<circle cx="' + cx + '" cy="' + (cy + 1) + '" r="1.8" fill="#ef4444"/><path d="M' + (cx - 9) + ' ' + (cy + 5) + 'h18" stroke="#fde68a" stroke-width="1.2"/>';
+    }
+    if (vv !== 'n') body += '<g class="sparks" fill="#fff">' + [[30, 30], [70, 26], [112, 60], [52, 86]].map(function (p, i) {
+      return '<path style="animation-delay:' + (-i * 0.4) + 's" d="M' + p[0] + ' ' + (p[1] - 5) + 'l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4Z"/>';
+    }).join('') + '</g>';
+    return '<svg class="dino-svg v-' + vv + (spec(k).rarity === 2 ? ' legend' : '') + ' ' + (extraClass || '') + '" viewBox="0 -18 160 128" aria-hidden="true">' + shadow + body + '</svg>';
   }
 
   // ---------- Spielstand ----------
@@ -329,7 +379,7 @@
       layer: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       max: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       stars: { sand: {}, canyon: {}, jungle: {}, volcano: {}, ice: {}, crystal: {} },
-      fields: {}, bones: bones, parts: {}, built: {}, dirty: [], nextId: 1,
+      fields: {}, bones: bones, parts: {}, built: {}, album: {}, seen: {}, speciesV: 1, dirty: [], nextId: 1,
       pens: [{ dino: null, level: 1, stored: 0 }],
       sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0 }
     };
@@ -343,20 +393,36 @@
       s = { v: 2, coins: s.coins || 0, lastTs: s.lastTs || Date.now(), up: { shovel: (s.up && s.up.shovel) || 0, brush: 0, detector: (s.up && s.up.detector) || 0 },
             sites: s.sites || f.sites, site: s.site || 'sand', bones: s.bones || f.bones, pens: s.pens || f.pens, sound: s.sound !== false, stats: f.stats };
     }
-    var noMap = !s.max;
+    var noMap = !s.max, oldSp = !s.speciesV;
+    if (!s.album) s.album = {};
+    if (!s.seen) s.seen = {};
     Object.keys(f).forEach(function (k) { if (s[k] === undefined) s[k] = f[k]; });
+    if (oldSp) { // alte fünf Arten auf die neuen Fundort-Arten übertragen
+      var mapK = function (k) { var b = String(k).split('|'); return (OLD_SPECIES[b[0]] || b[0]) + (b[1] ? '|' + b[1] : ''); };
+      ['bones', 'parts', 'built'].forEach(function (f) {
+        if (!s[f]) return; var o = {};
+        Object.keys(s[f]).forEach(function (k) { o[mapK(k)] = s[f][k]; }); s[f] = o;
+      });
+      (s.dirty || []).forEach(function (d) { d.sp = mapK(d.sp); });
+      Object.keys(s.fields || {}).forEach(function (fk) { var fl = s.fields[fk]; if (fl && fl.tiles) fl.tiles.forEach(function (t) { if (t.item && t.item.sp) t.item.sp = mapK(t.item.sp); }); });
+      (s.pens || []).forEach(function (p) { if (p.dino) { p.dino = mapK(p.dino); s.album[p.dino] = true; s.seen[bsp(p.dino)] = true; } });
+      s.speciesV = 1;
+    }
+    (s.pens || []).forEach(function (p) { if (p.dino && !SPECIES[bsp(p.dino)]) p.dino = null; });
+    s.dirty = (s.dirty || []).filter(function (d) { return SPECIES[d.sp]; });
     ORDER.forEach(function (k) { if (typeof s.bones[k] !== 'number') s.bones[k] = 0; });
     var oldBones = !s.partsV;
     s.partsV = 1;
     ORDER.forEach(function (k) {
       if (!s.parts[k]) s.parts[k] = {};
       if (!s.built[k]) s.built[k] = {};
+      if (s.parts[k] && Object.keys(s.parts[k]).length) s.seen[k] = true;
       if (oldBones && s.bones[k] > 0) { // alte Knochen-Anzahl auf echte Teile verteilen
-        for (var c = 0; c < s.bones[k]; c++) { var id = SKEL[k][c % SKEL[k].length].id; s.parts[k][id] = (s.parts[k][id] || 0) + 1; }
+        for (var c = 0; c < s.bones[k]; c++) { var id = skel(k)[c % skel(k).length].id; s.parts[k][id] = (s.parts[k][id] || 0) + 1; }
         s.bones[k] = 0;
       }
     });
-    var anyPart = function (k) { return SKEL[k][rnd(0, SKEL[k].length - 1)]; };
+    var anyPart = function (k) { return skel(k)[rnd(0, skel(k).length - 1)]; };
     s.dirty.forEach(function (d) { if (!d.part) { var p = anyPart(d.sp); d.part = p.id; } });
     Object.keys(s.fields || {}).forEach(function (fk) {
       var fl = s.fields[fk]; if (!fl || !fl.tiles) return;
@@ -387,9 +453,9 @@
   function power() { return 1 + state.up.shovel; }
   function brushRadius() { return 46 + 8 * state.up.brush; }
   function brushPower() { return 1 + 0.3 * state.up.brush; }
-  function penIncome(p) { return p.dino ? SPECIES[p.dino].income * (1 + 0.6 * (p.level - 1)) : 0; }
+  function penIncome(p) { return p.dino ? dinoIncome(p.dino) * (1 + 0.6 * (p.level - 1)) : 0; }
   function penCap(p) { return penIncome(p) * PEN_CAP_SECONDS; }
-  function penUpCost(p) { return Math.round(SPECIES[p.dino].income * 45 * Math.pow(1.9, p.level - 1)); }
+  function penUpCost(p) { return Math.round(dinoIncome(p.dino) * 45 * Math.pow(1.9, p.level - 1)); }
   function buildCost() { return Math.round(80 * Math.pow(2.6, state.pens.length - 1)); }
   function totalIncome() { return state.pens.reduce(function (s, p) { return s + penIncome(p); }, 0); }
   function freePen() { for (var i = 0; i < state.pens.length; i++) if (!state.pens[i].dino) return i; return -1; }
@@ -403,11 +469,10 @@
     if (lo > hi) lo = hi;
     for (i = 0; i < cells; i++) { var d = rnd(lo, hi); tiles.push({ d: d, max: d, item: null }); }
     // Je tiefer, desto häufiger die selteneren Arten des Fundorts
-    var w = {}, rank = 0;
-    Object.keys(S.w).forEach(function (k) { w[k] = S.w[k] * (1 + 0.2 * (n - 1) * rank); rank++; });
+    var w = S.w; // 3 häufige je 20 %, 2 seltene je 15 %, 1 legendäre 10 %
     var spots = shuffle(Array.from({ length: cells }, function (_, j) { return j; }));
     var items = [], nb = Math.min(8, 5 + Math.floor(n / 4)), sc = depthScale(n);
-    for (i = 0; i < nb; i++) { var sp = pick(w), pt = partDef(sp, randomPart(sp)); items.push({ t: 'bone', sp: sp, part: pt.id, shape: pt.shape }); }
+    for (i = 0; i < nb; i++) { var sp = pick(w), v = rollVar(), bk = bkey(sp, v), pt = partDef(bk, randomPart(bk)); items.push({ t: 'bone', sp: sp, v: v, part: pt.id, shape: pt.shape }); }
     for (i = 0; i < 3; i++) items.push({ t: 'coin', n: Math.round(rnd(S.coins[0], S.coins[1]) * sc) });
     if (n % 2 === 1 || Math.random() < 0.5) items.push({ t: 'amber', n: Math.round(S.coins[1] * 3 * sc) });
     for (i = 0; i < 3; i++) items.push({ t: 'stone' });
@@ -578,7 +643,7 @@
     $('#depthSub').textContent = (n * METERS_PER_LAYER) + ' m · ' + SITES[state.site].name;
     var dirty = state.dirty.length;
     var db = $('#digBadge'); db.hidden = !dirty; db.textContent = dirty;
-    var ready = ORDER.filter(function (k) { return placeable(k).length > 0 || (isComplete(k) && freePen() >= 0); }).length;
+    var ready = activeKeys().filter(function (k) { return placeable(k).length > 0 || (isComplete(k) && freePen() >= 0); }).length;
     var bb = $('#boneBadge'); bb.hidden = !ready; bb.textContent = ready;
     var full = state.pens.filter(function (p) { return p.dino && p.stored >= penCap(p) * 0.999; }).length;
     var pb = $('#parkBadge'); pb.hidden = !full; pb.textContent = full;
@@ -586,7 +651,7 @@
 
   // ---------- Grabung ----------
   function itemName(it) {
-    if (it.t === 'bone') return partLabel(it.sp, it.part) + (it.dirty ? ' (schmutzig)' : '');
+    if (it.t === 'bone') return partLabel(bkey(it.sp, it.v), it.part) + (it.dirty ? ' (schmutzig)' : '');
     if (it.t === 'coin') return it.n + ' Münzen';
     if (it.t === 'amber') return 'Bernstein, ' + it.n + ' Münzen wert';
     return 'Gestein';
@@ -600,7 +665,7 @@
   function itemHTML(it) {
     var sym = { bone: 'g-bone', coin: 'g-coin', amber: 'g-amber', stone: 'g-stone' }[it.t];
     var cls = it.dirty ? 'item dirty' : 'item taken';
-    return '<span class="' + cls + '">' + icon(sym) + (it.t === 'bone' ? '<i class="tint" style="background:' + SPECIES[it.sp].c + '"></i>' : '') +
+    return '<span class="' + cls + (it.v && it.v !== 'n' ? ' v-' + it.v : '') + '">' + icon(sym) + (it.t === 'bone' ? '<i class="tint" style="background:' + spec(it.sp).c + '"></i>' : '') +
       (it.dirty ? '<i class="brush-hint">' + icon('i-brush') + '</i>' : '') + '</span>';
   }
   var CRACKS = [
@@ -724,11 +789,13 @@
     if (!it) return;
     if (it.t === 'bone') {
       it.dirty = true;
-      var entry = { id: state.nextId++, sp: it.sp, part: it.part, shape: it.shape, site: f.site, layer: f.layer, field: f.id, i: i };
+      var entry = { id: state.nextId++, sp: it.sp, v: it.v || 'n', part: it.part, shape: it.shape, site: f.site, layer: f.layer, field: f.id, i: i };
+      state.seen[it.sp] = true;
+      if (entry.v !== 'n') { setTimeout(function () { sfx.fanfare(); toast(VARS[entry.v].name + '-Knochen gefunden! Ein ganzes ' + VARS[entry.v].name + '-Skelett bringt ' + VARS[entry.v].mult + 'x Geld.', 'i-sparkle'); }, 300); }
       state.dirty.push(entry);
       updateTile(el, t, i);
       sfx.bone(); vibrate(20);
-      floaty(el, partLabel(it.sp, it.part) + '!', 'gold');
+      floaty(el, partLabel(bkey(it.sp, it.v), it.part) + '!', 'gold');
       if (!pendingClean) pendingClean = entry.id;
       bump($('.tab[data-view="dig"]'));
       return;
@@ -908,16 +975,19 @@
     }
     return { parts: parts, holes: holes, teeth: teeth, cracks: cracks, x: x, y: y, rot: rot };
   }
-  function drawBone(ctx, def, site, maskOnly) {
+  function drawBone(ctx, def, site, maskOnly, v) {
     ctx.save(); ctx.translate(def.x, def.y); ctx.rotate(def.rot);
     if (maskOnly) { ctx.fillStyle = '#000'; def.parts.forEach(function (p) { ctx.fill(p); }); ctx.restore(); return; }
     var dark = site === 'volcano' || site === 'jungle';
     ctx.save(); ctx.translate(10, 16); ctx.fillStyle = 'rgba(20,10,4,.45)'; def.parts.forEach(function (p) { ctx.fill(p); }); ctx.restore();
-    ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = dark ? '#4a3b28' : '#7a6038';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = v && v !== 'n' ? VAR_OUT[v] : dark ? '#4a3b28' : '#7a6038';
     def.parts.forEach(function (p) { ctx.stroke(p); });
     if (def.teeth) { ctx.fillStyle = '#fff8e6'; ctx.fill(def.teeth); ctx.lineWidth = 3; ctx.stroke(def.teeth); ctx.lineWidth = 12; }
     var g = ctx.createLinearGradient(0, -170, 0, 160);
-    g.addColorStop(0, '#fffdf4'); g.addColorStop(0.5, dark ? '#d9cba8' : '#ecdfbd'); g.addColorStop(1, dark ? '#9c875e' : '#c4ab7b');
+    if (v === 's') { g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#e2e8f0'); g.addColorStop(1, '#94a3b8'); }
+    else if (v === 'g') { g.addColorStop(0, '#fffbe0'); g.addColorStop(0.5, '#facc15'); g.addColorStop(1, '#b45309'); }
+    else if (v === 'r') { g = ctx.createLinearGradient(-200, 0, 200, 0); ['#fca5a5', '#fdba74', '#fde047', '#86efac', '#93c5fd', '#d8b4fe'].forEach(function (c, i) { g.addColorStop(i / 5, c); }); }
+    else { g.addColorStop(0, '#fffdf4'); g.addColorStop(0.5, dark ? '#d9cba8' : '#ecdfbd'); g.addColorStop(1, dark ? '#9c875e' : '#c4ab7b'); }
     ctx.fillStyle = g; def.parts.forEach(function (p) { ctx.fill(p); });
     def.parts.forEach(function (p) {
       ctx.save(); ctx.clip(p);
@@ -947,7 +1017,7 @@
   function makeClean(entry) {
     var def = shapeDef(entry.shape);
     var boneImg = document.createElement('canvas'); boneImg.width = CW; boneImg.height = CH;
-    drawBone(boneImg.getContext('2d'), def, entry.site, false);
+    drawBone(boneImg.getContext('2d'), def, entry.site, false, entry.v);
     var mc = document.createElement('canvas'); mc.width = CW; mc.height = CH;
     var mx = mc.getContext('2d'); drawBone(mx, def, entry.site, true);
     var data = mx.getImageData(0, 0, CW, CH).data;
@@ -1090,11 +1160,11 @@
     if (!entry) entry = state.dirty[0];
     if (!entry) return;
     cl = cleanCache[entry.id] || (cleanCache[entry.id] = makeClean(entry));
-    var s = SPECIES[entry.sp];
+    var s = spec(entry.sp);
     $('#cleanKicker').textContent = SITES[entry.site].name + ' · Ebene ' + entry.layer;
-    $('#cleanTitle').textContent = partLabel(entry.sp, entry.part) + ' säubern';
+    $('#cleanTitle').textContent = partLabel(bkey(entry.sp, entry.v), entry.part) + ' säubern';
     $('#cleanSpecies').style.setProperty('--c', s.c);
-    $('#cleanSpecies').textContent = s.name;
+    $('#cleanSpecies').textContent = dinoName(bkey(entry.sp, entry.v));
     $('#cleanQueue').textContent = state.dirty.length > 1 ? 'Danach noch ' + (state.dirty.length - 1) + (state.dirty.length === 2 ? ' weiterer' : ' weitere') : '';
     $('#cleanDone').hidden = true;
     var ov = $('#clean'); ov.hidden = false; document.body.classList.add('no-scroll');
@@ -1113,20 +1183,23 @@
     cl.clean = cl.maskCount;
     for (var p = 0; p < 40; p++) cl.particles.push({ x: 320 + (Math.random() - .5) * 360, y: 200 + (Math.random() - .5) * 200, vx: (Math.random() - .5) * 4, vy: -Math.random() * 5, life: 1.2, c: '#ffe08a', r: 2 + Math.random() * 3, gold: true });
     sfx.fanfare(); vibrate([20, 30, 40]);
-    var e = cl.entry, s = SPECIES[e.sp];
+    var e = cl.entry, s = spec(e.sp);
     $('#cleanDone').hidden = false;
-    $('#cleanDoneText').textContent = partLabel(e.sp, e.part) + ' ist sauber!';
+    var ek = bkey(e.sp, e.v);
+    $('#cleanDoneText').textContent = partLabel(ek, e.part) + ' ist sauber!';
     afterBrush();
     // Gutschreiben
     state.dirty = state.dirty.filter(function (x) { return x.id !== e.id; });
     $('#cleanQueue').textContent = state.dirty.length ? 'Danach noch ' + state.dirty.length + (state.dirty.length === 1 ? ' weiterer' : ' weitere') : '';
     delete cleanCache[e.id];
-    var wasNew = !isBuilt(e.sp, e.part) && !ownedCount(e.sp, e.part);
-    state.parts[e.sp][e.part] = ownedCount(e.sp, e.part) + 1; state.stats.cleaned++;
+    var wasNew = !isBuilt(ek, e.part) && !ownedCount(ek, e.part);
+    if (!state.parts[ek]) state.parts[ek] = {};
+    if (!state.built[ek]) state.built[ek] = {};
+    state.parts[ek][e.part] = ownedCount(ek, e.part) + 1; state.stats.cleaned++;
     var f = state.fields[e.site];
     if (f && f.id === e.field && f.tiles[e.i] && f.tiles[e.i].item) f.tiles[e.i].item.dirty = false;
     save(); renderHud();
-    var reached = wasNew && SKEL[e.sp].every(function (p) { return isBuilt(e.sp, p.id) || ownedCount(e.sp, p.id) > 0; });
+    var reached = wasNew && skel(ek).every(function (p) { return isBuilt(ek, p.id) || ownedCount(ek, p.id) > 0; });
     setTimeout(function () {
       if (!cl || cl.entry !== e) return;
       var from = cleanCanvas;
@@ -1135,8 +1208,8 @@
       if (next && !reached) { openClean(next.id); }
       else {
         closeClean();
-        if (reached) { toast('Alle Teile für <b>' + s.name + '</b> gefunden! Setz das Skelett zusammen.', 'g-bone'); }
-        else if (!next && wasNew) toast('Neues Teil: <b>' + esc(partLabel(e.sp, e.part)) + '</b>', 'g-bone');
+        if (reached) { toast('Alle Teile für <b>' + esc(dinoName(ek)) + '</b> gefunden! Setz das Skelett zusammen.', 'g-bone'); }
+        else if (!next && wasNew) toast('Neues Teil: <b>' + esc(partLabel(ek, e.part)) + '</b>', 'g-bone');
       }
     }, 1300);
   }
@@ -1144,33 +1217,39 @@
   // ---------- Knochen ----------
   function skeletonSVG(k, cls) {
     var html = '<svg class="skel ' + (cls || '') + '" viewBox="0 -18 160 128" aria-hidden="true"><g class="sil">' + dinoSVG(k).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</g>';
-    SKEL[k].forEach(function (p) { html += isBuilt(k, p.id) ? '<g class="placed">' + partInner(k, p.id) + '</g>' : '<g class="slot">' + partInner(k, p.id, true) + '</g>'; });
+    skel(k).forEach(function (p) { html += isBuilt(k, p.id) ? '<g class="placed">' + partInner(k, p.id) + '</g>' : '<g class="slot">' + partInner(k, p.id, true) + '</g>'; });
     return html + '</svg>';
   }
+  var boneTab = 'lager';
+  function rarTag(k) { var r = spec(k).rarity; return '<span class="rar r' + r + '">' + RARITY[r].name + '</span>'; }
   function renderBones() {
+    $$('.seg button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.bt === boneTab ? 'true' : 'false'); });
+    $('#boneList').hidden = boneTab !== 'lager'; $('#album').hidden = boneTab !== 'album';
+    if (boneTab === 'album') { renderAlbum(); return; }
     var list = $('#boneList'); list.innerHTML = '';
-    var free = freePen();
-    ORDER.forEach(function (k) {
-      var s = SPECIES[k], N = SKEL[k].length;
-      var built = SKEL[k].filter(function (p) { return isBuilt(k, p.id); }).length, can = placeable(k).length, done = isComplete(k);
-      var where = SITE_ORDER.filter(function (sk) { return SITES[sk].w[k]; });
-      var known = where.some(function (sk) { return state.sites[sk]; });
-      var dirty = state.dirty.filter(function (d) { return d.sp === k; }).length;
-      var missing = SKEL[k].filter(function (p) { return !hasPart(k, p.id); }).map(function (p) { return p.name; });
-      var spare = SKEL[k].reduce(function (n, p) { return n + Math.max(0, ownedCount(k, p.id) - (isBuilt(k, p.id) ? 0 : 1)); }, 0);
+    var free = freePen(), keys = activeKeys();
+    if (!keys.length) list.innerHTML = '<li class="empty-note">' + icon('i-shovel', 'i big') + '<p>Noch keine Skelettteile. Grab los! Welche Dinos es gibt, siehst du im Sammelalbum.</p></li>';
+    keys.forEach(function (k) {
+      var s = spec(k), N = skel(k).length, v = bvar(k);
+      var built = skel(k).filter(function (p) { return isBuilt(k, p.id); }).length, can = placeable(k).length, done = isComplete(k);
+      var dirty = state.dirty.filter(function (d) { return bkey(d.sp, d.v) === k; }).length;
+      var missing = skel(k).filter(function (p) { return !hasPart(k, p.id); }).map(function (p) { return p.name; });
+      var spare = skel(k).reduce(function (n, p) { return n + Math.max(0, ownedCount(k, p.id) - (isBuilt(k, p.id) ? 0 : 1)); }, 0);
       var li = document.createElement('li');
-      li.className = 'bcard' + (done ? ' ready' : '') + (!known && !built && !can ? ' locked' : '');
+      li.className = 'bcard r' + s.rarity + ' v-' + v + (done ? ' ready' : '');
       li.style.setProperty('--c', s.c);
       var dinos = state.pens.filter(function (p) { return p.dino === k; }).length;
       li.innerHTML =
         '<div class="fossil' + (done ? ' alive' : '') + '">' + skeletonSVG(k) + '<div class="live">' + dinoSVG(k) + '</div></div>' +
         '<div>' +
-          '<h3>' + esc(s.name) + '</h3>' +
-          '<p class="meta">Verdient <b>' + fmt(s.income) + '/s</b>' + (dinos ? ' · ' + dinos + ' im Park' : '') + '</p>' +
-          '<div class="pbar" role="progressbar" aria-label="Skelett ' + esc(s.name) + '" aria-valuemin="0" aria-valuemax="' + N + '" aria-valuenow="' + built + '"><i style="width:' + (built / N * 100) + '%"></i></div>' +
+          '<h3>' + esc(dinoName(k)) + '</h3>' +
+          '<p class="tags">' + rarTag(k) + (v !== 'n' ? '<span class="xmult v-' + v + '">' + VARS[v].mult + 'x Geld</span>' : '') + '<span class="site-tag">' + esc(SITES[s.site].name) + '</span></p>' +
+          '<p class="meta">Verdient <b>' + fmt(dinoIncome(k)) + '/s</b>' + (dinos ? ' · ' + dinos + ' im Park' : '') + '</p>' +
+          '<div class="pbar" role="progressbar" aria-label="Skelett ' + esc(dinoName(k)) + '" aria-valuemin="0" aria-valuemax="' + N + '" aria-valuenow="' + built + '"><i style="width:' + (built / N * 100) + '%"></i></div>' +
           '<div class="pcount">' + icon('g-bone') + '<span>' + built + ' von ' + N + ' Teilen eingebaut' +
             (can ? ' · <b>' + can + ' bereit</b>' : '') + (dirty ? ' · ' + dirty + ' schmutzig' : '') + (spare ? ' · ' + spare + ' auf Vorrat' : '') + '</span></div>' +
           (missing.length && missing.length < N ? '<p class="note">Fehlt noch: ' + esc(missing.join(', ')) + '</p>' : '') +
+          (v !== 'n' ? '<p class="note">Braucht ein ganzes Skelett aus ' + VARS[v].name + '-Teilen.</p>' : '') +
           '<div class="act"></div>' +
         '</div>';
       var act = li.querySelector('.act');
@@ -1180,14 +1259,30 @@
       };
       if (done) btn(free >= 0 ? 'primary' : 'ghost', free >= 0 ? 'i-fence' : 'i-plus', free >= 0 ? 'Ins Gehege setzen' : 'Erst Gehege bauen', function () { if (free >= 0) placeDino(k); else setView('park'); });
       else if (can) btn('primary', 'i-wrench', 'Skelett bauen', function () { openBuild(k); });
-      if (!done && dirty) btn('ghost', 'i-brush', 'Jetzt säubern', function () { openClean(state.dirty.filter(function (d) { return d.sp === k; })[0].id); });
+      if (!done && dirty) btn('ghost', 'i-brush', 'Jetzt säubern', function () { openClean(state.dirty.filter(function (d) { return bkey(d.sp, d.v) === k; })[0].id); });
       if (!done && !can && built) btn('ghost', 'i-wrench', 'Skelett ansehen', function () { openBuild(k); });
-      if (!act.children.length) {
-        var names = where.map(function (sk) { return SITES[sk].name; }).join(', ');
-        act.innerHTML = '<p class="note">' + (known ? 'Fundort: ' + esc(names) : 'Noch gesperrt. Fundort: ' + esc(names)) + '</p>';
-      }
       list.appendChild(li);
     });
+  }
+  function renderAlbum() {
+    var box = $('#album'), html = '', got = 0, gotV = 0;
+    SITE_ORDER.forEach(function (site) {
+      html += '<section class="alb-site"><h2 class="sub-title">' + esc(SITES[site].name) + (state.sites[site] ? '' : ' ' + icon('i-lock')) + '</h2><ul class="alb-grid">';
+      ORDER.filter(function (id) { return SPECIES[id].site === site; }).forEach(function (id) {
+        var s = SPECIES[id], has = VAR_KEYS.filter(function (v) { return state.album[bkey(id, v)]; }), seen = state.seen[id] || has.length;
+        if (has.length) got++;
+        gotV += has.filter(function (v) { return v !== 'n'; }).length;
+        var best = has.length ? has[has.length - 1] : 'n';
+        html += '<li class="alb-card r' + s.rarity + (has.length ? ' got' : seen ? ' seen' : ' unknown') + '">' +
+          '<div class="alb-art">' + dinoSVG(bkey(id, best), has.length ? '' : 'sil-only') + '</div>' +
+          '<b>' + (seen ? esc(s.name) : '???') + '</b>' + rarTag(id) +
+          '<span class="vdots">' + VAR_KEYS.map(function (v) { return '<i class="vd v-' + v + (state.album[bkey(id, v)] ? ' on' : '') + '" title="' + VARS[v].name + '"></i>'; }).join('') + '</span>' +
+          '<small>' + (seen ? fmt(s.income) + '/s · ' + skel(id).length + ' Teile' : 'Noch nicht entdeckt') + '</small></li>';
+      });
+      html += '</ul></section>';
+    });
+    box.innerHTML = '<div class="alb-sum"><span>' + icon('i-star') + '<b>' + got + '</b> von ' + ORDER.length + ' Arten</span><span><i class="vd v-s on"></i><i class="vd v-g on"></i><i class="vd v-r on"></i><b>' + gotV + '</b> von ' + (ORDER.length * 3) + ' Sonderfarben</span></div>' +
+      '<p class="hint-line">Pro Fundort: 3 häufige Arten (je 20 %), 2 seltene (je 15 %) und 1 legendäre (10 %). Die Punkte zeigen Normal, Silber, Gold und Regenbogen.</p>' + html;
   }
 
   // ---------- Skelett zusammensetzen ----------
@@ -1209,9 +1304,9 @@
   }
   function openBuild(k) {
     bd = { k: k, sel: null, wrong: {} };
-    var s = SPECIES[k];
+    var s = spec(k);
     $('#buildSpecies').style.setProperty('--c', s.c);
-    $('#buildSpecies').textContent = s.name;
+    $('#buildSpecies').textContent = dinoName(k);
     $('#buildDone').hidden = true;
     $('#build').hidden = false; document.body.classList.add('no-scroll');
     renderBuild();
@@ -1225,8 +1320,8 @@
     if (view === 'bones') renderBones(); else if (view === 'park') renderPark();
   }
   function renderBuild(flash) {
-    var k = bd.k, N = SKEL[k].length, built = 0, html = '<g class="sil">' + dinoSVG(k).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</g>';
-    SKEL[k].forEach(function (p) {
+    var k = bd.k, N = skel(k).length, built = 0, html = '<g class="sil">' + dinoSVG(k).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</g>';
+    skel(k).forEach(function (p) {
       if (isBuilt(k, p.id)) { built++; html += '<g class="placed' + (flash === p.id ? ' flash' : '') + '">' + partInner(k, p.id) + '</g>'; }
       else html += '<g class="slot' + ((bd.wrong[p.id] || 0) >= 2 && bd.sel === p.id ? ' hint' : '') + '" data-p="' + p.id + '">' + partInner(k, p.id, true) + '</g>';
     });
@@ -1240,7 +1335,7 @@
         pieceSVG(k, p.id) + '<span>' + esc(p.name) + '</span>' + (n > 1 ? '<b class="cnt">' + n + '×</b>' : '') + '</button>';
       tray.appendChild(li);
     });
-    var missing = SKEL[k].filter(function (p) { return !isBuilt(k, p.id) && !ownedCount(k, p.id); }).length;
+    var missing = skel(k).filter(function (p) { return !isBuilt(k, p.id) && !ownedCount(k, p.id); }).length;
     if (!can.length && missing) tray.innerHTML = '<li class="tray-empty">' + icon('i-shovel') + '<span>Dir fehlen noch ' + missing + (missing === 1 ? ' Teil' : ' Teile') + '. Grab weiter und säubere sie!</span></li>';
   }
   function boardPoint(cx, cy) {
@@ -1276,11 +1371,13 @@
   }
   function buildComplete() {
     if (!bd) return;
-    var k = bd.k, s = SPECIES[k], free = freePen();
+    var k = bd.k, s = spec(k), free = freePen();
     sfx.roar(); setTimeout(sfx.fanfare, 350); vibrate([30, 40, 60]);
-    state.stats.built = (state.stats.built || 0) + 1; save(); renderHud();
+    state.stats.built = (state.stats.built || 0) + 1;
+    var firstTime = !state.album[k]; state.album[k] = true; save(); renderHud();
+    if (firstTime) setTimeout(function () { toast('Neu im Sammelalbum: <b>' + esc(dinoName(k)) + '</b>', 'i-star'); }, 900);
     var d = $('#buildDone');
-    d.innerHTML = '<div class="alive-art">' + dinoSVG(k) + '</div><b>' + esc(s.name) + ' lebt!</b>' +
+    d.innerHTML = '<div class="alive-art">' + dinoSVG(k) + '</div><b>' + esc(dinoName(k)) + ' lebt!</b>' +
       '<div class="modal-actions"><button type="button" class="btn primary" id="buildPlace">' + icon(free >= 0 ? 'i-fence' : 'i-plus') + '<span>' + (free >= 0 ? 'Ins Gehege setzen' : 'Erst Gehege bauen') + '</span></button></div>';
     d.hidden = false;
     setHint('Das Skelett ist komplett und der Dino ist erwacht!');
@@ -1329,7 +1426,7 @@
 
   function placeDino(k) {
     var i = freePen(); if (i < 0 || !isComplete(k)) return;
-    var s = SPECIES[k];
+    var s = spec(k);
     state.built[k] = {};
     state.pens[i] = { dino: k, level: 1, stored: 0 };
     state.stats.dinos++;
@@ -1337,8 +1434,8 @@
     sfx.roar(); setTimeout(sfx.fanfare, 350); vibrate([30, 40, 60]);
     showModal({
       art: dinoSVG(k),
-      title: s.name + ' ist eingezogen!',
-      body: '<p>Er verdient ab jetzt <b>' + fmt(s.income) + (s.income === 1 ? ' Münze' : ' Münzen') + ' pro Sekunde</b>. Sammle sie im Park ein.</p>',
+      title: dinoName(k) + ' ist eingezogen!',
+      body: '<p>Er verdient ab jetzt <b>' + fmt(dinoIncome(k)) + (dinoIncome(k) === 1 ? ' Münze' : ' Münzen') + ' pro Sekunde</b>' + (bvar(k) !== 'n' ? ' (' + VARS[bvar(k)].mult + 'x dank ' + VARS[bvar(k)].name + ')' : '') + '. Sammle sie im Park ein.</p>',
       actions: [{ label: 'Zum Park', primary: true, icon: 'i-fence', run: function () { setView('park'); } }, { label: 'Weiter graben', icon: 'i-shovel', run: function () { setView('dig'); } }]
     });
   }
@@ -1354,7 +1451,7 @@
       li.dataset.i = i;
       if (p.dino) {
         any = true;
-        var s = SPECIES[p.dino], stars = '';
+        var s = spec(p.dino), stars = '';
         for (var j = 1; j <= 5; j++) stars += '<i class="' + (j <= p.level ? 'on' : '') + '"></i>';
         var dur = 11 + (i * 3.7) % 7, delay = -((i * 2.3) % dur);
         li.innerHTML =
@@ -1364,7 +1461,7 @@
             '<b class="say" data-say="' + i + '" style="--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's" aria-hidden="true"></b><i class="fence"></i>' +
             '<button class="bubble" type="button" data-collect="' + i + '">' + icon('g-coin') + '<span class="amt">0</span></button>' +
           '</div>' +
-          '<div class="pen-info"><div><h3>' + esc(s.name) + '<span class="stars" aria-label="Stufe ' + p.level + ' von 5">' + stars + '</span></h3>' +
+          '<div class="pen-info"><div><h3>' + esc(dinoName(p.dino)) + (bvar(p.dino) !== 'n' ? ' <span class="xmult v-' + bvar(p.dino) + '">' + VARS[bvar(p.dino)].mult + 'x</span>' : '') + '<span class="stars" aria-label="Stufe ' + p.level + ' von 5">' + stars + '</span></h3>' +
           '<p class="meta">' + fmt(penIncome(p)) + ' Münzen/s · fasst ' + fmt(penCap(p)) + '</p></div></div>';
         var info = li.querySelector('.pen-info');
         if (p.level < 5) {
@@ -1377,11 +1474,11 @@
       } else {
         li.innerHTML = '<div class="pen-scene"><i class="hill"></i><i class="fence"></i></div>' +
           '<div class="pen-info"><div><h3>Leeres Gehege</h3><p class="meta">Setz ein komplettes Skelett zusammen und der Dino zieht hier ein.</p></div></div>';
-        var ready = ORDER.filter(isComplete);
+        var ready = activeKeys().filter(isComplete);
         if (ready.length) {
           var pb = document.createElement('button');
           pb.type = 'button'; pb.className = 'btn primary small';
-          pb.innerHTML = icon('i-plus') + '<span>' + esc(SPECIES[ready[ready.length - 1]].name) + ' einsetzen</span>';
+          pb.innerHTML = icon('i-plus') + '<span>' + esc(dinoName(ready[ready.length - 1])) + ' einsetzen</span>';
           pb.addEventListener('click', function () { placeDino(ready[ready.length - 1]); });
           li.querySelector('.pen-info').appendChild(pb);
         }
@@ -1515,6 +1612,7 @@
     'Fundorte': 'Buddelplätze', 'Fundort': 'Buddelplatz', 'Funde': 'Schätze', 'Fund': 'Schatz',
     'Einstellungen': 'Verstellungen', 'Grafik-Modus': 'Glitzer-Modus', 'Kaufen': 'Haben will!', 'Ausbauen': 'Aufpimpen', 'einsammeln': 'einsacken', 'Einsammeln': 'Einsacken',
     'Alle einsammeln': 'Alles einsacken', 'Später': 'Nö, später', 'Spielstand löschen': 'Alles wegzaubern', 'Spielstand': 'Spielkram', 'Fertig': 'Bin fertig, bwä',
+    'Sammelalbum': 'Glitzer-Poesiealbum', 'Legendär': 'Mega-Ober-Legendär', 'Selten': 'Superselten', 'Häufig': 'Massenware', 'Sonderfarben': 'Schillerfarben',
     'Skelett': 'Klappergestell', 'Brustkorb': 'Rippchenkäfig', 'Unterkiefer': 'Mampfklappe', 'Halswirbel': 'Halsdingsbums', 'Nackenschild': 'Nackenfrisbee',
     'Becken': 'Popo-Knochen', 'Hörner': 'Pieks-Hörnchen', 'Ärmchen': 'Winke-Ärmchen', 'Rückenplatten': 'Rückenchips', 'Stachelschwanz': 'Piekseschwanz',
     'Oberschenkel': 'Schenkelchen', 'Rippe': 'Rippchen', 'Schädel': 'Dötz', 'Wirbel': 'Wirbelwind', 'Kralle': 'Krallekralle',
@@ -1716,6 +1814,7 @@
     });
     $('#cleanLater').addEventListener('click', closeClean);
     $('#buildClose').addEventListener('click', closeBuild);
+    $$('.seg button').forEach(function (b) { b.addEventListener('click', function () { boneTab = b.dataset.bt; sfx.click(); renderBones(); }); });
     var tray = $('#tray');
     tray.addEventListener('pointerdown', onPieceDown);
     tray.addEventListener('pointermove', onPieceMove);

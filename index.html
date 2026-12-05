@@ -170,7 +170,12 @@
           <p class="hint-line">Jeder Dino besteht aus echten Skelettteilen. Säubere die Teile und setz das Skelett selbst zusammen. Ist es komplett, wird der Dino lebendig.</p>
         </div>
       </div>
+      <div class="seg" role="tablist" aria-label="Knochen-Ansicht">
+        <button type="button" role="tab" data-bt="lager" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-bone"/></svg><span>Lager</span></button>
+        <button type="button" role="tab" data-bt="album" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span>Sammelalbum</span></button>
+      </div>
       <ul class="bone-list" id="boneList"></ul>
+      <div class="album" id="album" hidden></div>
     </section>
 
     <!-- Park -->
