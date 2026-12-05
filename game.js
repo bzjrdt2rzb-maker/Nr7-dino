@@ -386,7 +386,7 @@
       stars: { sand: {}, canyon: {}, jungle: {}, volcano: {}, ice: {}, crystal: {} },
       fields: {}, bones: bones, parts: {}, built: {}, alive: {}, album: {}, seen: {}, speciesV: 1, dirty: [], nextId: 1,
       pens: [{ site: 'sand', dino: null, level: 1, stored: 0 }],
-      sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0, built: 0, special: 0, sold: 0, deco: 0, boosts: 0, crates: 0, collected: 0, layers: 0, fossils: 0, quests: 0, treasures: 0, tools: 0 }
+      sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0, built: 0, special: 0, sold: 0, deco: 0, boosts: 0, crates: 0, collected: 0, layers: 0, fossils: 0, quests: 0, treasures: 0, tools: 0, glued: 0, restored: 0 }
     };
   }
   function load() {
@@ -1007,10 +1007,16 @@
       p.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dd + 'px), calc(-50% + ' + (Math.sin(a) * dd + 30) + 'px))', opacity: 0 }], { duration: 500, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = p.remove.bind(p);
     }
   }
+  function flagEntry(e) {
+    var lvl = SITE_ORDER.indexOf(e.site) + (e.layer || 1) / 10;
+    if (Math.random() < 0.1 + 0.02 * lvl) e.broken = Math.random() < 0.6 ? 2 : 3;
+    if (Math.random() < 0.08 + 0.02 * lvl) e.damaged = true;
+    return e;
+  }
   function addFound(sp, v, site, layer, fid) {
     var bk = bkey(sp, v), pt = partDef(bk, randomPart(bk));
     var entry = { id: state.nextId++, sp: sp, v: v, part: pt.id, shape: pt.shape, site: site, layer: layer, field: fid, i: -1 };
-    state.dirty.push(entry); state.seen[sp] = true; if (v !== 'n') state.stats.special++;
+    flagEntry(entry); state.dirty.push(entry); state.seen[sp] = true; if (v !== 'n') state.stats.special++;
     return entry;
   }
   function caveFind(f, el, it) {
@@ -1048,7 +1054,7 @@
       var entry = { id: state.nextId++, sp: it.sp, v: it.v || 'n', part: it.part, shape: it.shape, site: f.site, layer: f.layer, field: f.id, i: i };
       state.seen[it.sp] = true;
       if (entry.v !== 'n') { state.stats.special++; setTimeout(function () { sfx.fanfare(); toast(VARS[entry.v].name + '-Knochen gefunden! Ein ganzes ' + VARS[entry.v].name + '-Skelett bringt ' + VARS[entry.v].mult + 'x Geld.', 'i-sparkle'); }, 300); }
-      state.dirty.push(entry);
+      flagEntry(entry); state.dirty.push(entry);
       updateTile(el, t, i);
       sfx.bone(); vibrate(20);
       floaty(el, partLabel(bkey(it.sp, it.v), it.part) + '!', 'gold');
@@ -1319,16 +1325,184 @@
       if (dirt[i]) { hp[i] = max[i] = base * (0.7 + Math.random() * 0.6) * (mask[i] ? 1 : 0.7); cells.push(i); }
       if (mask[i]) maskCount++;
     }
-    return { entry: entry, boneImg: boneImg, mask: mask, hp: hp, max: max, jit: jit, cells: cells, maskCount: maskCount, clean: 0,
-             phase: 0, wet: new Float32Array(N), wetN: 0, dryN: 0,
+    var o = { entry: entry, boneImg: boneImg, mask: mask, hp: hp, max: max, jit: jit, cells: cells, maskCount: maskCount, clean: 0,
+             phase: 0, wet: new Float32Array(N), wetN: 0, dryN: 0, stage: 'wash',
              particles: [], done: false, ptr: null, down: false, last: null, moved: 0, lastSound: 0 };
+    if (entry.damaged) makeHoles(o);
+    if (entry.broken) makePieces(o, entry.broken);
+    return o;
   }
+  // ---------- Zerbrochene Knochen kleben ----------
+  function boneBox(o) {
+    var x0 = GX, x1 = 0, y0 = GY, y1 = 0;
+    for (var i = 0; i < o.mask.length; i++) if (o.mask[i]) { var gx = i % GX, gy = (i / GX) | 0; x0 = Math.min(x0, gx); x1 = Math.max(x1, gx); y0 = Math.min(y0, gy); y1 = Math.max(y1, gy); }
+    return { x0: x0 * CELL, x1: (x1 + 1) * CELL, y0: y0 * CELL, y1: (y1 + 1) * CELL };
+  }
+  function makePieces(o, n) {
+    var b = boneBox(o), cuts = [], k, y;
+    for (k = 1; k < n; k++) {
+      var cx = b.x0 + (b.x1 - b.x0) * k / n, pts = [];
+      for (y = -10; y <= CH + 10; y += 22) pts.push([cx + (Math.random() - .5) * 26, y]);
+      cuts.push(pts);
+    }
+    // schmutziges Abbild für die Klebe-Phase
+    var di = document.createElement('canvas'); di.width = CW; di.height = CH;
+    var dc = di.getContext('2d'); dc.drawImage(o.boneImg, 0, 0);
+    dc.globalCompositeOperation = 'source-atop'; dc.fillStyle = dirtCols(o.entry.site)[1]; dc.globalAlpha = .55; dc.fillRect(0, 0, CW, CH);
+    o.dirtyImg = di; o.pieces = []; o.cuts = cuts;
+    var fixed = rnd(0, n - 1);
+    for (k = 0; k < n; k++) {
+      var p = new Path2D(), left = k ? cuts[k - 1] : [[-20, -20], [-20, CH + 20]], right = k < n - 1 ? cuts[k] : [[CW + 20, -20], [CW + 20, CH + 20]];
+      p.moveTo(left[0][0], left[0][1]);
+      left.forEach(function (q) { p.lineTo(q[0], q[1]); });
+      right.slice().reverse().forEach(function (q) { p.lineTo(q[0], q[1]); });
+      p.closePath();
+      var lx = k ? cuts[k - 1][0][0] : b.x0, rx = k < n - 1 ? cuts[k][0][0] : b.x1;
+      var cxp = (lx + rx) / 2, cyp = (b.y0 + b.y1) / 2, dir = k < fixed ? -1 : 1;
+      var pc = { path: p, cx: cxp, cy: cyp, dx: 0, dy: 0, rot0: 0, snapped: k === fixed };
+      if (!pc.snapped) { pc.dx = dir * rnd(60, 110); pc.dy = (Math.random() < .5 ? -1 : 1) * rnd(30, 70); pc.rot0 = (Math.random() - .5) * 0.9; }
+      o.pieces.push(pc);
+    }
+    o.stage = 'glue';
+  }
+  function pieceRot(pc) { return pc.rot0 * Math.min(1, Math.hypot(pc.dx, pc.dy) / 110); }
+  function pieceHit(pc, x, y) {
+    var r = -pieceRot(pc), px = x - pc.cx - pc.dx, py = y - pc.cy - pc.dy;
+    var qx = px * Math.cos(r) - py * Math.sin(r) + pc.cx, qy = px * Math.sin(r) + py * Math.cos(r) + pc.cy;
+    if (!cctx.isPointInPath(pc.path, qx, qy)) return false;
+    var gx = Math.floor(qx / CELL), gy = Math.floor(qy / CELL);
+    for (var a = -2; a <= 2; a++) for (var b2 = -2; b2 <= 2; b2++) { var nx = gx + a, ny = gy + b2; if (nx >= 0 && ny >= 0 && nx < GX && ny < GY && cl.mask[ny * GX + nx]) return true; }
+    return false;
+  }
+  function glueDown(p) {
+    for (var k = cl.pieces.length - 1; k >= 0; k--) { var pc = cl.pieces[k]; if (!pc.snapped && pieceHit(pc, p.x, p.y)) { cl.drag = pc; cl.dragLast = p; tone(300, 0.06, 'triangle', 0.08); vibrate(6); return; } }
+  }
+  function glueMove(p) {
+    if (!cl.drag) return;
+    cl.drag.dx += p.x - cl.dragLast.x; cl.drag.dy += p.y - cl.dragLast.y; cl.dragLast = p;
+    if (Math.hypot(cl.drag.dx, cl.drag.dy) < 16) snapPiece(cl.drag);
+  }
+  function snapPiece(pc) {
+    pc.dx = 0; pc.dy = 0; pc.snapped = true; cl.drag = null;
+    tone(520, 0.08, 'square', 0.06); tone(780, 0.12, 'sine', 0.08, 0.06); vibrate([15, 20, 30]);
+    for (var y = 20; y < CH; y += 14) cl.particles.push({ kind: 'spark', x: pc.cx + (Math.random() - .5) * 30, y: y, vx: 0, vy: 0, life: 1, r: 3 + Math.random() * 3 });
+    afterBrush();
+  }
+  function glueAuto() { var pc = cl.pieces.filter(function (q) { return !q.snapped; })[0]; if (pc) snapPiece(pc); }
+  function drawPieces(c) {
+    cl.pieces.forEach(function (pc) {
+      c.save();
+      c.translate(pc.cx + pc.dx, pc.cy + pc.dy); c.rotate(pieceRot(pc)); c.translate(-pc.cx, -pc.cy);
+      c.clip(pc.path);
+      if (!pc.snapped) { c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 14; c.shadowOffsetY = 8; }
+      c.drawImage(cl.dirtyImg, 0, 0);
+      c.restore();
+    });
+    if (cl.drag) { c.fillStyle = 'rgba(253,224,71,.12)'; c.fillRect(0, 0, CW, CH); }
+    // Zielumriss
+    c.save(); c.globalAlpha = .22; c.setLineDash([5, 6]); c.strokeStyle = '#fde68a'; c.lineWidth = 2;
+    cl.pieces.forEach(function (pc) { if (!pc.snapped) { c.save(); c.clip(pc.path); c.drawImage(cl.boneImg, 0, 0); c.restore(); } });
+    c.restore();
+  }
+  function drawSeams(c) {
+    if (!cl.cuts) return;
+    c.save(); c.strokeStyle = 'rgba(255,240,200,.45)'; c.lineWidth = 1.6; c.setLineDash([3, 3]);
+    var b = boneBox(cl);
+    c.beginPath(); c.rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); c.clip();
+    cl.cuts.forEach(function (pts) { c.beginPath(); pts.forEach(function (q, i) { if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.stroke(); });
+    c.restore();
+  }
+
+  // ---------- Fehlstellen: Gipsen und Anmalen ----------
+  function makeHoles(o) {
+    var ms = []; for (var i = 0; i < o.mask.length; i++) if (o.mask[i]) ms.push(i);
+    if (!ms.length) return;
+    var b = boneBox(o), edge = ms.filter(function (i) { var x = (i % GX) * CELL; return x < b.x0 + 3 * CELL || x > b.x1 - 4 * CELL; });
+    var c0 = any(edge.length ? edge : ms), cx = c0 % GX, cy = (c0 / GX) | 0, R = 3 + Math.random() * 1.5;
+    o.hole = ms.filter(function (i) { return Math.hypot((i % GX) - cx, ((i / GX) | 0) - cy) <= R; });
+    o.holeN = o.hole.length; o.plast = new Float32Array(o.mask.length); o.paint = new Float32Array(o.mask.length);
+    var full = document.createElement('canvas'); full.width = CW; full.height = CH; full.getContext('2d').drawImage(o.boneImg, 0, 0);
+    o.boneFull = full;
+    var bc = o.boneImg.getContext('2d'); bc.save(); bc.globalCompositeOperation = 'destination-out';
+    o.hole.forEach(function (i) { bc.beginPath(); bc.arc((i % GX) * CELL + 8, ((i / GX) | 0) * CELL + 8, CELL * 0.85, 0, 7); bc.fill(); });
+    bc.restore();
+  }
+  function restoreAt(x, y, strength, radius) {
+    var arr = cl.stage === 'plaster' ? cl.plast : cl.paint, hit = 0;
+    cl.hole.forEach(function (i) {
+      var cx = (i % GX) * CELL + 8, cy = ((i / GX) | 0) * CELL + 8, d = Math.hypot(cx - x, cy - y);
+      if (d > radius || arr[i] >= 1 || (cl.stage === 'paint' && cl.plast[i] < 1)) return;
+      arr[i] = Math.min(1, arr[i] + strength * 1.2 * (1 - 0.5 * d / radius)); hit++;
+      if (cl.particles.length < 260 && Math.random() < 0.05) cl.particles.push(cl.stage === 'plaster'
+        ? { kind: 'dust', x: cx, y: cy, vx: (Math.random() - .5) * .6, vy: -0.4, life: 1, c: '#f5f1e6', r: 4 + Math.random() * 3 }
+        : { kind: 'spark', x: cx, y: cy, vx: 0, vy: 0, life: 1, r: 3 });
+    });
+    return hit;
+  }
+  function holeSum(arr) { var n = 0; cl.hole.forEach(function (i) { n += arr[i]; }); return n; }
+  function drawHoles(c) {
+    if (!cl.hole) return;
+    var showOutline = cl.stage === 'plaster' || (cl.stage === 'wash' && cl.phase === 2);
+    c.save();
+    cl.hole.forEach(function (i) {
+      var x = (i % GX) * CELL + 8, y = ((i / GX) | 0) * CELL + 8, p = cl.plast[i], q = cl.paint[i];
+      if (p > 0) { c.globalAlpha = p * (1 - q * 0.9); c.fillStyle = '#f2ede0'; c.beginPath(); c.arc(x, y, CELL * 0.85, 0, 7); c.fill(); c.globalAlpha = p * .35 * (1 - q); c.fillStyle = '#d6cfbd'; c.beginPath(); c.arc(x + 2, y + 2, 2.2, 0, 7); c.fill(); }
+      if (q > 0) { c.save(); c.globalAlpha = q; c.beginPath(); c.arc(x, y, CELL * 0.85, 0, 7); c.clip(); c.drawImage(cl.boneFull, 0, 0); c.restore(); }
+      if (showOutline && p < 1) { c.globalAlpha = .5; c.strokeStyle = '#fca5a5'; c.setLineDash([3, 4]); c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, CELL * 0.6, 0, 7); c.stroke(); c.setLineDash([]); }
+    });
+    c.restore();
+  }
+  function drawTrowel(c, x, y, down) {
+    var R = toolRadius(), t = performance.now();
+    c.save(); c.translate(x, y);
+    c.globalAlpha = .22; c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.scale(toolScale(), toolScale()); c.rotate(-0.5 + (down ? Math.sin(t / 70) * 0.15 : 0));
+    c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 8; c.shadowOffsetY = 4;
+    var g = c.createLinearGradient(-26, 0, 26, 0); g.addColorStop(0, '#9ca3af'); g.addColorStop(.5, '#f9fafb'); g.addColorStop(1, '#6b7280');
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, 8); c.lineTo(26, -18); c.lineTo(-26, -18); c.closePath(); c.fill();
+    c.shadowColor = 'transparent';
+    c.fillStyle = '#f2ede0'; c.beginPath(); c.moveTo(-8, 0); c.lineTo(8, 0); c.lineTo(0, 7); c.closePath(); c.fill();
+    c.fillStyle = '#6b7280'; c.fillRect(-2, -40, 4, 22);
+    c.fillStyle = '#b91c1c'; rrFill(c, -6, -76, 12, 38, 5);
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-4, -72, 3, 30);
+    c.restore();
+  }
+  function drawPaintBrush(c, x, y, down) {
+    var R = toolRadius(), t = performance.now(), col = spec(cl.entry.sp).c;
+    c.save(); c.translate(x, y);
+    c.globalAlpha = .22; c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.scale(toolScale(), toolScale()); c.rotate(-0.6 + (down ? Math.sin(t / 55) * 0.18 : 0));
+    c.fillStyle = '#e7d3b0'; c.beginPath(); c.moveTo(-5, -20); c.quadraticCurveTo(-7, -4, 0, 2); c.quadraticCurveTo(7, -4, 5, -20); c.closePath(); c.fill();
+    c.fillStyle = col; c.globalAlpha = .7; c.beginPath(); c.moveTo(-4, -8); c.quadraticCurveTo(-5, -2, 0, 2); c.quadraticCurveTo(5, -2, 4, -8); c.closePath(); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = '#d1d5db'; c.fillRect(-5, -32, 10, 12);
+    c.fillStyle = '#1d4ed8'; c.beginPath(); c.moveTo(-4, -32); c.lineTo(4, -32); c.lineTo(2.5, -100); c.lineTo(-2.5, -100); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-2.5, -95, 1.5, 60);
+    c.restore();
+  }
+
   var PHASES = [
     { name: 'Abstauben', icon: 'i-brush', hint: 'Schritt 1: Staub den Dreck mit dem Pinsel ab. Wischen oder auf Dreckklumpen tippen.' },
     { name: 'Nass machen', icon: 'i-drop', hint: 'Schritt 2: Mach den Knochen mit dem Schwamm überall nass.' },
     { name: 'Abtrocknen', icon: 'i-towel', hint: 'Schritt 3: Trockne ihn mit dem Tuch ab, bis er glänzt.' }
   ];
-  function cleanPct() { if (!cl) return 0; return Math.min(1, (cl.phase === 0 ? cl.clean : cl.phase === 1 ? cl.wetN : cl.dryN) / cl.maskCount); }
+  function cleanPct() {
+    if (!cl) return 0;
+    if (cl.stage === 'glue') return cl.pieces.filter(function (p) { return p.snapped; }).length / cl.pieces.length;
+    if (cl.stage === 'plaster') return Math.min(1, holeSum(cl.plast) / cl.holeN);
+    if (cl.stage === 'paint') return Math.min(1, holeSum(cl.paint) / cl.holeN);
+    return Math.min(1, (cl.phase === 0 ? cl.clean : cl.phase === 1 ? cl.wetN : cl.dryN) / cl.maskCount);
+  }
+  var STAGE_INFO = {
+    glue: { name: 'Kleben', icon: 'i-glue', hint: 'Der Knochen ist zerbrochen! Zieh die Bruchstücke an die richtige Stelle, bis sie einrasten.' },
+    plaster: { name: 'Gipsen', icon: 'i-trowel', hint: 'Ein Stück fehlt! Füll die rot umrandete Stelle mit Gips auf.' },
+    paint: { name: 'Anmalen', icon: 'i-paint', hint: 'Mal den Gips in Knochenfarbe an, damit man nichts mehr sieht.' }
+  };
+  function stageList() {
+    var l = []; if (cl.entry.broken) l.push('glue');
+    l.push(0, 1, 2); if (cl.entry.damaged && cl.hole) l.push('plaster', 'paint');
+    return l;
+  }
+  function stageIndex() { var l = stageList(); return cl.stage === 'wash' ? l.indexOf(cl.phase) : l.indexOf(cl.stage); }
   function washAt(x, y, strength, radius) {
     var x0 = Math.max(0, Math.floor((x - radius) / CELL)), x1 = Math.min(GX - 1, Math.floor((x + radius) / CELL));
     var y0 = Math.max(0, Math.floor((y - radius) / CELL)), y1 = Math.min(GY - 1, Math.floor((y + radius) / CELL)), hit = 0;
@@ -1377,17 +1551,25 @@
   function renderWashUI() {
     renderBrushSize();
     if (!cl) return;
+    var list = stageList(), cur = stageIndex(), ol = $('#washSteps');
+    var sig = list.join(',');
+    if (ol.dataset.sig !== sig) {
+      ol.dataset.sig = sig; ol.style.setProperty('--n', list.length); ol.classList.toggle('many', list.length > 3);
+      ol.innerHTML = list.map(function (st, n) { var d = typeof st === 'number' ? PHASES[st] : STAGE_INFO[st]; return '<li>' + icon(d.icon) + '<span><small>Schritt ' + (n + 1) + '</small>' + d.name + '</span></li>'; }).join('');
+    }
     $$('#washSteps li').forEach(function (li, n) {
-      li.classList.toggle('done', n < cl.phase || cl.done);
-      li.classList.toggle('now', n === cl.phase && !cl.done);
-      li.setAttribute('aria-current', n === cl.phase && !cl.done ? 'step' : 'false');
+      li.classList.toggle('done', n < cur || cl.done);
+      li.classList.toggle('now', n === cur && !cl.done);
+      li.setAttribute('aria-current', n === cur && !cl.done ? 'step' : 'false');
     });
-    var ph = PHASES[cl.phase];
+    var ph = cl.stage === 'wash' ? PHASES[cl.phase] : STAGE_INFO[cl.stage];
     $('#cleanHintIcon').innerHTML = '<use href="#' + ph.icon + '"/>';
     $('#cleanHintText').textContent = ph.hint;
     $('#cleanBar').setAttribute('aria-label', ph.name);
   }
   function brushAt(x, y, strength, radius) {
+    if (cl.stage === 'glue') return 0;
+    if (cl.stage === 'plaster' || cl.stage === 'paint') return restoreAt(x, y, strength, radius);
     if (cl.phase > 0) return washAt(x, y, strength, radius);
     var x0 = Math.max(0, Math.floor((x - radius) / CELL)), x1 = Math.min(GX - 1, Math.floor((x + radius) / CELL));
     var y0 = Math.max(0, Math.floor((y - radius) / CELL)), y1 = Math.min(GY - 1, Math.floor((y + radius) / CELL));
@@ -1425,7 +1607,19 @@
     $('#cleanFill').style.width = (p * 100) + '%';
     $('#cleanPct').textContent = Math.floor(p * 100) + ' %';
     $('#cleanBar').setAttribute('aria-valuenow', Math.floor(p * 100));
-    if (!cl.done && p >= 0.94) { if (cl.phase < 2) { nextPhase(); afterBrush(); } else finishClean(); }
+    if (cl.done || p < 0.94) return;
+    if (cl.stage === 'glue') {
+      if (p < 1) return;
+      cl.stage = 'wash'; state.stats.glued++; toast('Geklebt! Jetzt kann gewaschen werden.', 'i-glue');
+      renderWashUI(); afterBrush(); return;
+    }
+    if (cl.stage === 'wash') {
+      if (cl.phase < 2) { nextPhase(); afterBrush(); return; }
+      if (cl.hole) { cl.stage = 'plaster'; tone(330, 0.15, 'triangle', 0.1); tone(440, 0.15, 'triangle', 0.1, 0.12); vibrate(20); renderWashUI(); afterBrush(); return; }
+      finishClean(); return;
+    }
+    if (cl.stage === 'plaster') { cl.stage = 'paint'; tone(660, 0.12, 'sine', 0.1); vibrate(20); renderWashUI(); afterBrush(); return; }
+    if (cl.stage === 'paint') { state.stats.restored++; finishClean(); }
   }
   function onCleanDown(e) {
     if (!cl || cl.done) return;
@@ -1433,6 +1627,7 @@
     cleanCanvas.setPointerCapture(e.pointerId);
     var p = stagePoint(e);
     cl.down = true; cl.last = p; cl.ptr = p; cl.moved = 0;
+    if (cl.stage === 'glue') { glueDown(p); return; }
     if (brushAt(p.x, p.y, 0.9 * toolPower(), toolRadius() * 0.75)) { cleanSound(); vibrate(5); }
     afterBrush();
   }
@@ -1440,6 +1635,7 @@
     if (!cl) return;
     var p = stagePoint(e); cl.ptr = p;
     if (!cl.down || cl.done) return;
+    if (cl.stage === 'glue') { glueMove(p); return; }
     var dx = p.x - cl.last.x, dy = p.y - cl.last.y, dist = Math.hypot(dx, dy), steps = Math.max(1, Math.ceil(dist / 10)), hit = 0;
     cl.vx = (cl.vx || 0) * 0.6 + dx * 0.4; cl.vy = (cl.vy || 0) * 0.6 + dy * 0.4;
     for (var s = 1; s <= steps; s++) hit += brushAt(cl.last.x + dx * s / steps, cl.last.y + dy * s / steps, 0.2 * toolPower(), toolRadius());
@@ -1447,12 +1643,17 @@
     if (hit) { cleanSound(); rumble(cl.phase === 0 ? 8 : cl.phase === 1 ? 5 : 4); }
     afterBrush();
   }
-  function onCleanUp() { if (cl) { cl.down = false; } }
+  function onCleanUp() { if (cl) { cl.down = false; cl.drag = null; } }
   function drawClean() {
     if (!cl) return;
     var c = cctx, cols = dirtCols(cl.entry.site);
     c.drawImage(bgCanvas, 0, 0);
+    if (cl.stage === 'glue') {
+      drawPieces(c); drawParticles(c);
+      return;
+    }
     c.drawImage(cl.boneImg, 0, 0);
+    drawHoles(c); drawSeams(c);
     // Dreck in drei Stufen: Kruste, mittel, lose
     var paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], specks = new Path2D();
     for (var k = 0; k < cl.cells.length; k++) {
@@ -1486,7 +1687,11 @@
       c.fillStyle = 'rgba(191,219,254,.85)'; c.fill(drops);
       c.fillStyle = 'rgba(255,255,255,.95)'; c.fill(glint);
     }
-    // Partikel
+    drawParticles(c);
+    // Werkzeug am Zeiger
+    if (cl.ptr && !cl.done) (cl.stage === 'plaster' ? drawTrowel : cl.stage === 'paint' ? drawPaintBrush : cl.phase === 1 ? drawSponge : cl.phase === 2 ? drawTowel : drawBrush)(c, cl.ptr.x, cl.ptr.y, cl.down);
+  }
+  function drawParticles(c) {
     var now = performance.now();
     for (var j = cl.particles.length - 1; j >= 0; j--) {
       var q = cl.particles[j];
@@ -1500,8 +1705,6 @@
       if (!simParticle(c, q, now)) cl.particles.splice(j, 1);
     }
     c.globalAlpha = 1;
-    // Pinsel am Zeiger
-    if (cl.ptr && !cl.done) (cl.phase === 1 ? drawSponge : cl.phase === 2 ? drawTowel : drawBrush)(c, cl.ptr.x, cl.ptr.y, cl.down);
   }
   // Simulierte Effekte: Staubwolken, Seifenblasen, Tropfen mit Spritzern, Dampf und Glanzfunken
   function simParticle(c, q, now) {
@@ -1662,12 +1865,12 @@
     q.innerHTML = n < 2 ? '' : state.dirty.map(function (d) {
       var k = bkey(d.sp, d.v), sp = spec(k), cur = cl && cl.entry.id === d.id;
       return '<li><button type="button" class="qchip r' + sp.rarity + (d.v && d.v !== 'n' ? ' v-' + d.v : '') + (cur ? ' cur' : '') + '" data-wash="' + d.id + '"' + (cur ? ' aria-current="true"' : '') + '>' +
-        icon('g-bone') + '<span><b>' + esc(dinoName(k)) + '</b>' + esc(partDef(k, d.part).name) + '</span></button></li>';
+        icon('g-bone') + '<span><b>' + esc(dinoName(k)) + '</b>' + esc(partDef(k, d.part).name) + (d.broken ? ' · zerbrochen' : '') + (d.damaged ? ' · beschädigt' : '') + '</span></button></li>';
     }).join('');
   }
   function renderWash() {
     var n = state.dirty.length;
-    $('#washInfo').textContent = n ? (n === 1 ? '1 Knochen wartet.' : n + ' Knochen warten.') + ' Jeder Knochen wird in drei Schritten gewaschen.' : 'Alles sauber! Gefundene Knochen landen hier.';
+    $('#washInfo').textContent = n ? (n === 1 ? '1 Knochen wartet.' : n + ' Knochen warten.') + ' Kaputte Knochen musst du erst kleben, beschädigte danach eingipsen.' : 'Alles sauber! Gefundene Knochen landen hier.';
     if (!n) { cl = null; $$('#washSteps li').forEach(function (li) { li.className = ''; li.setAttribute('aria-current', 'false'); }); $('#washStation').hidden = true; $('#washEmpty').hidden = false; renderQueue(); return; }
     if (!cl || !state.dirty.some(function (d) { return d.id === cl.entry.id; })) cl = null;
     openClean(cl ? cl.entry.id : state.dirty[0].id);
@@ -1683,6 +1886,10 @@
     for (var p = 0; p < 40; p++) cl.particles.push({ x: 320 + (Math.random() - .5) * 360, y: 200 + (Math.random() - .5) * 200, vx: (Math.random() - .5) * 4, vy: -Math.random() * 5, life: 1.2, c: '#ffe08a', r: 2 + Math.random() * 3, gold: true });
     sfx.fanfare(); vibrate([20, 30, 40]);
     var e = cl.entry, s = spec(e.sp);
+    if (e.broken || e.damaged) {
+      var rb = Math.round(SITES[e.site].coins[1] * (e.broken && e.damaged ? 6 : 3));
+      setTimeout(function () { addCoins(rb); toast((e.damaged ? 'Restauriert' : 'Geklebt') + '! Das Museum zahlt ' + fmt(rb) + ' Münzen Finderlohn.', 'i-sparkle'); }, 700);
+    }
     $('#cleanDone').hidden = false;
     var ek = bkey(e.sp, e.v);
     $('#cleanDoneText').textContent = partLabel(ek, e.part) + ' ist sauber!';
@@ -2316,6 +2523,8 @@
     { id: 'quest10', name: 'Fleißig', desc: 'Erledige 10 Tagesaufträge.', goal: 10, now: function () { return state.stats.quests || 0; }, prize: 20000 },
     { id: 'treasure', name: 'Schatzjäger', desc: 'Finde 3 Schätze mit der Schatzkarte.', goal: 3, now: function () { return state.stats.treasures; }, prize: 30000 },
     { id: 'tools50', name: 'Sprengmeister', desc: 'Setze 50-mal ein Spezialwerkzeug ein.', goal: 50, now: function () { return state.stats.tools; }, prize: 15000 },
+    { id: 'glue10', name: 'Kleber-Profi', desc: 'Klebe 10 zerbrochene Knochen.', goal: 10, now: function () { return state.stats.glued; }, prize: 8000 },
+    { id: 'restore10', name: 'Restaurator', desc: 'Gipse und bemale 10 beschädigte Knochen.', goal: 10, now: function () { return state.stats.restored; }, prize: 12000 },
     { id: 'sell', name: 'Händler', desc: 'Verkaufe 20 Teile aus deinem Vorrat.', goal: 20, now: function () { return state.stats.sold; }, prize: 400 }
   ];
   function achReady(a) { return !state.ach[a.id] && a.now() >= a.goal; }
@@ -2383,7 +2592,7 @@
     for (var i = 0; i < c.n; i++) {
       var sp = pick(SITES[site].w), v = c.glitter ? (Math.random() < 0.15 ? 'r' : Math.random() < 0.45 ? 'g' : 's') : rollVar(), bk = bkey(sp, v), pt = partDef(bk, randomPart(bk));
       var entry = { id: state.nextId++, sp: sp, v: v, part: pt.id, shape: pt.shape, site: site, layer: state.layer[site], field: 'kiste', i: -1 };
-      state.dirty.push(entry); state.seen[sp] = true; if (v !== 'n') state.stats.special++;
+      flagEntry(entry); state.dirty.push(entry); state.seen[sp] = true; if (v !== 'n') state.stats.special++;
       got.push(entry);
     }
     save(); renderHud(); sfx.fanfare(); vibrate([20, 30]);
@@ -2711,6 +2920,13 @@
       // Tastatur: Leertaste/Enter arbeitet an der Stelle, die es am nötigsten hat
       if (!cl || cl.done || (e.key !== ' ' && e.key !== 'Enter')) return;
       e.preventDefault();
+      if (cl.stage === 'glue') { glueAuto(); return; }
+      if (cl.stage === 'plaster' || cl.stage === 'paint') {
+        var arr = cl.stage === 'plaster' ? cl.plast : cl.paint, hi = cl.hole.filter(function (i) { return arr[i] < 1; })[0];
+        if (hi === undefined) return;
+        var hx = (hi % GX) * CELL + 8, hy = ((hi / GX) | 0) * CELL + 8; cl.ptr = { x: hx, y: hy };
+        brushAt(hx, hy, 0.9 * toolPower(), toolRadius()); cleanSound(); afterBrush(); return;
+      }
       var best = -1, bh = 0, k, i;
       if (cl.phase === 0) { for (k = 0; k < cl.cells.length; k++) { i = cl.cells[k]; if (cl.mask[i] && cl.hp[i] > bh) { bh = cl.hp[i]; best = i; } } }
       else for (i = 0; i < cl.mask.length; i++) if (cl.mask[i] && (cl.phase === 1 ? cl.wet[i] < 1 : cl.wet[i] > 0)) { best = i; break; }
