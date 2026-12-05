@@ -51,8 +51,8 @@ Die Farbe zeigt überall die Seltenheit: grau = häufig, blau = selten, gold = l
 | Stufe | Arten pro Fundort | Chance pro Knochen | Geld |
 | --- | --- | --- | --- |
 | Häufig | 3 | je 20 % (zusammen 60 %) | 1x |
-| Selten | 2 | je 15 % (zusammen 30 %) | 2,5x |
-| Legendär (mit Krone) | 1 | 10 % | 8x |
+| Selten | 2 | je 15 % (zusammen 30 %) | 4x |
+| Legendär (mit Krone) | 1 | 10 % | 15x |
 
 | Fundort | Häufig | Selten | Legendär |
 | --- | --- | --- | --- |
@@ -64,7 +64,8 @@ Die Farbe zeigt überall die Seltenheit: grau = häufig, blau = selten, gold = l
 | Kristallhöhle | Compsognathus, Kentrosaurus, Kosmoceratops | Giganotosaurus, Brachiosaurus | Velociraptor |
 
 Körperbau und Teile: Raptor 4, Stego 6, Horn (Triceratops) 8, Rex 10, Langhals 12 Teile. Je weiter hinten der
-Fundort, desto mehr verdient die Art.
+Fundort, desto mehr verdient die Art: Sandgrube 1x, Roter Canyon 4x, Dschungelsumpf 15x, Vulkanhang 50x,
+Eisgletscher 150x, Kristallhöhle 500x. Münzen und Boni im Boden steigen mit.
 
 **Sonderknochen:** Manchmal glitzert ein Knochen in Silber (ca. 12 %), Gold (ca. 5 %) oder Regenbogen (ca. 2 %).
 Ein Sonder-Dino braucht ein ganzes Skelett aus Teilen derselben Art *und* derselben Farbe. Dann verdient er mehr:
@@ -82,6 +83,12 @@ welche Farben (Normal, Silber, Gold, Regenbogen) du schon gebaut hast.
   oder auf der Levelkarte eine geschaffte Ebene antippen. Wiederholungen geben den halben Bonus.
 - **Erfolge** (Werkstatt): 19 Aufgaben mit Münz-Belohnung. Das Abzeichen am Werkstatt-Tab zeigt, was abholbereit ist.
 - **Tagesbonus:** Einmal am Tag Münzen, 7 Tage in Folge wird er immer größer.
+- **Gehege ausbauen** bis Stufe 10 (jede Stufe +60 % Geld).
+- **Park-Deko** pro Fundort: Brunnen (+10 %), Futterstation (+15 %), Spielplatz (+20 %), Lichterkette (+30 %),
+  Goldene Dino-Statue (+50 %). Gilt für alle Dinos in diesem Park.
+- **Turbo-Futter** (Park): 5 Minuten lang doppeltes Geld, kostet etwa 4 Minuten Einkommen.
+- **Fossilien-Händler** (Werkstatt): Knochenkiste (3 Teile), Große Kiste (8 Teile) und Glitzerkiste
+  (2 garantierte Sonderteile) für jeden freigeschalteten Fundort. Die Teile kommen in die Wasch-Station.
 - **Vorrat verkaufen:** Doppelte Teile im Lager gegen Münzen verkaufen.
 - **Glückslupe** (Werkstatt): Sonderknochen kommen öfter (bis 2,5-mal so oft).
 - Einstellungen gibt es nur noch an einer Stelle: Zahnrad oben rechts.
