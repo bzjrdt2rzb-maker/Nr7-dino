@@ -1,6 +1,6 @@
 # Dino-Grabung
 
-Grabe dich durch 60 Ebenen in 6 Fundorten, säubere Dinosaurierknochen mit dem Pinsel, setze die Dinos in Gehege und lass deinen Urzeitpark Münzen verdienen.
+Grabe dich durch 60 Ebenen in 6 Fundorten, säubere echte Skelettteile mit dem Pinsel, setze die Skelette selbst zusammen, bring die Dinos in Gehege und lass deinen Urzeitpark Münzen verdienen.
 
 Spielen: <https://bzjrdt2rzb-maker.github.io/Nr7-dino/>
 Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/) (Knopf oben links im Spiel).
@@ -10,10 +10,14 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
 1. **Graben:** Tippe auf die Felder oder wische über mehrere auf einmal. Jeder Treffer trägt eine Schicht ab.
    Die Striche unten auf einem Feld zeigen, wie viele Schichten noch übrig sind. Glitzern verrät einen Fund.
    Es gibt keine Energie: Du kannst so viel graben, wie du willst.
-2. **Funde:** Knochen (Farbpunkt = Dino-Art), Münzen, Bernstein (viele Münzen) oder nur Gestein.
-3. **Säubern:** Ein ausgegrabener Knochen ist voller Dreck. In der Säuber-Station wischst du mit dem Pinsel darüber
-   oder tippst auf Dreckklumpen, bis er sauber ist. Erst saubere Knochen zählen.
-   Mit „Später“ kannst du weitergraben. Schmutzige Knochen warten oben bei „Knochen säubern“.
+2. **Funde:** Echte Skelettteile (Farbpunkt = Dino-Art), Münzen, Bernstein (viele Münzen) oder nur Gestein.
+   Jeder Dino hat eigene Teile, zum Beispiel Schädel, Unterkiefer, Halswirbel, Brustkorb, Becken, Beine, Hörner,
+   Nackenschild, Rückenplatten oder Schwanz. Teile, die dir noch fehlen, findest du häufiger.
+3. **Säubern:** Ein ausgegrabenes Teil ist voller Dreck. In der Säuber-Station wischst du mit dem Pinsel darüber
+   oder tippst auf Dreckklumpen, bis es sauber ist. Mit „Später“ kannst du weitergraben.
+   **Zusammensetzen:** Im Knochenlager auf „Skelett bauen“. Im Umriss des Dinos siehst du, wo welches Teil hingehört.
+   Zieh ein Teil an seine Stelle oder tippe erst das Teil und dann die Stelle an. Passt es nicht, gibt es nach zwei
+   Versuchen einen Tipp. Ist das Skelett komplett, erwacht der Dino. Doppelte Teile bleiben auf Vorrat für den nächsten Dino derselben Art.
 4. **Tiefer graben:** Ist eine Ebene abgesucht, gibt es einen Bonus und es geht eine Ebene tiefer.
    Tiefer heißt: härterer Boden, mehr Knochen, häufiger die seltenen Arten, und mehr Dreck auf den Knochen.
 5. **Levelkarte (Tab „Karte“):** Jeder Fundort hat 10 Ebenen, dargestellt als Kreise auf einem geschwungenen Pfad.
@@ -21,7 +25,7 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
    Sterne: 3 für eine komplett abgesuchte Ebene, 1 wenn du vorher weitergegangen bist. Geschaffte Ebenen kannst du jederzeit nochmal spielen.
    Fundorte: Sandgrube, Roter Canyon, Dschungelsumpf, Vulkanhang, Eisgletscher, Kristallhöhle. Der nächste öffnet sich ab Ebene 5
    (Roter Canyon schon ab Ebene 4 in der Sandgrube). Insgesamt 60 Ebenen und 180 Sterne.
-6. **Park:** Hast du genug saubere Knochen einer Art, setzt du den Dino in ein freies Gehege. Er verdient Münzen pro Sekunde.
+6. **Park:** Ein erwachter Dino zieht in ein freies Gehege. Er verdient Münzen pro Sekunde.
    Tippe auf die Münzblase zum Einsammeln. Ein Gehege sammelt höchstens 10 Minuten lang, auch während du nicht spielst.
 7. **Werkstatt:** Schaufel (mehr Schichten pro Treffer), Pinsel (putzt schneller) und Detektor.
 8. **Einstellungen:** Zahnrad oben rechts (auch in der Werkstatt). Dort: Grafik-Modus, Ton, Spielstand löschen.
@@ -35,7 +39,7 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
 
 Beim Graben bekommen die Felder mit jedem Treffer mehr Risse.
 
-| Dino | Knochen | Münzen/s | Fundort |
+| Dino | Teile | Münzen/s | Fundort |
 | --- | --- | --- | --- |
 | Velociraptor | 4 | 1 | Sandgrube, Roter Canyon |
 | Stegosaurus | 6 | 4 | Sandgrube, Roter Canyon |

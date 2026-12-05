@@ -167,7 +167,7 @@
       <div class="view-head">
         <div>
           <h1 class="title" id="t-bones">Knochen-<span>Lager</span></h1>
-          <p class="hint-line">Nur saubere Knochen zählen. Sind alle Knochen einer Art da, wird das Skelett lebendig. Setz den Dino in ein freies Gehege.</p>
+          <p class="hint-line">Jeder Dino besteht aus echten Skelettteilen. Säubere die Teile und setz das Skelett selbst zusammen. Ist es komplett, wird der Dino lebendig.</p>
         </div>
       </div>
       <ul class="bone-list" id="boneList"></ul>
@@ -229,6 +229,25 @@
       <p class="clean-hint"><svg class="i" aria-hidden="true"><use href="#i-brush"/></svg>Wische mit dem Pinsel über den Knochen oder tippe auf Dreckklumpen. <span id="cleanQueue"></span></p>
     </div>
   </div>
+
+  <div class="clean build" id="build" hidden role="dialog" aria-modal="true" aria-labelledby="buildTitle">
+    <div class="clean-panel build-panel">
+      <div class="clean-head">
+        <div>
+          <p class="kicker"><span class="species" id="buildSpecies"></span><span id="buildProg"></span></p>
+          <h2 id="buildTitle">Skelett zusammensetzen</h2>
+        </div>
+        <button class="btn ghost small" id="buildClose" type="button"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><span>Schließen</span></button>
+      </div>
+      <div class="stage board-stage" id="boardStage">
+        <svg id="board" viewBox="0 -18 160 128" aria-label="Skelett-Bauplatz"></svg>
+        <div class="build-done" id="buildDone" hidden></div>
+      </div>
+      <p class="clean-hint" id="buildHint"><svg class="i" aria-hidden="true"><use href="#i-hand"/></svg><span>Zieh ein Teil an seine Stelle im Umriss. Oder tippe erst das Teil und dann die Stelle an.</span></p>
+      <ul class="tray" id="tray" aria-label="Gefundene Teile"></ul>
+    </div>
+  </div>
+  <svg id="measure" aria-hidden="true" viewBox="0 -18 160 128" style="position:absolute;left:-9999px;top:0;width:160px;height:128px"></svg>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <div class="fx" id="fx" aria-hidden="true"></div>

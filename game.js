@@ -18,6 +18,108 @@
     brachio: { name: 'Brachiosaurus', short: 'Brachiosaurus', need: 12, income: 60, c: '#0ea5e9', a: ['#bae6fd', '#38bdf8', '#0369a1'], belly: '#f0f9ff', acc: '#0f766e', spot: '#fb923c', hair: ['#fdba74', '#f97316'] }
   };
   var ORDER = ['raptor', 'stego', 'trice', 'trex', 'brachio'];
+
+  // ---------- Echte Skelettteile ----------
+  // Grundformen (Koordinaten wie die Dino-Zeichnung): S = Fläche, H = Loch, B = Röhrenknochen, V = Wirbelkette, R = Rippe/Bogen
+  function ribs(x0, x1, step, top, bot) {
+    var d = '';
+    for (var x = x0; x <= x1; x += step) { var t = typeof top === 'function' ? top(x) : top; d += 'M' + x + ' ' + t + 'q' + 5 + ' ' + ((bot - t) * 0.55).toFixed(1) + ' ' + 1 + ' ' + (bot - t).toFixed(1); }
+    return ['R', d, 2.2];
+  }
+  function plate(x, y, h) { return ['S', 'M' + (x - 7) + ' ' + (y + 6) + 'L' + x + ' ' + (y - h) + 'L' + (x + 7) + ' ' + (y + 6) + 'Z']; }
+  var SKEL = {
+    raptor: [
+      { id: 'skull', name: 'Schädel', shape: 'skull', g: [['S', 'M98 36c0-10 8-16 18-16 10 0 20 3 24 8 2 3 0 6-4 6h-12c-3 0-5 2-7 5-6 4-17 3-19-3Z'], ['H', 124, 25, 3.2], ['H', 110, 30, 3.4], ['R', 'M119 34l1 3M124 34l1 3M129 34l1 3M134 34l1 3', 1.3]] },
+      { id: 'chest', name: 'Brustkorb', shape: 'rib', g: [['V', [62, 49, 72, 44, 84, 42, 96, 43, 102, 40, 104, 36], 3.4], ribs(66, 96, 6, function (x) { return 47 - (x - 66) * 0.12; }, 64), ['B', 100, 52, 108, 62, 2.4], ['R', 'M108 62l4 1M108 62l3 3', 1.2]] },
+      { id: 'tail', name: 'Schwanz', shape: 'vertebra', g: [['V', [60, 50, 50, 47, 40, 44, 30, 40, 21, 35, 13, 31, 6, 28], 3.4]] },
+      { id: 'legs', name: 'Becken und Beine', shape: 'femur', g: [['S', 'M60 48c4-6 16-6 20 0l-2 8c-5 3-11 3-16 0Z'], ['B', 68, 54, 72, 76, 4.4], ['B', 72, 76, 66, 95, 3.4], ['B', 66, 95, 58, 101, 2.4], ['R', 'M71 99q5-5 1-10', 1.8], ['B', 80, 56, 88, 76, 4.2], ['B', 88, 76, 84, 95, 3.3], ['B', 84, 95, 93, 101, 2.4]] }
+    ],
+    stego: [
+      { id: 'skull', name: 'Schädel', shape: 'skull', g: [['S', 'M116 64c4-6 14-8 22-4 4 3 4 8-1 11-6 3-14 3-19 0Z'], ['H', 131, 66, 2.6], ['H', 124, 66, 2.2]] },
+      { id: 'plates', name: 'Rückenplatten', shape: 'claw', g: [plate(50, 50, 14), plate(62, 42, 18), plate(76, 37, 20), plate(91, 36, 20), plate(105, 40, 16), plate(116, 47, 12)] },
+      { id: 'chest', name: 'Brustkorb', shape: 'rib', g: [['V', [46, 60, 58, 52, 72, 47, 88, 46, 104, 49, 116, 58, 120, 63], 3.4], ribs(62, 104, 7, function (x) { return x < 90 ? 50 - (x - 62) * 0.12 : 47 + (x - 90) * 0.25; }, 72)] },
+      { id: 'front', name: 'Vorderbeine', shape: 'femur', g: [['B', 100, 66, 102, 84, 5], ['B', 102, 84, 100, 100, 4.2], ['B', 112, 68, 116, 86, 4.4], ['B', 116, 86, 114, 100, 3.8]] },
+      { id: 'hind', name: 'Becken und Hinterbeine', shape: 'femur', g: [['S', 'M46 58c6-8 18-8 24 0l-3 9c-6 3-12 3-18 0Z'], ['B', 52, 66, 54, 84, 5.5], ['B', 54, 84, 52, 100, 4.6], ['B', 66, 68, 70, 86, 5], ['B', 70, 86, 68, 100, 4.2]] },
+      { id: 'tail', name: 'Stachelschwanz', shape: 'claw', g: [['V', [44, 62, 34, 61, 25, 58, 16, 54, 9, 50], 3.4], ['S', 'M10 50 2 40l12 6Z'], ['S', 'M17 54 11 42l12 8Z']] }
+    ],
+    trice: [
+      { id: 'frill', name: 'Nackenschild', shape: 'skull', g: [['S', 'M100 30c10-14 32-12 38 4 4 14-6 26-20 26-10-4-18-16-18-30Z'], ['H', 113, 32, 4.2], ['H', 126, 30, 4.2]] },
+      { id: 'skull', name: 'Schädel', shape: 'skull', g: [['S', 'M110 48c8-6 24-2 34 8 4 6 0 14-8 14-10 2-22-4-26-12Z'], ['H', 130, 58, 3], ['H', 140, 62, 2]] },
+      { id: 'horns', name: 'Hörner', shape: 'claw', g: [['S', 'M122 46 140 28l-8 22Z'], ['S', 'M130 50l20-12-10 16Z'], ['S', 'M142 56l10-6-4 10Z']] },
+      { id: 'chest', name: 'Brustkorb', shape: 'rib', g: [['V', [72, 50, 86, 48, 100, 50, 110, 54], 3.4], ribs(76, 104, 7, function (x) { return 49 + (x - 76) * 0.12; }, 72)] },
+      { id: 'pelvis', name: 'Becken', shape: 'vertebra', g: [['V', [48, 62, 60, 54, 72, 50], 3.4], ['S', 'M50 56c6-8 18-8 24 0l-3 9c-6 3-12 3-18 0Z']] },
+      { id: 'front', name: 'Vorderbeine', shape: 'femur', g: [['B', 96, 66, 98, 84, 5], ['B', 98, 84, 96, 100, 4.2], ['B', 106, 68, 110, 86, 4.5], ['B', 110, 86, 108, 100, 3.8]] },
+      { id: 'hind', name: 'Hinterbeine', shape: 'femur', g: [['B', 56, 66, 58, 84, 5.5], ['B', 58, 84, 56, 100, 4.6], ['B', 68, 68, 72, 86, 5], ['B', 72, 86, 70, 100, 4.2]] },
+      { id: 'tail', name: 'Schwanz', shape: 'vertebra', g: [['V', [46, 62, 37, 61, 28, 58, 18, 55, 10, 51], 3.6]] }
+    ],
+    trex: [
+      { id: 'skull', name: 'Schädel', shape: 'skull', g: [['S', 'M96 32c2-14 16-24 34-22 14 2 22 10 22 18 0 6-4 10-10 10h-26c-6 4-12 6-18 4Z'], ['H', 132, 22, 3.4], ['H', 116, 26, 4.6], ['H', 104, 31, 3], ['R', 'M121 40l2 4M127 40l2 4M133 40l2 4M139 40l2 4M145 40l2 4', 1.4]] },
+      { id: 'jaw', name: 'Unterkiefer', shape: 'skull', g: [['S', 'M108 45h38c2 0 3 2 1 4-4 4-12 6-22 6-8 0-14-4-17-10Z'], ['R', 'M123 45l1-3M129 45l1-3M135 45l1-3M141 45l1-3', 1.2]] },
+      { id: 'neck', name: 'Halswirbel', shape: 'vertebra', g: [['V', [86, 44, 92, 40, 98, 38, 104, 38], 4]] },
+      { id: 'chest', name: 'Brustkorb', shape: 'rib', g: [['V', [66, 52, 76, 46, 86, 44], 3.6], ribs(70, 98, 6, function (x) { return 49 - (x - 70) * 0.12; }, 68)] },
+      { id: 'pelvis', name: 'Becken', shape: 'vertebra', g: [['S', 'M56 54c4-8 16-10 22-2l-2 10c-6 4-14 4-18 0Z']] },
+      { id: 'arms', name: 'Ärmchen', shape: 'claw', g: [['B', 100, 52, 106, 58, 2.4], ['B', 106, 58, 112, 60, 1.8], ['R', 'M112 60l3 2M112 60l2 4', 1.2]] },
+      { id: 'thigh', name: 'Oberschenkel', shape: 'femur', g: [['B', 64, 64, 62, 82, 5.5], ['B', 78, 64, 84, 82, 5.2]] },
+      { id: 'feet', name: 'Unterschenkel und Füße', shape: 'femur', g: [['B', 62, 82, 58, 96, 4.4], ['B', 58, 96, 48, 101, 3], ['B', 84, 82, 82, 96, 4.2], ['B', 82, 96, 92, 101, 3]] },
+      { id: 'tail1', name: 'Schwanz vorne', shape: 'vertebra', g: [['V', [58, 60, 48, 62, 38, 64, 30, 65], 4.2]] },
+      { id: 'tail2', name: 'Schwanzspitze', shape: 'vertebra', g: [['V', [28, 65, 21, 67, 13, 68, 6, 69], 3.2]] }
+    ],
+    brachio: [
+      { id: 'skull', name: 'Schädel', shape: 'skull', g: [['S', 'M110 12c4-7 16-9 24-4 5 4 4 10-3 12h-10c-6 0-10-3-11-8Z'], ['H', 124, 10, 2.6], ['H', 117, 8, 2.2]] },
+      { id: 'neck1', name: 'Halswirbel oben', shape: 'vertebra', g: [['V', [113, 18, 112, 25, 109, 32, 106, 39], 3.6]] },
+      { id: 'neck2', name: 'Halswirbel unten', shape: 'vertebra', g: [['V', [104, 44, 101, 50, 98, 56, 94, 61], 4.2]] },
+      { id: 'spine', name: 'Rückenwirbel', shape: 'vertebra', g: [['V', [90, 62, 80, 56, 66, 54, 52, 57], 3.8]] },
+      { id: 'chest', name: 'Brustkorb', shape: 'rib', g: [ribs(62, 96, 7, function (x) { return 57 + Math.abs(x - 80) * 0.08; }, 78)] },
+      { id: 'pelvis', name: 'Becken', shape: 'vertebra', g: [['S', 'M38 62c6-8 18-8 24 0l-3 9c-6 3-12 3-18 0Z']] },
+      { id: 'farm', name: 'Vorderbeine oben', shape: 'femur', g: [['B', 92, 70, 94, 86, 5.2], ['B', 104, 72, 106, 88, 5]] },
+      { id: 'fleg', name: 'Vorderbeine unten', shape: 'femur', g: [['B', 94, 88, 92, 100, 4.4], ['B', 106, 90, 104, 100, 4.2]] },
+      { id: 'hthigh', name: 'Hinterbeine oben', shape: 'femur', g: [['B', 46, 70, 48, 86, 5.6], ['B', 58, 72, 62, 88, 5.2]] },
+      { id: 'hleg', name: 'Hinterbeine unten', shape: 'femur', g: [['B', 48, 88, 46, 100, 4.6], ['B', 62, 90, 60, 100, 4.4]] },
+      { id: 'tail1', name: 'Schwanz', shape: 'vertebra', g: [['V', [38, 64, 30, 66, 22, 66], 4]] },
+      { id: 'tail2', name: 'Schwanzspitze', shape: 'vertebra', g: [['V', [19, 65, 13, 63, 7, 59], 3]] }
+    ]
+  };
+  ORDER.forEach(function (k) { SPECIES[k].need = SKEL[k].length; });
+  function partDef(k, id) { var a = SKEL[k]; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return a[0]; }
+  var BONE_OUT = '#5c4526';
+  function primSVG(p, pass) {
+    var o = pass === 'o', col = o ? BONE_OUT : 'url(#boneFill)', i, s = '';
+    if (p[0] === 'S') return '<path d="' + p[1] + '" fill="' + col + '"' + (o ? ' stroke="' + BONE_OUT + '" stroke-width="2.6" stroke-linejoin="round"' : '') + '/>';
+    if (p[0] === 'H') return o ? '' : '<circle cx="' + p[1] + '" cy="' + p[2] + '" r="' + p[3] + '" fill="#4a3720"/>';
+    if (p[0] === 'R') return '<path d="' + p[1] + '" fill="none" stroke="' + (o ? BONE_OUT : '#f2e6c6') + '" stroke-width="' + (p[2] + (o ? 2.4 : 0)) + '" stroke-linecap="round"/>';
+    if (p[0] === 'B') {
+      var w = p[5] + (o ? 2.6 : 0), r = p[5] * 0.72 + (o ? 1.3 : 0), c = o ? BONE_OUT : '#f2e6c6';
+      return '<path d="M' + p[1] + ' ' + p[2] + 'L' + p[3] + ' ' + p[4] + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>' +
+        '<circle cx="' + p[1] + '" cy="' + p[2] + '" r="' + r + '" fill="' + c + '"/><circle cx="' + p[3] + '" cy="' + p[4] + '" r="' + r + '" fill="' + c + '"/>';
+    }
+    if (p[0] === 'V') {
+      var pts = p[1], w2 = p[2] + (o ? 2.6 : 0), c2 = o ? BONE_OUT : '#f2e6c6', d = '';
+      for (i = 0; i < pts.length; i += 2) d += (i ? 'L' : 'M') + pts[i] + ' ' + pts[i + 1];
+      s = '<path d="' + d + '" fill="none" stroke="' + c2 + '" stroke-width="' + w2 + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      for (i = 0; i < pts.length; i += 2) s += '<circle cx="' + pts[i] + '" cy="' + pts[i + 1] + '" r="' + (p[2] * 0.66 + (o ? 1.3 : 0)) + '" fill="' + c2 + '"/>';
+      if (!o) for (i = 2; i < pts.length; i += 2) {
+        var mx = (pts[i] + pts[i - 2]) / 2, my = (pts[i + 1] + pts[i - 1]) / 2;
+        s += '<circle cx="' + mx + '" cy="' + my + '" r=".7" fill="' + BONE_OUT + '" opacity=".5"/>';
+      }
+      return s;
+    }
+    return '';
+  }
+  function partInner(k, id, ghost) {
+    var g = partDef(k, id).g;
+    return g.map(function (p) { return primSVG(p, 'o'); }).join('') + (ghost ? '' : g.map(function (p) { return primSVG(p, 'f'); }).join(''));
+  }
+  function ownedCount(k, id) { return (state.parts[k] && state.parts[k][id]) || 0; }
+  function isBuilt(k, id) { return !!(state.built[k] && state.built[k][id]); }
+  function isComplete(k) { return SKEL[k].every(function (p) { return isBuilt(k, p.id); }); }
+  function placeable(k) { return SKEL[k].filter(function (p) { return !isBuilt(k, p.id) && ownedCount(k, p.id) > 0; }); }
+  function hasPart(k, id) { return isBuilt(k, id) || ownedCount(k, id) > 0 || state.dirty.some(function (d) { return d.sp === k && d.part === id; }); }
+  function randomPart(k) {
+    var w = {};
+    SKEL[k].forEach(function (p) { w[p.id] = hasPart(k, p.id) ? 1 : 4; });
+    return pick(w);
+  }
+  function partLabel(k, id) { return SPECIES[k].short + ': ' + partDef(k, id).name; }
   // Natürliche Farben für den Normal-Modus (bunt + Frisuren + Glubschaugen gibt es nur im BWÄ-Modus)
   var NATURAL = {
     raptor:  { a: ['#d6a35c', '#a0703a', '#5c3a1a'], belly: '#efd9a8', acc: '#5c3a1a', spot: '#7a4e26' },
@@ -96,6 +198,7 @@
       var h = SPECIES[k].hair;
       html += '<linearGradient id="d-' + k + '-h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + h[0] + '"/><stop offset="1" stop-color="' + h[1] + '"/></linearGradient>';
     });
+    html += '<linearGradient id="boneFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e2cf9f"/></linearGradient>';
     html += '<linearGradient id="d-horn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbeb"/><stop offset="1" stop-color="#d6c39a"/></linearGradient>';
     $('#dinoDefs').innerHTML = html;
   }
@@ -226,7 +329,7 @@
       layer: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       max: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       stars: { sand: {}, canyon: {}, jungle: {}, volcano: {}, ice: {}, crystal: {} },
-      fields: {}, bones: bones, dirty: [], nextId: 1,
+      fields: {}, bones: bones, parts: {}, built: {}, dirty: [], nextId: 1,
       pens: [{ dino: null, level: 1, stored: 0 }],
       sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0 }
     };
@@ -243,6 +346,22 @@
     var noMap = !s.max;
     Object.keys(f).forEach(function (k) { if (s[k] === undefined) s[k] = f[k]; });
     ORDER.forEach(function (k) { if (typeof s.bones[k] !== 'number') s.bones[k] = 0; });
+    var oldBones = !s.partsV;
+    s.partsV = 1;
+    ORDER.forEach(function (k) {
+      if (!s.parts[k]) s.parts[k] = {};
+      if (!s.built[k]) s.built[k] = {};
+      if (oldBones && s.bones[k] > 0) { // alte Knochen-Anzahl auf echte Teile verteilen
+        for (var c = 0; c < s.bones[k]; c++) { var id = SKEL[k][c % SKEL[k].length].id; s.parts[k][id] = (s.parts[k][id] || 0) + 1; }
+        s.bones[k] = 0;
+      }
+    });
+    var anyPart = function (k) { return SKEL[k][rnd(0, SKEL[k].length - 1)]; };
+    s.dirty.forEach(function (d) { if (!d.part) { var p = anyPart(d.sp); d.part = p.id; } });
+    Object.keys(s.fields || {}).forEach(function (fk) {
+      var fl = s.fields[fk]; if (!fl || !fl.tiles) return;
+      fl.tiles.forEach(function (t) { if (t.item && t.item.t === 'bone' && !t.item.part) { var p = anyPart(t.item.sp); t.item.part = p.id; t.item.shape = p.shape; } });
+    });
     Object.keys(f.up).forEach(function (k) { if (typeof s.up[k] !== 'number') s.up[k] = 0; });
     SITE_ORDER.forEach(function (k) {
       if (typeof s.sites[k] !== 'boolean') s.sites[k] = k === 'sand';
@@ -288,7 +407,7 @@
     Object.keys(S.w).forEach(function (k) { w[k] = S.w[k] * (1 + 0.2 * (n - 1) * rank); rank++; });
     var spots = shuffle(Array.from({ length: cells }, function (_, j) { return j; }));
     var items = [], nb = Math.min(8, 5 + Math.floor(n / 4)), sc = depthScale(n);
-    for (i = 0; i < nb; i++) items.push({ t: 'bone', sp: pick(w), shape: SHAPE_KEYS[rnd(0, SHAPE_KEYS.length - 1)] });
+    for (i = 0; i < nb; i++) { var sp = pick(w), pt = partDef(sp, randomPart(sp)); items.push({ t: 'bone', sp: sp, part: pt.id, shape: pt.shape }); }
     for (i = 0; i < 3; i++) items.push({ t: 'coin', n: Math.round(rnd(S.coins[0], S.coins[1]) * sc) });
     if (n % 2 === 1 || Math.random() < 0.5) items.push({ t: 'amber', n: Math.round(S.coins[1] * 3 * sc) });
     for (i = 0; i < 3; i++) items.push({ t: 'stone' });
@@ -459,7 +578,7 @@
     $('#depthSub').textContent = (n * METERS_PER_LAYER) + ' m · ' + SITES[state.site].name;
     var dirty = state.dirty.length;
     var db = $('#digBadge'); db.hidden = !dirty; db.textContent = dirty;
-    var ready = ORDER.filter(function (k) { return state.bones[k] >= SPECIES[k].need; }).length;
+    var ready = ORDER.filter(function (k) { return placeable(k).length > 0 || (isComplete(k) && freePen() >= 0); }).length;
     var bb = $('#boneBadge'); bb.hidden = !ready; bb.textContent = ready;
     var full = state.pens.filter(function (p) { return p.dino && p.stored >= penCap(p) * 0.999; }).length;
     var pb = $('#parkBadge'); pb.hidden = !full; pb.textContent = full;
@@ -467,7 +586,7 @@
 
   // ---------- Grabung ----------
   function itemName(it) {
-    if (it.t === 'bone') return SPECIES[it.sp].short + '-' + SHAPES[it.shape] + (it.dirty ? ' (schmutzig)' : '');
+    if (it.t === 'bone') return partLabel(it.sp, it.part) + (it.dirty ? ' (schmutzig)' : '');
     if (it.t === 'coin') return it.n + ' Münzen';
     if (it.t === 'amber') return 'Bernstein, ' + it.n + ' Münzen wert';
     return 'Gestein';
@@ -605,11 +724,11 @@
     if (!it) return;
     if (it.t === 'bone') {
       it.dirty = true;
-      var entry = { id: state.nextId++, sp: it.sp, shape: it.shape, site: f.site, layer: f.layer, field: f.id, i: i };
+      var entry = { id: state.nextId++, sp: it.sp, part: it.part, shape: it.shape, site: f.site, layer: f.layer, field: f.id, i: i };
       state.dirty.push(entry);
       updateTile(el, t, i);
       sfx.bone(); vibrate(20);
-      floaty(el, SPECIES[it.sp].short + '-' + SHAPES[it.shape] + '!', 'gold');
+      floaty(el, partLabel(it.sp, it.part) + '!', 'gold');
       if (!pendingClean) pendingClean = entry.id;
       bump($('.tab[data-view="dig"]'));
       return;
@@ -973,7 +1092,7 @@
     cl = cleanCache[entry.id] || (cleanCache[entry.id] = makeClean(entry));
     var s = SPECIES[entry.sp];
     $('#cleanKicker').textContent = SITES[entry.site].name + ' · Ebene ' + entry.layer;
-    $('#cleanTitle').textContent = s.short + '-' + SHAPES[entry.shape] + ' säubern';
+    $('#cleanTitle').textContent = partLabel(entry.sp, entry.part) + ' säubern';
     $('#cleanSpecies').style.setProperty('--c', s.c);
     $('#cleanSpecies').textContent = s.name;
     $('#cleanQueue').textContent = state.dirty.length > 1 ? 'Danach noch ' + (state.dirty.length - 1) + (state.dirty.length === 2 ? ' weiterer' : ' weitere') : '';
@@ -996,17 +1115,18 @@
     sfx.fanfare(); vibrate([20, 30, 40]);
     var e = cl.entry, s = SPECIES[e.sp];
     $('#cleanDone').hidden = false;
-    $('#cleanDoneText').textContent = s.short + '-' + SHAPES[e.shape] + ' ist sauber!';
+    $('#cleanDoneText').textContent = partLabel(e.sp, e.part) + ' ist sauber!';
     afterBrush();
     // Gutschreiben
     state.dirty = state.dirty.filter(function (x) { return x.id !== e.id; });
     $('#cleanQueue').textContent = state.dirty.length ? 'Danach noch ' + state.dirty.length + (state.dirty.length === 1 ? ' weiterer' : ' weitere') : '';
     delete cleanCache[e.id];
-    state.bones[e.sp]++; state.stats.cleaned++;
+    var wasNew = !isBuilt(e.sp, e.part) && !ownedCount(e.sp, e.part);
+    state.parts[e.sp][e.part] = ownedCount(e.sp, e.part) + 1; state.stats.cleaned++;
     var f = state.fields[e.site];
     if (f && f.id === e.field && f.tiles[e.i] && f.tiles[e.i].item) f.tiles[e.i].item.dirty = false;
     save(); renderHud();
-    var reached = state.bones[e.sp] === s.need;
+    var reached = wasNew && SKEL[e.sp].every(function (p) { return isBuilt(e.sp, p.id) || ownedCount(e.sp, p.id) > 0; });
     setTimeout(function () {
       if (!cl || cl.entry !== e) return;
       var from = cleanCanvas;
@@ -1015,62 +1135,202 @@
       if (next && !reached) { openClean(next.id); }
       else {
         closeClean();
-        if (reached) { toast('Alle Knochen für <b>' + s.name + '</b>! Ab ins Gehege.', 'g-bone'); }
+        if (reached) { toast('Alle Teile für <b>' + s.name + '</b> gefunden! Setz das Skelett zusammen.', 'g-bone'); }
+        else if (!next && wasNew) toast('Neues Teil: <b>' + esc(partLabel(e.sp, e.part)) + '</b>', 'g-bone');
       }
     }, 1300);
   }
 
   // ---------- Knochen ----------
+  function skeletonSVG(k, cls) {
+    var html = '<svg class="skel ' + (cls || '') + '" viewBox="0 -18 160 128" aria-hidden="true"><g class="sil">' + dinoSVG(k).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</g>';
+    SKEL[k].forEach(function (p) { html += isBuilt(k, p.id) ? '<g class="placed">' + partInner(k, p.id) + '</g>' : '<g class="slot">' + partInner(k, p.id, true) + '</g>'; });
+    return html + '</svg>';
+  }
   function renderBones() {
     var list = $('#boneList'); list.innerHTML = '';
     var free = freePen();
     ORDER.forEach(function (k) {
-      var s = SPECIES[k], have = state.bones[k], pct = Math.min(1, have / s.need);
+      var s = SPECIES[k], N = SKEL[k].length;
+      var built = SKEL[k].filter(function (p) { return isBuilt(k, p.id); }).length, can = placeable(k).length, done = isComplete(k);
       var where = SITE_ORDER.filter(function (sk) { return SITES[sk].w[k]; });
       var known = where.some(function (sk) { return state.sites[sk]; });
       var dirty = state.dirty.filter(function (d) { return d.sp === k; }).length;
-      var ready = have >= s.need;
+      var missing = SKEL[k].filter(function (p) { return !hasPart(k, p.id); }).map(function (p) { return p.name; });
+      var spare = SKEL[k].reduce(function (n, p) { return n + Math.max(0, ownedCount(k, p.id) - (isBuilt(k, p.id) ? 0 : 1)); }, 0);
       var li = document.createElement('li');
-      li.className = 'bcard' + (ready ? ' ready' : '') + (!known && !have ? ' locked' : '');
+      li.className = 'bcard' + (done ? ' ready' : '') + (!known && !built && !can ? ' locked' : '');
       li.style.setProperty('--c', s.c);
       var dinos = state.pens.filter(function (p) { return p.dino === k; }).length;
       li.innerHTML =
-        '<div class="fossil">' +
-          '<div class="layer shadow">' + dinoSVG(k) + '</div>' +
-          '<div class="layer bone" style="clip-path:inset(0 ' + (100 - pct * 100) + '% 0 0)">' + dinoSVG(k) + '</div>' +
-          '<div class="layer live">' + dinoSVG(k) + '</div>' +
-        '</div>' +
+        '<div class="fossil' + (done ? ' alive' : '') + '">' + skeletonSVG(k) + '<div class="live">' + dinoSVG(k) + '</div></div>' +
         '<div>' +
           '<h3>' + esc(s.name) + '</h3>' +
           '<p class="meta">Verdient <b>' + fmt(s.income) + '/s</b>' + (dinos ? ' · ' + dinos + ' im Park' : '') + '</p>' +
-          '<div class="pbar" role="progressbar" aria-label="Saubere Knochen ' + esc(s.name) + '" aria-valuemin="0" aria-valuemax="' + s.need + '" aria-valuenow="' + Math.min(have, s.need) + '"><i style="width:' + pct * 100 + '%"></i></div>' +
-          '<div class="pcount">' + icon('g-bone') + '<span>' + have + ' / ' + s.need + ' sauber' + (dirty ? ' · ' + dirty + ' schmutzig' : '') + '</span></div>' +
+          '<div class="pbar" role="progressbar" aria-label="Skelett ' + esc(s.name) + '" aria-valuemin="0" aria-valuemax="' + N + '" aria-valuenow="' + built + '"><i style="width:' + (built / N * 100) + '%"></i></div>' +
+          '<div class="pcount">' + icon('g-bone') + '<span>' + built + ' von ' + N + ' Teilen eingebaut' +
+            (can ? ' · <b>' + can + ' bereit</b>' : '') + (dirty ? ' · ' + dirty + ' schmutzig' : '') + (spare ? ' · ' + spare + ' auf Vorrat' : '') + '</span></div>' +
+          (missing.length && missing.length < N ? '<p class="note">Fehlt noch: ' + esc(missing.join(', ')) + '</p>' : '') +
           '<div class="act"></div>' +
         '</div>';
       var act = li.querySelector('.act');
-      if (ready) {
-        var b = document.createElement('button');
-        b.type = 'button'; b.className = 'btn ' + (free >= 0 ? 'primary' : 'ghost') + ' small';
-        b.innerHTML = icon(free >= 0 ? 'i-fence' : 'i-plus') + '<span>' + (free >= 0 ? 'Ins Gehege setzen' : 'Erst Gehege bauen') + '</span>';
-        b.addEventListener('click', function () { if (free >= 0) placeDino(k); else setView('park'); });
-        act.appendChild(b);
-      } else if (dirty) {
-        var cb = document.createElement('button');
-        cb.type = 'button'; cb.className = 'btn ghost small';
-        cb.innerHTML = icon('i-brush') + '<span>Jetzt säubern</span>';
-        cb.addEventListener('click', function () { openClean(state.dirty.filter(function (d) { return d.sp === k; })[0].id); });
-        act.appendChild(cb);
-      } else {
+      var btn = function (cls, ic, label, fn) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls + ' small';
+        b.innerHTML = icon(ic) + '<span>' + label + '</span>'; b.addEventListener('click', fn); act.appendChild(b);
+      };
+      if (done) btn(free >= 0 ? 'primary' : 'ghost', free >= 0 ? 'i-fence' : 'i-plus', free >= 0 ? 'Ins Gehege setzen' : 'Erst Gehege bauen', function () { if (free >= 0) placeDino(k); else setView('park'); });
+      else if (can) btn('primary', 'i-wrench', 'Skelett bauen', function () { openBuild(k); });
+      if (!done && dirty) btn('ghost', 'i-brush', 'Jetzt säubern', function () { openClean(state.dirty.filter(function (d) { return d.sp === k; })[0].id); });
+      if (!done && !can && built) btn('ghost', 'i-wrench', 'Skelett ansehen', function () { openBuild(k); });
+      if (!act.children.length) {
         var names = where.map(function (sk) { return SITES[sk].name; }).join(', ');
         act.innerHTML = '<p class="note">' + (known ? 'Fundort: ' + esc(names) : 'Noch gesperrt. Fundort: ' + esc(names)) + '</p>';
       }
       list.appendChild(li);
     });
   }
-  function placeDino(k) {
-    var i = freePen(); if (i < 0) return;
+
+  // ---------- Skelett zusammensetzen ----------
+  var bd = null; // { k, sel, wrong:{} }
+  var bboxCache = {};
+  function partBox(k, id) {
+    var key = k + ':' + id;
+    if (bboxCache[key]) return bboxCache[key];
+    var m = $('#measure');
+    m.innerHTML = '<g>' + partInner(k, id) + '</g>';
+    var b = m.firstChild.getBBox();
+    var r = { x: b.x - 3, y: b.y - 3, w: b.width + 6, h: b.height + 6, cx: b.x + b.width / 2, cy: b.y + b.height / 2 };
+    m.innerHTML = '';
+    return (bboxCache[key] = r);
+  }
+  function pieceSVG(k, id, cls, style) {
+    var b = partBox(k, id);
+    return '<svg class="' + (cls || '') + '" viewBox="' + b.x + ' ' + b.y + ' ' + b.w + ' ' + b.h + '"' + (style ? ' style="' + style + '"' : '') + ' aria-hidden="true">' + partInner(k, id) + '</svg>';
+  }
+  function openBuild(k) {
+    bd = { k: k, sel: null, wrong: {} };
     var s = SPECIES[k];
-    state.bones[k] -= s.need;
+    $('#buildSpecies').style.setProperty('--c', s.c);
+    $('#buildSpecies').textContent = s.name;
+    $('#buildDone').hidden = true;
+    $('#build').hidden = false; document.body.classList.add('no-scroll');
+    renderBuild();
+    setTimeout(function () { var f = $('#tray .piece') || $('#buildClose'); f.focus(); }, 30);
+  }
+  function closeBuild() {
+    if (!bd) return;
+    $('#build').hidden = true; document.body.classList.remove('no-scroll');
+    bd = null; endDrag();
+    renderHud();
+    if (view === 'bones') renderBones(); else if (view === 'park') renderPark();
+  }
+  function renderBuild(flash) {
+    var k = bd.k, N = SKEL[k].length, built = 0, html = '<g class="sil">' + dinoSVG(k).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</g>';
+    SKEL[k].forEach(function (p) {
+      if (isBuilt(k, p.id)) { built++; html += '<g class="placed' + (flash === p.id ? ' flash' : '') + '">' + partInner(k, p.id) + '</g>'; }
+      else html += '<g class="slot' + ((bd.wrong[p.id] || 0) >= 2 && bd.sel === p.id ? ' hint' : '') + '" data-p="' + p.id + '">' + partInner(k, p.id, true) + '</g>';
+    });
+    $('#board').innerHTML = html;
+    $('#buildProg').textContent = built + ' von ' + N + ' Teilen';
+    var tray = $('#tray'), can = placeable(k);
+    tray.innerHTML = '';
+    can.forEach(function (p) {
+      var li = document.createElement('li'), n = ownedCount(k, p.id);
+      li.innerHTML = '<button type="button" class="piece' + (bd.sel === p.id ? ' sel' : '') + '" data-p="' + p.id + '" aria-pressed="' + (bd.sel === p.id) + '">' +
+        pieceSVG(k, p.id) + '<span>' + esc(p.name) + '</span>' + (n > 1 ? '<b class="cnt">' + n + '×</b>' : '') + '</button>';
+      tray.appendChild(li);
+    });
+    var missing = SKEL[k].filter(function (p) { return !isBuilt(k, p.id) && !ownedCount(k, p.id); }).length;
+    if (!can.length && missing) tray.innerHTML = '<li class="tray-empty">' + icon('i-shovel') + '<span>Dir fehlen noch ' + missing + (missing === 1 ? ' Teil' : ' Teile') + '. Grab weiter und säubere sie!</span></li>';
+  }
+  function boardPoint(cx, cy) {
+    var svg = $('#board'), m = svg.getScreenCTM(); if (!m) return null;
+    var pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy;
+    return pt.matrixTransform(m.inverse());
+  }
+  function tryPlace(id, cx, cy) {
+    var k = bd.k, b = partBox(k, id), p = boardPoint(cx, cy);
+    if (!p) return false;
+    var tol = Math.max(14, Math.min(b.w, b.h) * 0.45);
+    if (Math.hypot(p.x - b.cx, p.y - b.cy) <= tol) { placePart(id); return true; }
+    bd.wrong[id] = (bd.wrong[id] || 0) + 1;
+    sfx.empty(); vibrate(30);
+    var st = $('#boardStage'); st.classList.remove('nope'); void st.offsetWidth; st.classList.add('nope');
+    setHint(bd.wrong[id] >= 2 ? 'Tipp: Die leuchtende Stelle gehört zu „' + partDef(k, id).name + '“.' : 'Passt da nicht. Schau dir die Form im Umriss genau an!');
+    bd.sel = id; renderBuild();
+    return false;
+  }
+  function setHint(t) { $('#buildHint span').textContent = t; }
+  function placePart(id) {
+    var k = bd.k;
+    state.parts[k][id] = ownedCount(k, id) - 1;
+    if (!state.parts[k][id]) delete state.parts[k][id];
+    state.built[k][id] = true;
+    bd.sel = null;
+    save();
+    sfx.bone(); vibrate(15);
+    if (state.gfx === 'bwae') sfx.silly();
+    setHint(any(['Passt perfekt!', 'Klick, sitzt!', 'Super, genau da hin!', 'Richtig!']));
+    renderBuild(id);
+    if (isComplete(k)) setTimeout(buildComplete, 450);
+  }
+  function buildComplete() {
+    if (!bd) return;
+    var k = bd.k, s = SPECIES[k], free = freePen();
+    sfx.roar(); setTimeout(sfx.fanfare, 350); vibrate([30, 40, 60]);
+    state.stats.built = (state.stats.built || 0) + 1; save(); renderHud();
+    var d = $('#buildDone');
+    d.innerHTML = '<div class="alive-art">' + dinoSVG(k) + '</div><b>' + esc(s.name) + ' lebt!</b>' +
+      '<div class="modal-actions"><button type="button" class="btn primary" id="buildPlace">' + icon(free >= 0 ? 'i-fence' : 'i-plus') + '<span>' + (free >= 0 ? 'Ins Gehege setzen' : 'Erst Gehege bauen') + '</span></button></div>';
+    d.hidden = false;
+    setHint('Das Skelett ist komplett und der Dino ist erwacht!');
+    $('#buildPlace').addEventListener('click', function () {
+      closeBuild();
+      if (free >= 0) placeDino(k); else setView('park');
+    });
+    setTimeout(function () { var b = $('#buildPlace'); if (b) b.focus(); }, 40);
+  }
+  // Ziehen und Ablegen
+  var drag = null;
+  function endDrag() { if (drag && drag.ghost) drag.ghost.remove(); drag = null; }
+  function onPieceDown(e) {
+    var b = e.target.closest('.piece'); if (!b || !bd) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    drag = { id: b.dataset.p, x0: e.clientX, y0: e.clientY, moved: false, btn: b, pid: e.pointerId };
+    try { b.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+    e.preventDefault();
+  }
+  function onPieceMove(e) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      var bx = partBox(bd.k, drag.id), m = $('#board').getScreenCTM(), sc = m ? m.a : 3;
+      var g = document.createElement('div'); g.className = 'drag-ghost';
+      g.innerHTML = pieceSVG(bd.k, drag.id, '', 'width:' + (bx.w * sc) + 'px;height:' + (bx.h * sc) + 'px');
+      document.body.appendChild(g); drag.ghost = g; drag.w = bx.w * sc; drag.h = bx.h * sc;
+      drag.btn.classList.add('lifted');
+      sfx.click();
+    }
+    drag.ghost.style.transform = 'translate(' + (e.clientX - drag.w / 2) + 'px,' + (e.clientY - drag.h / 2) + 'px)';
+  }
+  function onPieceUp(e) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    var d = drag; d.btn.classList.remove('lifted'); endDrag();
+    if (d.moved) { tryPlace(d.id, e.clientX, e.clientY); return; }
+    bd.sel = bd.sel === d.id ? null : d.id; sfx.click();
+    setHint(bd.sel ? 'Jetzt tippe auf die Stelle, wo „' + partDef(bd.k, bd.sel).name + '“ hingehört.' : 'Zieh ein Teil an seine Stelle im Umriss. Oder tippe erst das Teil und dann die Stelle an.');
+    renderBuild();
+  }
+  function onBoardTap(e) {
+    if (!bd || !bd.sel || !$('#buildDone').hidden) return;
+    tryPlace(bd.sel, e.clientX, e.clientY);
+  }
+
+  function placeDino(k) {
+    var i = freePen(); if (i < 0 || !isComplete(k)) return;
+    var s = SPECIES[k];
+    state.built[k] = {};
     state.pens[i] = { dino: k, level: 1, stored: 0 };
     state.stats.dinos++;
     save(); renderHud();
@@ -1116,8 +1376,8 @@
         }
       } else {
         li.innerHTML = '<div class="pen-scene"><i class="hill"></i><i class="fence"></i></div>' +
-          '<div class="pen-info"><div><h3>Leeres Gehege</h3><p class="meta">Sammle genug saubere Knochen und setze einen Dino hinein.</p></div></div>';
-        var ready = ORDER.filter(function (k) { return state.bones[k] >= SPECIES[k].need; });
+          '<div class="pen-info"><div><h3>Leeres Gehege</h3><p class="meta">Setz ein komplettes Skelett zusammen und der Dino zieht hier ein.</p></div></div>';
+        var ready = ORDER.filter(isComplete);
         if (ready.length) {
           var pb = document.createElement('button');
           pb.type = 'button'; pb.className = 'btn primary small';
@@ -1255,6 +1515,8 @@
     'Fundorte': 'Buddelplätze', 'Fundort': 'Buddelplatz', 'Funde': 'Schätze', 'Fund': 'Schatz',
     'Einstellungen': 'Verstellungen', 'Grafik-Modus': 'Glitzer-Modus', 'Kaufen': 'Haben will!', 'Ausbauen': 'Aufpimpen', 'einsammeln': 'einsacken', 'Einsammeln': 'Einsacken',
     'Alle einsammeln': 'Alles einsacken', 'Später': 'Nö, später', 'Spielstand löschen': 'Alles wegzaubern', 'Spielstand': 'Spielkram', 'Fertig': 'Bin fertig, bwä',
+    'Skelett': 'Klappergestell', 'Brustkorb': 'Rippchenkäfig', 'Unterkiefer': 'Mampfklappe', 'Halswirbel': 'Halsdingsbums', 'Nackenschild': 'Nackenfrisbee',
+    'Becken': 'Popo-Knochen', 'Hörner': 'Pieks-Hörnchen', 'Ärmchen': 'Winke-Ärmchen', 'Rückenplatten': 'Rückenchips', 'Stachelschwanz': 'Piekseschwanz',
     'Oberschenkel': 'Schenkelchen', 'Rippe': 'Rippchen', 'Schädel': 'Dötz', 'Wirbel': 'Wirbelwind', 'Kralle': 'Krallekralle',
     'Park': 'Disco', 'Lager': 'Rumpelkammer', 'Urzeit': 'Uralt', 'Weiter': 'Weiterwurschteln', 'Willkommen zurück': 'Hallöchen Popöchen',
     'Ton an': 'Krach an', 'Ton aus': 'Pssst', 'Leeres': 'Gähnend leeres', 'Neuer': 'Nigelnagelneuer', 'Neues': 'Nigelnagelneues'
@@ -1453,7 +1715,18 @@
       brushAt(x, y, 0.9 * brushPower(), brushRadius()); cleanSound(); afterBrush();
     });
     $('#cleanLater').addEventListener('click', closeClean);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cl) closeClean(); });
+    $('#buildClose').addEventListener('click', closeBuild);
+    var tray = $('#tray');
+    tray.addEventListener('pointerdown', onPieceDown);
+    tray.addEventListener('pointermove', onPieceMove);
+    tray.addEventListener('pointerup', onPieceUp);
+    tray.addEventListener('pointercancel', function () { if (drag) { drag.btn.classList.remove('lifted'); endDrag(); } });
+    tray.addEventListener('click', function (e) { // Tastatur: Enter setzt das Teil direkt ein
+      var b = e.target.closest('.piece'); if (!b || e.detail !== 0 || !bd) return;
+      placePart(b.dataset.p);
+    });
+    $('#board').addEventListener('click', onBoardTap);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cl) closeClean(); else if (e.key === 'Escape' && bd) closeBuild(); });
 
     $('#pens').addEventListener('click', function (e) {
       var c = e.target.closest('[data-collect]'); if (c) return collect(+c.dataset.collect, c);
