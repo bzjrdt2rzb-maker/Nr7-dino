@@ -3,7 +3,10 @@
   'use strict';
 
   // ---------- Daten ----------
-  var SAVE_KEY = 'dino-grabung-v1';
+  var PROFILE_KEY = 'dino-grabung-profile', PROFILES = 3, PROFILE = 0;
+  try { PROFILE = Math.max(0, Math.min(PROFILES - 1, +localStorage.getItem(PROFILE_KEY) || 0)); } catch (e) { /* privat */ }
+  function profileKey(n) { return n ? 'dino-grabung-v1-p' + n : 'dino-grabung-v1'; }
+  var SAVE_KEY = profileKey(PROFILE);
   var COLLECTION_URL = 'https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/';
   var COLS = 6, ROWS = 6;
   var PEN_CAP_SECONDS = 600;     // so lange sammelt ein Gehege höchstens
@@ -379,7 +382,7 @@
     var bones = {}; ORDER.forEach(function (k) { bones[k] = 0; });
     return {
       v: 2, coins: 0, lastTs: Date.now(),
-      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0, pinned: null, vib: true, quests: null, vitrine: {}, tool: 'shovel', tools: { hammer: 3, pick: 2, dyn: 1, xray: 2, t: 0 }, mapParts: 0, eggs: [], eggClock: {}, museum: { slots: 3, items: [] }, xp: 0, fame: 0,
+      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0, pinned: null, vib: true, quests: null, vitrine: {}, tool: 'shovel', tools: { hammer: 3, pick: 2, dyn: 1, xray: 2, t: 0 }, mapParts: 0, eggs: [], eggClock: {}, museum: { slots: 3, items: [] }, xp: 0, fame: 0, music: true, pname: '',
       sites: { sand: true, canyon: false, jungle: false, volcano: false, ice: false, crystal: false }, site: 'sand',
       layer: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       max: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
@@ -449,6 +452,8 @@
     if (!Array.isArray(s.eggs)) s.eggs = [];
     if (!s.museum || !Array.isArray(s.museum.items)) s.museum = { slots: 3, items: [] };
     if (typeof s.xp !== 'number') s.xp = 0;
+    if (typeof s.music !== 'boolean') s.music = true;
+    if (typeof s.pname !== 'string') s.pname = '';
     if (typeof s.fame !== 'number') s.fame = 0;
     if (!s.eggClock || typeof s.eggClock !== 'object') s.eggClock = {};
     (s.pens || []).forEach(function (p) { if (typeof p.food !== 'number') p.food = 1; });
@@ -2912,7 +2917,7 @@
       li.appendChild(b); sl.appendChild(li);
     });
     renderSoundBtn(); renderVibBtn(); renderGfx();
-    renderRank(); renderQuests(); renderCrates(); renderAch(); renderExpedition();
+    renderStats(); renderRank(); renderQuests(); renderCrates(); renderAch(); renderExpedition();
   }
   function applyGfx() {
     var on = state.gfx === 'bwae', was = document.body.classList.contains('bwae');
@@ -2946,6 +2951,116 @@
       : k === 'ipad' ? 'Hinweis: iPads haben keinen Vibrationsmotor, deshalb kann das Spiel dort nicht vibrieren. Auf iPhone und Android-Geräten klappt es.'
       : 'Dieses Gerät oder dieser Browser unterstützt leider keine Vibration.';
   }
+  function profileInfo(n) {
+    var d = null; try { d = JSON.parse(localStorage.getItem(profileKey(n))); } catch (e) { /* egal */ }
+    return d && (d.v === 2 || d.v === 1) ? { name: d.pname || 'Spielstand ' + (n + 1), coins: d.coins || 0, rank: rankOf(d.xp || 0) + 1, empty: false } : { name: 'Spielstand ' + (n + 1), empty: true };
+  }
+  function renderProfiles() {
+    var box = $('#profiles'); if (!box) return;
+    var html = '';
+    for (var n = 0; n < PROFILES; n++) {
+      var pi = n === PROFILE ? { name: state.pname || 'Spielstand ' + (n + 1), coins: state.coins, rank: rankOf(state.xp) + 1 } : profileInfo(n), cur = n === PROFILE;
+      html += '<button type="button" class="prof' + (cur ? ' cur' : '') + '" data-prof="' + n + '" aria-pressed="' + cur + '">' + icon(cur ? 'i-check' : 'i-people') +
+        '<span><b>' + esc(pi.name) + '</b><small>' + (pi.empty ? 'Noch leer: neues Spiel' : 'Rang ' + pi.rank + ' · ' + fmt(pi.coins) + ' Münzen') + '</small></span></button>';
+    }
+    box.innerHTML = html;
+    var inp = $('#pname'); if (document.activeElement !== inp) inp.value = state.pname || '';
+  }
+  function switchProfile(n) {
+    if (n === PROFILE) return;
+    save();
+    try { localStorage.setItem(PROFILE_KEY, String(n)); } catch (e) { return; }
+    location.reload();
+  }
+  function renderMusicBtn() { $('#musicBtn').innerHTML = icon(state.music ? 'i-music' : 'i-mute') + '<span>Musik ' + (state.music ? 'an' : 'aus') + '</span>'; $('#musicBtn').setAttribute('aria-pressed', state.music ? 'true' : 'false'); }
+
+  // ---------- Musik: erzeugt live, eigene Stimmung je Fundort, Disco im BWÄ-Modus ----------
+  var MUSIC = {
+    sand:    { bpm: 92,  scale: [0, 2, 4, 7, 9], root: 60, lead: 'triangle', prog: [0, 5, 3, 4] },
+    canyon:  { bpm: 100, scale: [0, 2, 3, 5, 7, 9, 10], root: 57, lead: 'sawtooth', prog: [0, 3, 6, 4], cut: 1400 },
+    jungle:  { bpm: 108, scale: [0, 2, 4, 7, 9], root: 62, lead: 'sine', prog: [0, 3, 4, 3], perc: true },
+    volcano: { bpm: 84,  scale: [0, 2, 3, 5, 7, 8, 10], root: 52, lead: 'square', prog: [0, 5, 3, 4], cut: 900 },
+    ice:     { bpm: 72,  scale: [0, 2, 4, 7, 9, 11], root: 67, lead: 'sine', prog: [0, 4, 5, 3], bell: true },
+    crystal: { bpm: 96,  scale: [0, 2, 4, 6, 7, 9, 11], root: 64, lead: 'triangle', prog: [0, 1, 4, 3], bell: true },
+    disco:   { bpm: 122, scale: [0, 2, 3, 5, 7, 9, 10], root: 57, lead: 'square', prog: [0, 5, 3, 4], disco: true, cut: 2400 }
+  };
+  var mus = { on: false, next: 0, step: 0, timer: 0, gain: null, deg: 0 };
+  function midi(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+  function mnote(a, t, f, dur, type, vol, cut) {
+    var o = a.createOscillator(), g = a.createGain(), dst = mus.gain;
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (cut) { var fl = a.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); fl.connect(g); } else o.connect(g);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(dst); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function mnoise(a, t, dur, vol, freq, type) {
+    var len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    var src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf; f.type = type || 'highpass'; f.frequency.value = freq; g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(mus.gain); src.start(t);
+  }
+  function scaleNote(m, deg, oct) { var n = m.scale.length, o = Math.floor(deg / n); return m.root + 12 * (oct + o) + m.scale[((deg % n) + n) % n]; }
+  function musicTheme() { return state.gfx === 'bwae' ? MUSIC.disco : MUSIC[state.site] || MUSIC.sand; }
+  function musicTick() {
+    var a = ac; if (!a || !mus.on) return;
+    var m = musicTheme(), spb = 60 / m.bpm / 2; // Achtel
+    while (mus.next < a.currentTime + 0.3) {
+      var t = mus.next, st = mus.step % 32, bar = Math.floor(mus.step / 8) % 4, chord = m.prog[bar];
+      if (st % 8 === 0) { // Bass + Akkord
+        mnote(a, t, midi(scaleNote(m, chord, -2)), spb * 3.6, 'triangle', 0.5);
+        if (!m.disco) [0, 2, 4].forEach(function (k) { mnote(a, t, midi(scaleNote(m, chord + k, -1)), spb * 7.5, 'sine', 0.09); });
+      }
+      if (m.disco) {
+        if (st % 2 === 0) mnoise(a, t, 0.12, 0.9, 120, 'lowpass'), mnote(a, t, 110, 0.12, 'sine', 0.6);
+        if (st % 2 === 1) { mnoise(a, t, 0.05, 0.25, 7000); mnote(a, t, midi(scaleNote(m, chord, -1)), spb * 0.9, 'sawtooth', 0.18, 900); }
+        if (st % 8 === 4) mnoise(a, t, 0.18, 0.5, 1500, 'bandpass');
+      }
+      if (m.perc && st % 2 === 0) mnoise(a, t, 0.05, st % 4 === 0 ? 0.35 : 0.15, 3000, 'bandpass');
+      // Melodie: kleine Schritte, Pausen, manchmal Sprünge
+      if (Math.random() < (m.disco ? 0.55 : 0.6) && (st % 2 === 0 || Math.random() < 0.35)) {
+        mus.deg += any([-2, -1, -1, 0, 1, 1, 2, 3]) ; mus.deg = Math.max(-2, Math.min(9, mus.deg));
+        if (st % 8 === 0) mus.deg = chord + any([0, 2, 4]);
+        var f = midi(scaleNote(m, mus.deg, 0));
+        if (m.bell) { mnote(a, t, f, 1.6, 'sine', 0.22); mnote(a, t, f * 2.01, 0.8, 'sine', 0.06); }
+        else mnote(a, t, f, spb * (Math.random() < 0.3 ? 1.8 : 0.9), m.lead, m.lead === 'square' || m.lead === 'sawtooth' ? 0.11 : 0.22, m.cut);
+      }
+      mus.next += spb; mus.step++;
+    }
+  }
+  function musicSync() {
+    var want = state.sound && state.music && !document.hidden;
+    if (want && !mus.on) {
+      var a = audio(); if (!a || a.state !== 'running') return; // startet nach der ersten Berührung
+      if (!mus.gain) { mus.gain = a.createGain(); mus.gain.gain.value = 0.07; mus.gain.connect(a.destination); }
+      mus.on = true; mus.next = a.currentTime + 0.1; mus.step = 0;
+      mus.gain.gain.cancelScheduledValues(a.currentTime); mus.gain.gain.setTargetAtTime(0.07, a.currentTime, 0.3);
+      mus.timer = setInterval(musicTick, 100);
+    } else if (!want && mus.on) {
+      mus.on = false; clearInterval(mus.timer);
+      if (ac && mus.gain) mus.gain.gain.setTargetAtTime(0.0001, ac.currentTime, 0.1);
+    }
+  }
+
+  // ---------- Statistik ----------
+  function siteIncome(site) { return sitePens(site).reduce(function (a, p) { return a + penIncome(p); }, 0); }
+  function renderStats() {
+    var box = $('#statsBox'); if (!box) return;
+    var S = state.stats;
+    var tiles = [
+      ['i-shovel', 'Felder gegraben', S.dug], ['i-layers', 'Ebenen geschafft', S.layers], ['i-drop', 'Knochen gewaschen', S.cleaned], ['i-bone', 'Skelette gebaut', S.built],
+      ['i-fence', 'Dinos eingezogen', S.dinos], ['i-egg', 'Babys geschlüpft', S.babies], ['g-coin', 'Münzen eingesammelt', S.collected], ['i-sparkle', 'Sonderknochen', S.special],
+      ['i-star', 'Fundstücke', fossilCount() + '/' + FOSSILS.length], ['i-map', 'Schätze', S.treasures], ['i-heart', 'Gestreichelt', S.petted], ['i-trophy', 'Expeditionen', S.expeditions || 0]
+    ];
+    var sites = SITE_ORDER.filter(function (k) { return state.sites[k]; }), vals = sites.map(siteIncome), mx = Math.max.apply(null, vals.concat([1]));
+    box.innerHTML = '<ul class="stat-tiles">' + tiles.map(function (t) { return '<li>' + icon(t[0]) + '<b>' + (typeof t[2] === 'number' ? fmt(t[2]) : t[2]) + '</b><small>' + t[1] + '</small></li>'; }).join('') + '</ul>' +
+      '<figure class="inc-chart"><figcaption>Einkommen pro Gehege <small>(Münzen pro Sekunde, gerade jetzt)</small></figcaption><ul>' +
+      sites.map(function (k, n) {
+        var v = vals[n], w = v / mx * 100;
+        return '<li title="' + esc(SITES[k].name) + ': ' + fmt(v) + ' Münzen pro Sekunde"><span class="lbl">' + esc(SITES[k].name) + '</span><span class="track"><i style="width:' + (v > 0 ? Math.max(1.5, w) : 0) + '%"></i></span><b>' + fmt(v) + '/s</b></li>';
+      }).join('') + '</ul></figure>';
+  }
+
   function renderSoundBtn() { $('#soundBtn').innerHTML = icon(state.sound ? 'i-sound' : 'i-mute') + '<span>Ton ' + (state.sound ? 'an' : 'aus') + '</span>'; }
 
   // ---------- BWÄ-Sprache ----------
@@ -3042,7 +3157,7 @@
   var setDlg;
   function openSettings() {
     setDlg = setDlg || $('#settings');
-    renderGfx(); renderSoundBtn(); renderVibBtn();
+    renderGfx(); renderSoundBtn(); renderVibBtn(); renderMusicBtn(); renderProfiles();
     sfx.click();
     try { if (typeof setDlg.showModal === 'function') { if (!setDlg.open) setDlg.showModal(); } else setDlg.setAttribute('open', ''); } catch (e) { setDlg.setAttribute('open', ''); }
   }
@@ -3272,7 +3387,13 @@
       $$('.bubble[data-collect]').forEach(function (b) { collect(b.dataset.collect, b); });
     });
     $$('.tab').forEach(function (t) { t.addEventListener('click', function () { sfx.click(); setView(t.dataset.view); }); });
-    $('#soundBtn').addEventListener('click', function () { state.sound = !state.sound; save(); renderSoundBtn(); if (state.sound) sfx.click(); });
+    $('#soundBtn').addEventListener('click', function () { state.sound = !state.sound; save(); renderSoundBtn(); if (state.sound) sfx.click(); musicSync(); });
+    $('#musicBtn').addEventListener('click', function () { state.music = !state.music; save(); renderMusicBtn(); sfx.click(); musicSync(); });
+    $('#profiles').addEventListener('click', function (e) { var b = e.target.closest('[data-prof]'); if (b) switchProfile(+b.dataset.prof); });
+    $('#pname').addEventListener('input', function (e) { state.pname = e.target.value.slice(0, 20); save(); renderProfiles(); });
+    ['pointerdown', 'keydown'].forEach(function (ev) { addEventListener(ev, function () { setTimeout(musicSync, 50); }, { passive: true }); });
+    document.addEventListener('visibilitychange', musicSync);
+    setInterval(musicSync, 2000);
     $('#resetBtn').addEventListener('click', function () {
       closeSettings();
       showModal({ title: 'Spielstand löschen?', body: '<p>Alle Knochen, Dinos, Gehege, Münzen und deine Grabungstiefe sind danach weg. Das lässt sich nicht rückgängig machen.</p>',

@@ -34,7 +34,7 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
    Mit der Nadel oben rechts pinnst du ein Gehege ganz nach oben (nochmal tippen löst es).
    Tippe auf die Münzblase, um alles aus dem Gehege einzusammeln. Jeder Dino sammelt höchstens 10 Minuten lang, auch während du nicht spielst.
 7. **Werkstatt:** Schaufel (mehr Schichten pro Treffer), Pinsel (putzt schneller) und Detektor.
-8. **Einstellungen:** Zahnrad oben rechts (auch in der Werkstatt). Dort: Grafik-Modus, Ton, Spielstand löschen.
+8. **Einstellungen:** Zahnrad oben rechts (auch in der Werkstatt). Dort: Grafik-Modus, Ton, Musik, Vibration und Spielstände.
 9. **Grafik-Modus:** *Normal* ist die klassische Ausgrabung in Erdbraun mit natürlich gefärbten Dinos.
    Der *BWÄ-Modus* ist völlig verrückt: alles knallbunt, Dinos in Regenbogenfarben mit lustigen Frisuren
    (Irokese, Afro, Regenbogen-Mähne, blonde Tolle, Bommel-Zopf) und komischen Gesichtern (rollende Glubschaugen,
@@ -107,6 +107,48 @@ welche Farben (Normal, Silber, Gold, Regenbogen) du schon gebaut hast.
 - **Vorrat verkaufen:** Doppelte Teile im Lager gegen Münzen verkaufen.
 - **Glückslupe** (Werkstatt): Sonderknochen kommen öfter (bis 2,5-mal so oft).
 - Einstellungen gibt es nur noch an einer Stelle: Zahnrad oben rechts.
+
+## Graben-Extras
+
+- **Spezialwerkzeuge** (Leiste über dem Feld): Hammer (ganzes Feld auf einmal), Spitzhacke (3er-Reihe), Dynamit
+  (3×3 Explosion) und Röntgenbrille (zeigt kurz, wo Funde liegen). Sie haben Ladungen, alle 3 Minuten kommt eine nach.
+- **Wasseradern:** Blau schimmernde Felder müssen erst abgepumpt werden. **Höhlen** bringen 2 Knochen und Münzen auf einmal.
+- **Erdbeben:** Manchmal bebt die Ebene und lockert viele Felder.
+- **Wetter je Fundort** (wechselt alle 20 Minuten): Regen (weicher Boden, aber dreckigere Knochen), Hitze (Abtrocknen doppelt
+  so schnell), Sturm (doppelt so viele Sonderknochen) und mehr.
+- **Goldener Tag:** An manchen Tagen gibt es überall mehr Münzen und Sonderknochen.
+- **Schatzkarte:** 4 Kartenteile im Boden finden, dann wartet ein großer Schatz.
+
+## Waschen-Extras
+
+- **Zerbrochene Knochen:** Manche Teile kommen in 2 oder 3 Stücken. Erst zusammenkleben (Stücke an ihre Stelle ziehen), dann waschen.
+- **Beschädigte Knochen:** Löcher mit Gips füllen und danach anmalen. Reparierte Teile bringen einen Finderbonus.
+
+## Park-Extras
+
+- **Futter:** Jedes Gehege hat einen Futterstand. Satte Dinos verdienen mehr, hungrige weniger. Tippe auf „Füttern“.
+- **Besucher** laufen durch den Park und bringen Extra-Geld (nachts weniger).
+- **Tag und Nacht** nach deiner Uhrzeit (20 bis 7 Uhr ist Nacht): Mond, Sterne, und Raptoren verdienen nachts 50 % mehr.
+- **Eier:** Zwei satte erwachsene Dinos in einem Gehege legen ab und zu ein Ei. Im Brutkasten schlüpft nach 10 Minuten ein
+  Baby, das nach einer Stunde erwachsen ist.
+- **Streicheln:** Tippe einen Dino an, dann gibt es Herzchen und ab und zu ein paar Münzen.
+
+## Fortschritt
+
+- **Museum** (Knochen-Tab): Stelle fertige Dinos aus. Jedes Ausstellungsstück gibt Punkte (Seltenheit und Farbe zählen),
+  und jeder Punkt erhöht das ganze Einkommen um 1 %. Weitere Vitrinen-Plätze kannst du kaufen.
+- **Forscher-Rang** (Werkstatt): Graben, Waschen, Bauen, Aufträge und Schätze geben Erfahrung. 15 Ränge, jeder Aufstieg bringt
+  Münzen, alle 5 Ränge eine Glitzerkiste.
+- **Wochen-Ereignis:** Jede Woche ein anderes: Glitzer-Woche, Kisten-Woche, Park-Fest, Werkzeug-Woche, Fossilien-Woche, Eier-Woche.
+- **Neue Expedition** (ab der Kristallhöhle): Fang von vorne an und behalte Album, Vitrine, Museum, Rang und Erfolge.
+  Jede Expedition gibt einen Ruhm-Stern: +25 % auf alles Einkommen.
+
+## Komfort
+
+- **Statistik** (Werkstatt, aufklappbar): gegrabene Felder, gewaschene Knochen, Babys, Schätze und Einkommen je Fundort als Balken.
+- **3 Spielstände** (Einstellungen): z. B. für Geschwister, jeder mit eigenem Namen. Der alte Spielstand ist Spielstand 1.
+- **Musik:** Jeder Fundort hat seine eigene kleine Melodie, im BWÄ-Modus läuft Disco. Getrennt vom Ton abschaltbar.
+  Die Musik startet erst nach dem ersten Tippen (so wollen es die Browser).
 
 ## Technik
 
