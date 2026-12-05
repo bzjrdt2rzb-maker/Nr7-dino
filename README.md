@@ -1,6 +1,6 @@
 # Dino-Grabung
 
-Grabe Ebene für Ebene tiefer, säubere Dinosaurierknochen mit dem Pinsel, setze die Dinos in Gehege und lass deinen Urzeitpark Münzen verdienen.
+Grabe dich durch 60 Ebenen in 6 Fundorten, säubere Dinosaurierknochen mit dem Pinsel, setze die Dinos in Gehege und lass deinen Urzeitpark Münzen verdienen.
 
 Spielen: <https://bzjrdt2rzb-maker.github.io/Nr7-dino/>
 Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/) (Knopf oben links im Spiel).
@@ -16,8 +16,11 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
    Mit „Später“ kannst du weitergraben. Schmutzige Knochen warten oben bei „Knochen säubern“.
 4. **Tiefer graben:** Ist eine Ebene abgesucht, gibt es einen Bonus und es geht eine Ebene tiefer.
    Tiefer heißt: härterer Boden, mehr Knochen, häufiger die seltenen Arten, und mehr Dreck auf den Knochen.
-5. **Neue Fundorte:** Der Rote Canyon öffnet sich ab Ebene 4 in der Sandgrube, der Vulkanhang ab Ebene 5 im Canyon.
-   Du kannst jederzeit zwischen den Fundorten wechseln; jeder merkt sich seine Tiefe.
+5. **Levelkarte (Tab „Karte“):** Jeder Fundort hat 10 Ebenen, dargestellt als Kreise auf einem geschwungenen Pfad.
+   Grüner Kreis mit Nadel = hier gräbst du, gold = geschafft, blau = offen, grau = gesperrt. Ebene 10 ist der große Schatz-Kreis.
+   Sterne: 3 für eine komplett abgesuchte Ebene, 1 wenn du vorher weitergegangen bist. Geschaffte Ebenen kannst du jederzeit nochmal spielen.
+   Fundorte: Sandgrube, Roter Canyon, Dschungelsumpf, Vulkanhang, Eisgletscher, Kristallhöhle. Der nächste öffnet sich ab Ebene 5
+   (Roter Canyon schon ab Ebene 4 in der Sandgrube). Insgesamt 60 Ebenen und 180 Sterne.
 6. **Park:** Hast du genug saubere Knochen einer Art, setzt du den Dino in ein freies Gehege. Er verdient Münzen pro Sekunde.
    Tippe auf die Münzblase zum Einsammeln. Ein Gehege sammelt höchstens 10 Minuten lang, auch während du nicht spielst.
 7. **Werkstatt:** Schaufel (mehr Schichten pro Treffer), Pinsel (putzt schneller) und Detektor.
@@ -36,9 +39,9 @@ Beim Graben bekommen die Felder mit jedem Treffer mehr Risse.
 | --- | --- | --- | --- |
 | Velociraptor | 4 | 1 | Sandgrube, Roter Canyon |
 | Stegosaurus | 6 | 4 | Sandgrube, Roter Canyon |
-| Triceratops | 8 | 10 | Roter Canyon, Vulkanhang |
-| Tyrannosaurus | 10 | 25 | Vulkanhang |
-| Brachiosaurus | 12 | 60 | Vulkanhang |
+| Triceratops | 8 | 10 | Roter Canyon, Dschungelsumpf, Vulkanhang, Eisgletscher |
+| Tyrannosaurus | 10 | 25 | Dschungelsumpf, Vulkanhang, Eisgletscher, Kristallhöhle |
+| Brachiosaurus | 12 | 60 | Vulkanhang, Eisgletscher, Kristallhöhle |
 
 ## Technik
 

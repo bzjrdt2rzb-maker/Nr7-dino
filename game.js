@@ -42,9 +42,13 @@
   var SITES = {
     sand:    { name: 'Sandgrube',    soil: 'Sand',  desc: 'Weicher Sand, flache Schichten. Raptoren und Stegosaurier.', depth: [1, 2], w: { raptor: 7, stego: 3 },            coins: [4, 10],   bonus: 15,  unlock: null },
     canyon:  { name: 'Roter Canyon', soil: 'Fels',  desc: 'Harter roter Fels. Hier liegen Triceratops-Knochen.',        depth: [2, 3], w: { raptor: 2, stego: 4, trice: 4 }, coins: [15, 35],  bonus: 60,  unlock: { site: 'sand', layer: 4 } },
-    volcano: { name: 'Vulkanhang',   soil: 'Asche', desc: 'Tiefe Asche. Tyrannosaurus und Brachiosaurus.',               depth: [2, 4], w: { trice: 2, trex: 4, brachio: 3 }, coins: [50, 120], bonus: 200, unlock: { site: 'canyon', layer: 5 } }
+    jungle:  { name: 'Dschungelsumpf', soil: 'Schlamm', desc: 'Matschiger Sumpf unter Riesenfarnen. Viele Triceratops, erste T-Rex-Spuren.', depth: [2, 3], w: { stego: 3, trice: 4, trex: 2 }, coins: [30, 70], bonus: 120, unlock: { site: 'canyon', layer: 5 } },
+    volcano: { name: 'Vulkanhang',   soil: 'Asche', desc: 'Tiefe Asche. Tyrannosaurus und Brachiosaurus.',               depth: [2, 4], w: { trice: 2, trex: 4, brachio: 3 }, coins: [50, 120], bonus: 200, unlock: { site: 'jungle', layer: 5 } },
+    ice:     { name: 'Eisgletscher', soil: 'Eis', desc: 'Uraltes Gletschereis. Darin stecken T-Rex und Brachiosaurus.', depth: [3, 4], w: { trice: 1, trex: 4, brachio: 4 }, coins: [80, 180], bonus: 320, unlock: { site: 'volcano', layer: 5 } },
+    crystal: { name: 'Kristallhöhle', soil: 'Kristall', desc: 'Funkelnde Höhle tief im Berg. Die meisten Brachiosaurus-Knochen.', depth: [3, 5], w: { trex: 3, brachio: 6 }, coins: [120, 260], bonus: 500, unlock: { site: 'ice', layer: 5 } }
   };
-  var SITE_ORDER = ['sand', 'canyon', 'volcano'];
+  var SITE_ORDER = ['sand', 'canyon', 'jungle', 'volcano', 'ice', 'crystal'];
+  var LEVELS = 10; // Ebenen pro Fundort
 
   var UPGRADES = {
     shovel:   { name: 'Schaufel', icon: 'i-shovel', max: 2, cost: function (l) { return [150, 1500][l]; },
@@ -218,8 +222,10 @@
     return {
       v: 2, coins: 0, lastTs: Date.now(),
       up: { shovel: 0, brush: 0, detector: 0 },
-      sites: { sand: true, canyon: false, volcano: false }, site: 'sand',
-      layer: { sand: 1, canyon: 1, volcano: 1 },
+      sites: { sand: true, canyon: false, jungle: false, volcano: false, ice: false, crystal: false }, site: 'sand',
+      layer: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
+      max: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
+      stars: { sand: {}, canyon: {}, jungle: {}, volcano: {}, ice: {}, crystal: {} },
       fields: {}, bones: bones, dirty: [], nextId: 1,
       pens: [{ dino: null, level: 1, stored: 0 }],
       sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0 }
@@ -234,10 +240,22 @@
       s = { v: 2, coins: s.coins || 0, lastTs: s.lastTs || Date.now(), up: { shovel: (s.up && s.up.shovel) || 0, brush: 0, detector: (s.up && s.up.detector) || 0 },
             sites: s.sites || f.sites, site: s.site || 'sand', bones: s.bones || f.bones, pens: s.pens || f.pens, sound: s.sound !== false, stats: f.stats };
     }
+    var noMap = !s.max;
     Object.keys(f).forEach(function (k) { if (s[k] === undefined) s[k] = f[k]; });
     ORDER.forEach(function (k) { if (typeof s.bones[k] !== 'number') s.bones[k] = 0; });
     Object.keys(f.up).forEach(function (k) { if (typeof s.up[k] !== 'number') s.up[k] = 0; });
-    SITE_ORDER.forEach(function (k) { if (typeof s.layer[k] !== 'number') s.layer[k] = 1; });
+    SITE_ORDER.forEach(function (k) {
+      if (typeof s.sites[k] !== 'boolean') s.sites[k] = k === 'sand';
+      if (typeof s.layer[k] !== 'number') s.layer[k] = 1;
+      s.layer[k] = Math.max(1, Math.min(LEVELS, s.layer[k]));
+      if (!s.stars[k]) s.stars[k] = {};
+      if (noMap || typeof s.max[k] !== 'number') { // älterer Stand ohne Levelkarte: frühere Ebenen gelten als geschafft
+        s.max[k] = s.layer[k];
+        for (var n = 1; n < s.layer[k]; n++) s.stars[k][n] = s.stars[k][n] || 1;
+      }
+      s.max[k] = Math.max(s.layer[k], Math.min(LEVELS, s.max[k]));
+    });
+    SITE_ORDER.forEach(function (k) { var u = SITES[k].unlock; if (!s.sites[k] && u && s.sites[u.site] && s.max[u.site] >= u.layer) s.sites[k] = true; });
     if (!SITES[s.site] || !s.sites[s.site]) s.site = 'sand';
     if (s.gfx !== 'bwae') s.gfx = 'normal';
     return s;
@@ -424,6 +442,7 @@
     $$('.view').forEach(function (s) { s.hidden = s.id !== 'view-' + v; });
     $$('.tab').forEach(function (t) { if (t.dataset.view === v) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
     if (v === 'dig') renderDig();
+    if (v === 'map') renderMap();
     if (v === 'bones') renderBones();
     if (v === 'park') renderPark();
     if (v === 'shop') renderShop();
@@ -492,16 +511,9 @@
     el.setAttribute('aria-label', tileLabel(t, i) + (t.d > 0 && t.hits ? ', rissig' : ''));
   }
   function renderSites(box) {
-    box.innerHTML = '';
-    SITE_ORDER.forEach(function (k) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'site-chip'; b.setAttribute('role', 'radio');
-      b.setAttribute('aria-checked', state.site === k ? 'true' : 'false');
-      b.innerHTML = icon(state.sites[k] ? 'i-pin' : 'i-lock') + esc(SITES[k].name) + (state.sites[k] ? ' <small>E' + state.layer[k] + '</small>' : '');
-      if (!state.sites[k]) { b.disabled = true; b.title = unlockText(k); }
-      b.addEventListener('click', function () { if (k !== state.site) switchSite(k); });
-      box.appendChild(b);
-    });
+    box.innerHTML = '<button class="btn primary map-btn" type="button" id="mapBtn">' + icon('i-map') + '<span>Levelkarte</span></button>' +
+      '<span class="where">' + icon('i-pin') + '<span><b>' + esc(SITES[state.site].name) + '</b> · Ebene ' + curLayer() + ' von ' + LEVELS + '</span></span>';
+    $('#mapBtn').addEventListener('click', function () { sfx.click(); setView('map'); });
   }
   function switchSite(k) {
     state.site = k; sfx.click(); save(); renderHud();
@@ -509,7 +521,7 @@
   }
   function unlockText(k) {
     var u = SITES[k].unlock;
-    return u ? 'Erreiche Ebene ' + u.layer + ' in: ' + SITES[u.site].name : '';
+    return u ? 'Erreiche Ebene ' + u.layer + ' in ' + SITES[u.site].name + '.' : '';
   }
   function nextUnlock() {
     for (var i = 0; i < SITE_ORDER.length; i++) {
@@ -544,8 +556,9 @@
     $('#fieldDone').hidden = !f.done;
     if (f.done) {
       $('#fieldBonus').innerHTML = 'Bonus: ' + coinPrice(layerBonus(n));
-      $('#nextFieldLabel').textContent = 'Tiefer graben: Ebene ' + (n + 1);
+      $('#nextFieldLabel').textContent = n < LEVELS ? 'Tiefer graben: Ebene ' + (n + 1) : 'Zur Levelkarte';
     }
+    $('#deeperLabel').textContent = n < LEVELS ? 'Tiefer graben' : 'Levelkarte';
     var c = state.dirty.length, cb = $('#cleanBtn');
     cb.hidden = !c;
     $('#cleanLabel').textContent = c === 1 ? '1 Knochen säubern' : c + ' Knochen säubern';
@@ -614,10 +627,18 @@
   }
   function finishField() {
     var f = field(); f.done = true;
-    var bonus = layerBonus(f.layer);
-    setTimeout(function () { addCoins(bonus); sfx.fanfare(); toast('Ebene ' + f.layer + ' geschafft: +' + bonus + ' Münzen', 'g-coin'); }, 700);
+    var k = f.site, n = f.layer, bonus = layerBonus(n);
+    state.stars[k][n] = 3;
+    if (n < LEVELS) state.max[k] = Math.max(state.max[k], n + 1);
+    save();
+    setTimeout(function () {
+      addCoins(bonus); sfx.fanfare();
+      toast(n < LEVELS ? 'Ebene ' + n + ' geschafft: +' + bonus + ' Münzen' : SITES[k].name + ' komplett geschafft! +' + bonus + ' Münzen', n < LEVELS ? 'g-coin' : 'i-star');
+      checkUnlocks();
+    }, 700);
   }
   function askDeeper() {
+    if (curLayer() >= LEVELS) { sfx.click(); setView('map'); return; }
     var f = field(), r = remaining(f);
     if (!f.done && r > 0) {
       showModal({ title: 'Schon tiefer graben?', body: '<p>In Ebene ' + f.layer + ' liegen noch ' + r + (r === 1 ? ' Fund' : ' Funde') + '. Die bleiben dann im Boden.</p>',
@@ -625,7 +646,11 @@
     } else deeper();
   }
   function deeper() {
-    state.layer[state.site]++;
+    var k = state.site, n = curLayer();
+    if (n >= LEVELS) { setView('map'); return; }
+    if (!(state.stars[k][n] > 0)) state.stars[k][n] = 1; // früher weitergegangen: ein Stern
+    state.layer[k] = n + 1;
+    state.max[k] = Math.max(state.max[k], n + 1);
     delete state.fields[state.site];
     tone(330, 0.3, 'sine', 0.12, 0, 160); noise(0.35, 0.25, 400);
     save(); renderHud(); renderDig();
@@ -636,7 +661,7 @@
   function checkUnlocks() {
     SITE_ORDER.forEach(function (k) {
       var u = SITES[k].unlock;
-      if (state.sites[k] || !u || state.layer[u.site] < u.layer) return;
+      if (state.sites[k] || !u || state.max[u.site] < u.layer) return;
       state.sites[k] = true; save();
       sfx.fanfare();
       showModal({ title: 'Neuer Fundort: ' + SITES[k].name, body: '<p>' + esc(SITES[k].desc) + '</p><p>Du kannst jederzeit oben zwischen den Fundorten wechseln. Jeder merkt sich seine Tiefe.</p>',
@@ -645,13 +670,80 @@
   }
   function addCoins(n) { state.coins += n; bump($('#coinStat')); renderHud(); }
 
+  // ---------- Levelkarte ----------
+  var ROW_H = 106, DECOS = ['g-bone', 'g-stone', 'g-amber', 'g-coin'];
+  function lvlPos(i, wi) { return { x: Math.round((50 + 30 * Math.sin(i * 1.05 + wi * 1.7)) * 10) / 10, y: 64 + i * ROW_H }; }
+  function starsHTML(n) {
+    var h = '';
+    for (var j = 1; j <= 3; j++) h += '<svg class="st' + (j <= n ? ' on' : '') + '" aria-hidden="true"><use href="#i-star"/></svg>';
+    return '<span class="stars">' + h + '</span>';
+  }
+  function trailPath(pts, upto) {
+    var d = 'M' + pts[0].x + ' ' + pts[0].y;
+    for (var i = 1; i <= upto; i++) {
+      var a = pts[i - 1], b = pts[i], m = (a.y + b.y) / 2;
+      d += ' C' + a.x + ' ' + m + ' ' + b.x + ' ' + m + ' ' + b.x + ' ' + b.y;
+    }
+    return d;
+  }
+  function renderMap() {
+    var box = $('#worlds'), html = '', total = 0, levels = 0;
+    SITE_ORDER.forEach(function (k, wi) {
+      var S = SITES[k], open = state.sites[k], max = state.max[k], st = state.stars[k] || {}, got = 0, n;
+      for (n = 1; n <= LEVELS; n++) got += st[n] || 0;
+      total += got; if (open) levels += max;
+      var H = 128 + (LEVELS - 1) * ROW_H, pts = [];
+      for (var i = 0; i < LEVELS; i++) pts.push(lvlPos(i, wi));
+      var reach = open ? max - 1 : 0;
+      if (wi) html += '<div class="world-link' + (open ? ' on' : '') + '" aria-hidden="true"></div>';
+      html += '<section class="world w-' + k + (open ? '' : ' locked') + '" aria-label="' + esc(S.name) + '">' +
+        '<header class="world-head"><div><p class="kicker">Fundort ' + (wi + 1) + ' · ' + esc(S.soil) + '</p><h2>' + esc(S.name) + '</h2></div>' +
+        '<div class="prog">' + (open
+          ? '<span>' + icon('i-layers') + Math.min(max, LEVELS) + '/' + LEVELS + '</span><span class="sp">' + icon('i-star') + got + '/' + (LEVELS * 3) + '</span>'
+          : '<span>' + icon('i-lock') + 'Gesperrt</span>') + '</div></header>' +
+        '<div class="trail" style="height:' + H + 'px">' +
+        '<svg class="path" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+          '<path class="p-base" d="' + trailPath(pts, LEVELS - 1) + '"/>' +
+          (reach > 0 ? '<path class="p-done" d="' + trailPath(pts, reach) + '"/>' : '') +
+          '<path class="p-dash" d="' + trailPath(pts, LEVELS - 1) + '"/></svg>';
+      pts.forEach(function (p, i) {
+        var lv = i + 1, dx = p.x > 50 ? p.x - 31 : p.x + 31;
+        html += '<svg class="g deco" style="left:' + dx + '%;top:' + (p.y + (i % 2 ? 22 : -18)) + 'px;--r:' + ((i * 47 + wi * 13) % 70 - 35) + 'deg" aria-hidden="true"><use href="#' + DECOS[(i + wi) % DECOS.length] + '"/></svg>';
+        var locked = !open || lv > max, cur = open && lv === state.layer[k], here = cur && k === state.site, s = st[lv] || 0;
+        var cls = 'lvl' + (lv === LEVELS ? ' boss' : '') + (locked ? ' locked' : cur ? ' current' : s ? ' done' : ' open') + (here ? ' here' : '');
+        var label = S.name + ' Ebene ' + lv + (locked ? ', gesperrt' : s ? ', ' + s + (s === 1 ? ' Stern' : ' Sterne') : '') + (here ? ', hier gräbst du gerade' : '');
+        html += '<button type="button" class="' + cls + '" style="left:' + p.x + '%;top:' + p.y + 'px" data-site="' + k + '" data-n="' + lv + '"' + (locked ? ' disabled' : '') + ' aria-label="' + esc(label) + '">' +
+          (here ? '<span class="here">' + icon('i-shovel') + '</span>' : '') +
+          (locked ? icon('i-lock') : '<b>' + lv + '</b>') + (s ? starsHTML(s) : '') + '</button>';
+      });
+      if (!open) html += '<div class="gate">' + icon('i-lock', 'i big') + '<b>Noch gesperrt</b><span>' + esc(unlockText(k)) + '</span></div>';
+      html += '</div></section>';
+    });
+    box.innerHTML = html;
+    $('#mapInfo').innerHTML = (LEVELS * SITE_ORDER.length) + ' Ebenen in ' + SITE_ORDER.length + ' Fundorten. Tippe auf einen Kreis, um dort zu graben. ' +
+      '<span class="map-total">' + icon('i-star') + total + ' von ' + (LEVELS * SITE_ORDER.length * 3) + ' Sternen</span>';
+    setTimeout(function () {
+      var h = $('.lvl.here');
+      if (h && view === 'map') h.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+    }, 60);
+  }
+  function playLevel(k, n) {
+    if (!state.sites[k] || n > state.max[k]) return;
+    state.site = k;
+    if (state.layer[k] !== n) { state.layer[k] = n; delete state.fields[k]; }
+    sfx.click(); save(); renderHud(); setView('dig');
+  }
+
   // ---------- Säuber-Station ----------
   var CW = 640, CH = 400, CELL = 16, GX = CW / CELL, GY = CH / CELL;
   var cleanCache = {}, cl = null, cleanCanvas, cctx, bgCanvas;
   var DIRT = {
     sand:    ['#9a6b3c', '#b7854d', '#d4a76a', '#7f5530'],
     canyon:  ['#7d3420', '#a84d2c', '#cf7451', '#5e2416'],
-    volcano: ['#2b2623', '#47403b', '#6b625b', '#1b1714']
+    volcano: ['#2b2623', '#47403b', '#6b625b', '#1b1714'],
+    jungle:  ['#3f4a1e', '#5b6b2a', '#7d8a3c', '#2c3414'],
+    ice:     ['#9fb7c9', '#c5d8e6', '#e3eef6', '#7f97ab'],
+    crystal: ['#4b2a6b', '#6b3f94', '#9a6cc4', '#321b49']
   };
   var RAINBOW_DIRT = ['#ff4fa3', '#ffe14d', '#22d3ee', '#a855f7'];
   function dirtCols(site) { return state.gfx === 'bwae' ? RAINBOW_DIRT : DIRT[site]; }
@@ -700,7 +792,7 @@
   function drawBone(ctx, def, site, maskOnly) {
     ctx.save(); ctx.translate(def.x, def.y); ctx.rotate(def.rot);
     if (maskOnly) { ctx.fillStyle = '#000'; def.parts.forEach(function (p) { ctx.fill(p); }); ctx.restore(); return; }
-    var dark = site === 'volcano';
+    var dark = site === 'volcano' || site === 'jungle';
     ctx.save(); ctx.translate(10, 16); ctx.fillStyle = 'rgba(20,10,4,.45)'; def.parts.forEach(function (p) { ctx.fill(p); }); ctx.restore();
     ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = dark ? '#4a3b28' : '#7a6038';
     def.parts.forEach(function (p) { ctx.stroke(p); });
@@ -1096,8 +1188,8 @@
       li.appendChild(b); ul.appendChild(li);
     });
 
-    var sl = $('#sitesShop'); sl.innerHTML = '';
-    SITE_ORDER.forEach(function (k) {
+    var sl = $('#sitesShop');
+    if (sl) SITE_ORDER.forEach(function (k) {
       var S = SITES[k], open = state.sites[k], u = S.unlock;
       var li = document.createElement('li'); li.className = 'shop-item';
       var info = open ? 'Du bist in Ebene ' + state.layer[k] + ' (' + state.layer[k] * METERS_PER_LAYER + ' m).'
@@ -1158,7 +1250,8 @@
     'Schaufel': 'Schaufeldings', 'Pinsel': 'Kitzelpinsel', 'Detektor': 'Piepsdings', 'Gehege': 'Kuschelkäfig', 'Werkzeug': 'Werkzeugs-Kram',
     'Velociraptor': 'Turbo-Rappi', 'Raptor': 'Rappi', 'Stegosaurus': 'Stego-Stefan', 'Triceratops': 'Drei-Horn-Horst', 'Tyrannosaurus': 'Tyranno-Schnurrus',
     'T-Rex': 'T-Rex-Schnecks', 'Brachiosaurus': 'Langhals-Lothar', 'Dinosaurier': 'Dinösaurier', 'Dinos': 'Dinös', 'Dino': 'Dinö',
-    'Sandgrube': 'Sandkasten', 'Roter Canyon': 'Ketchup-Schlucht', 'Canyon': 'Ketchup-Schlucht', 'Vulkanhang': 'Popcorn-Vulkan',
+    'Sandgrube': 'Sandkasten', 'Dschungelsumpf': 'Matschepampe', 'Eisgletscher': 'Brrr-Gletscher', 'Kristallhöhle': 'Glitzer-Grotte',
+    'Levelkarte': 'Schatzkarte', 'Karte': 'Schatzkarte', 'Sternen': 'Glitzersternchen', 'Gesperrt': 'Zugesperrt, bäh', 'gesperrt': 'zugesperrt, bäh', 'Roter Canyon': 'Ketchup-Schlucht', 'Canyon': 'Ketchup-Schlucht', 'Vulkanhang': 'Popcorn-Vulkan',
     'Fundorte': 'Buddelplätze', 'Fundort': 'Buddelplatz', 'Funde': 'Schätze', 'Fund': 'Schatz',
     'Einstellungen': 'Verstellungen', 'Grafik-Modus': 'Glitzer-Modus', 'Kaufen': 'Haben will!', 'Ausbauen': 'Aufpimpen', 'einsammeln': 'einsacken', 'Einsammeln': 'Einsacken',
     'Alle einsammeln': 'Alles einsacken', 'Später': 'Nö, später', 'Spielstand löschen': 'Alles wegzaubern', 'Spielstand': 'Spielkram', 'Fertig': 'Bin fertig, bwä',
@@ -1336,7 +1429,11 @@
     $('#deeperBtn').addEventListener('click', askDeeper);
     $('#nextFieldBtn').addEventListener('click', deeper);
     $('#cleanBtn').addEventListener('click', function () { if (state.dirty[0]) openClean(state.dirty[0].id); });
-    $('#depthStat').addEventListener('click', function () { setView('dig'); });
+    $('#depthStat').addEventListener('click', function () { sfx.click(); setView('map'); });
+    $('#worlds').addEventListener('click', function (e) {
+      var b = e.target.closest('.lvl'); if (!b || b.disabled) return;
+      playLevel(b.dataset.site, +b.dataset.n);
+    });
 
     // Säuber-Station
     cleanCanvas.addEventListener('pointerdown', onCleanDown);
