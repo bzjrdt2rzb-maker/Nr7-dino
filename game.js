@@ -379,14 +379,14 @@
     var bones = {}; ORDER.forEach(function (k) { bones[k] = 0; });
     return {
       v: 2, coins: 0, lastTs: Date.now(),
-      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0, pinned: null, vib: true, quests: null, vitrine: {}, tool: 'shovel', tools: { hammer: 3, pick: 2, dyn: 1, xray: 2, t: 0 }, mapParts: 0,
+      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0, pinned: null, vib: true, quests: null, vitrine: {}, tool: 'shovel', tools: { hammer: 3, pick: 2, dyn: 1, xray: 2, t: 0 }, mapParts: 0, eggs: [], eggClock: {},
       sites: { sand: true, canyon: false, jungle: false, volcano: false, ice: false, crystal: false }, site: 'sand',
       layer: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       max: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       stars: { sand: {}, canyon: {}, jungle: {}, volcano: {}, ice: {}, crystal: {} },
       fields: {}, bones: bones, parts: {}, built: {}, alive: {}, album: {}, seen: {}, speciesV: 1, dirty: [], nextId: 1,
       pens: [{ site: 'sand', dino: null, level: 1, stored: 0 }],
-      sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0, built: 0, special: 0, sold: 0, deco: 0, boosts: 0, crates: 0, collected: 0, layers: 0, fossils: 0, quests: 0, treasures: 0, tools: 0, glued: 0, restored: 0 }
+      sound: true, gfx: 'normal', stats: { dug: 0, dinos: 0, cleaned: 0, built: 0, special: 0, sold: 0, deco: 0, boosts: 0, crates: 0, collected: 0, layers: 0, fossils: 0, quests: 0, treasures: 0, tools: 0, glued: 0, restored: 0, fed: 0, petted: 0, babies: 0 }
     };
   }
   function load() {
@@ -446,6 +446,9 @@
     if (!s.tools || typeof s.tools !== 'object') s.tools = f.tools;
     Object.keys(f.tools).forEach(function (k) { if (typeof s.tools[k] !== 'number') s.tools[k] = f.tools[k]; });
     if (typeof s.mapParts !== 'number') s.mapParts = 0;
+    if (!Array.isArray(s.eggs)) s.eggs = [];
+    if (!s.eggClock || typeof s.eggClock !== 'object') s.eggClock = {};
+    (s.pens || []).forEach(function (p) { if (typeof p.food !== 'number') p.food = 1; });
     s.tool = 'shovel';
     if (!s.vitrine || typeof s.vitrine !== 'object') s.vitrine = {};
     if (typeof s.boostUntil !== 'number') s.boostUntil = 0;
@@ -498,7 +501,22 @@
   function decoCost(site, d) { return Math.round(d.cost * SITE_MULT[site]); }
   function parkBonus(site) { var b = 1, o = (state.deco && state.deco[site]) || {}; PARK_DECO.forEach(function (d) { if (o[d.id]) b += d.bonus; }); return b; }
   function boostOn() { return state.boostUntil > Date.now(); }
-  function penBase(p) { return p.dino ? dinoIncome(p.dino) * (1 + 0.6 * (p.level - 1)) * parkBonus(p.site) * vitrineBonus() : 0; }
+  var FOOD_TIME = 30 * 60; // Sekunden, bis ein Dino ganz hungrig ist
+  function foodRate(site) { return (state.deco[site] && state.deco[site].feeder ? 0.5 : 1) / FOOD_TIME; }
+  function moodMult(p) { var f = typeof p.food === 'number' ? p.food : 1; return 0.5 + 0.7 * f; }
+  function isNight() { var h = new Date().getHours(); return h >= 20 || h < 7; }
+  function nightOwl(k) { return spec(k).tpl === 'raptor'; }
+  function nightMult(p) { return isNight() && nightOwl(p.dino) ? 1.5 : 1; }
+  var BABY_TIME = 60 * 60 * 1000;
+  function isBaby(p) { return p.born && Date.now() - p.born < BABY_TIME; }
+  function visitors(site) {
+    var n = sitePens(site).filter(function (p) { return p.dino; }).length, d = PARK_DECO.filter(function (x) { return state.deco[site] && state.deco[site][x.id]; }).length;
+    var v = Math.min(40, n * 3 + d * 4);
+    return isNight() ? Math.round(v / 2) : v;
+  }
+  function visitorMult(site) { return 1 + 0.01 * visitors(site); }
+  function penBase(p) { return p.dino ? dinoIncome(p.dino) * (1 + 0.6 * (p.level - 1)) * parkBonus(p.site) * vitrineBonus() * moodMult(p) * visitorMult(p.site) * nightMult(p) * (isBaby(p) ? 0.5 : 1) * expoMult() : 0; }
+  function expoMult() { return 1; }
   function penIncome(p) { return penBase(p) * (boostOn() ? 2 : 1); }
   function penCap(p) { return penBase(p) * PEN_CAP_SECONDS; }
   function boostCost() { return Math.max(100, Math.round(state.pens.reduce(function (s, p) { return s + penBase(p); }, 0) * 240)); }
@@ -2263,7 +2281,8 @@
     var v = bvar(p.dino);
     li.innerHTML = '<span class="yic">' + dinoSVG(p.dino) + '</span>' +
       '<div class="ytx"><b class="nm r' + spec(p.dino).rarity + '">' + esc(dinoName(p.dino)) + (v !== 'n' ? ' <span class="xmult v-' + v + '">' + VARS[v].mult + 'x</span>' : '') + '</b>' +
-      '<small>Stufe ' + p.level + '/' + PEN_LEVELS + ' · ' + fmt(penIncome(p)) + '/s</small></div>';
+      '<small>' + (isBaby(p) ? 'Baby, groß in ' + Math.ceil((BABY_TIME - (Date.now() - p.born)) / 60000) + ' Min. · ' : '') + 'Stufe ' + p.level + '/' + PEN_LEVELS + ' · ' + fmt(penIncome(p)) + '/s' + (isNight() && nightOwl(p.dino) ? ' · nachtaktiv +50 %' : '') + '</small>' +
+      '<span class="foodbar" data-food="' + i + '" title="Futter"><i style="width:' + Math.round(p.food * 100) + '%"></i></span></div>';
     if (p.level < PEN_LEVELS) {
       var c = penUpCost(p), ub = document.createElement('button');
       ub.type = 'button'; ub.className = 'btn ghost small yup'; ub.dataset.up = i; ub.dataset.cost = c;
@@ -2276,7 +2295,9 @@
     return li;
   }
   function yardScene(site, idx) {
-    var html = '<div class="pen-scene yard"><i class="hill"></i>' +
+    var night = isNight(), lights = state.deco[site] && state.deco[site].lights;
+    var html = '<div class="pen-scene yard' + (night ? ' night' : '') + '"><i class="hill"></i>' + (night ? '<i class="moon"></i><i class="stars"></i>' : '') +
+      (lights ? '<i class="lightchain"></i>' : '') +
       TREE.replace('class="tree"', 'class="tree" style="left:6%"') + TREE.replace('class="tree"', 'class="tree t2" style="left:78%"') +
       '<i class="disco" aria-hidden="true"></i>';
     var n = idx.length;
@@ -2284,10 +2305,13 @@
       var dur = 10 + (i * 3.7) % 7, delay = -((i * 2.3) % dur);
       var left = n > 1 ? 2 + (o * 56 / (n - 1)) : 20, bottom = 10 + (o % 3) * 9, range = 40 + (i * 23) % 70;
       var st = 'left:' + left.toFixed(1) + '%;bottom:' + bottom + 'px;z-index:' + (6 - o % 3) + ';--dur:' + dur.toFixed(1) + 's;--delay:' + delay.toFixed(1) + 's;--range:' + range + 'px';
-      html += '<div class="walker" style="' + st + '">' + dinoSVG(state.pens[i].dino) + '</div>' +
+      var pp = state.pens[i];
+      html += '<div class="walker' + (isBaby(pp) ? ' baby' : '') + (pp.food < 0.3 ? ' hungry' : '') + '" data-pet="' + i + '" style="' + st + '">' + dinoSVG(pp.dino) + (pp.food < 0.3 ? '<i class="hunger">' + icon('i-food') + '</i>' : '') + '</div>' +
         '<b class="say" data-say="' + i + '" style="' + st.replace(/bottom:\d+px;z-index:\d;/, '') + '" aria-hidden="true"></b>';
     });
     if (!n) html += '<span class="yard-empty">Noch leer</span>';
+    var vis = Math.min(6, Math.ceil(visitors(site) / 5)), VC = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899'];
+    for (var v = 0; v < vis; v++) html += '<i class="visitor" style="--vc:' + VC[(v + site.length) % 6] + ';--vd:' + (14 + v * 3.3).toFixed(1) + 's;--vdl:-' + (v * 4.1).toFixed(1) + 's"><b></b></i>';
     html += '<i class="fence"></i><button class="bubble" type="button" data-collect="' + site + '">' + icon('g-coin') + '<span class="amt">0</span></button></div>';
     return html;
   }
@@ -2297,7 +2321,7 @@
     return list;
   }
   function renderPark() {
-    var box = $('#pens'); box.innerHTML = '';
+    var box = $('#pens'); box.innerHTML = incubatorHTML();
     var any = state.pens.some(function (p) { return p.dino; });
     parkOrder().forEach(function (site) {
       var own = [], used = [], slots = 0;
@@ -2317,6 +2341,10 @@
       sec.innerHTML = '<header class="park-head"><div><p class="kicker">' + (pinned ? icon('i-pin') + 'Angepinnt' : 'Gehege') + '</p><h2>' + esc(SITES[site].name) + '</h2></div>' +
         '<div class="park-tools"><div class="park-cap" aria-label="' + used.length + ' Dinos, ' + slots + ' von ' + PARK_MAX + ' Plätzen"><span><b>' + used.length + '/' + slots + '</b> Plätze · ' + fmt(sum) + '/s</span><span class="cap-meter">' + meter + '</span></div>' +
         '<button type="button" class="pin-btn' + (pinned ? ' on' : '') + '" data-pin="' + site + '" aria-pressed="' + pinned + '" aria-label="' + (pinned ? 'Gehege ' + esc(SITES[site].name) + ' lösen' : 'Gehege ' + esc(SITES[site].name) + ' oben anpinnen') + '" title="' + (pinned ? 'Lösen' : 'Oben anpinnen') + '">' + icon('i-pushpin') + '</button></div></header>' +
+        '<div class="park-stats"><span class="pchip">' + icon('i-people') + '<b>' + visitors(site) + '</b> Besucher · +' + visitors(site) + ' %</span>' +
+        '<span class="pchip' + (siteFood(site) < 0.3 ? ' warn' : '') + '">' + icon('i-food') + 'Futter <b class="food-pct" data-site="' + site + '">' + Math.round(siteFood(site) * 100) + ' %</b></span>' +
+        (isNight() ? '<span class="pchip night">' + icon('i-moon') + 'Nacht: Raptoren +50 %</span>' : '') +
+        (used.length ? '<button type="button" class="btn ghost small feed-btn" data-feed="' + site + '" data-cost="' + feedCost(site) + '">' + icon('i-food') + '<span>Füttern</span>' + coinPrice(feedCost(site)) + '</button>' : '') + '</div>' +
         yardScene(site, used);
       var ul = document.createElement('ul'); ul.className = 'yard-list';
       used.forEach(function (i) { ul.appendChild(yardRow(state.pens[i], i)); });
@@ -2362,7 +2390,17 @@
       b.setAttribute('aria-label', fmt(amt) + ' Münzen einsammeln');
     });
     $$('[data-up]').forEach(function (b) { b.disabled = state.coins < +b.dataset.cost; });
-    $$('[data-build], [data-deco]').forEach(function (b) { b.disabled = state.coins < +b.dataset.cost; });
+    $$('[data-build], [data-deco], [data-feed]').forEach(function (b) { b.disabled = state.coins < +b.dataset.cost; });
+    $$('.foodbar[data-food]').forEach(function (fb) { var p = state.pens[+fb.dataset.food]; if (p) { fb.firstChild.style.width = Math.round(p.food * 100) + '%'; fb.classList.toggle('low', p.food < 0.3); } });
+    $$('.food-pct').forEach(function (b) { b.textContent = Math.round(siteFood(b.dataset.site) * 100) + ' %'; });
+    var eggNeedsRender = false;
+    $$('.egg[data-egg]').forEach(function (li) {
+      var e = state.eggs.filter(function (x) { return x.id === +li.dataset.egg; })[0]; if (!e) return;
+      var left = eggLeft(e), t = li.querySelector('.egg-t');
+      if (left <= 0 && !li.classList.contains('ready')) eggNeedsRender = true;
+      t.textContent = left <= 0 ? 'Bereit zum Schlüpfen!' : 'Schlüpft in ' + Math.floor(left / 60000) + ':' + ('0' + Math.floor(left / 1000) % 60).slice(-2);
+    });
+    if (eggNeedsRender) { renderPark(); return; }
     var bt = $('#boostBtn');
     if (bt) {
       var on = boostOn(), left = Math.max(0, Math.ceil((state.boostUntil - Date.now()) / 1000)), bc = boostCost();
@@ -2373,6 +2411,97 @@
     }
     $('#collectAllBtn').disabled = total < 1;
   }
+  // ---------- Füttern ----------
+  function feedCost(site) {
+    var full = 0; sitePens(site).forEach(function (p) { if (p.dino) { var f = p.food; p.food = 1; full += penBase(p); p.food = f; } });
+    return Math.max(5, Math.round(full * 45));
+  }
+  function siteFood(site) { var l = sitePens(site).filter(function (p) { return p.dino; }); if (!l.length) return 1; return l.reduce(function (a, p) { return a + p.food; }, 0) / l.length; }
+  function feed(site, el) {
+    var c = feedCost(site); if (state.coins < c) return;
+    tick();
+    state.coins -= c; state.stats.fed++;
+    sitePens(site).forEach(function (p) { if (p.dino) p.food = 1; });
+    tone(300, 0.08, 'square', 0.06); tone(240, 0.08, 'square', 0.06, 0.1); tone(300, 0.08, 'square', 0.06, 0.2); vibrate([10, 30, 10, 30, 10]);
+    var sc = el.closest('.park').querySelector('.pen-scene');
+    if (sc && canAnimate && !reduceMotion) for (var k = 0; k < 14; k++) {
+      var f = document.createElement('i'); f.className = 'food-bit'; f.style.left = rnd(5, 95) + '%'; sc.appendChild(f);
+      f.animate([{ transform: 'translateY(-20px) rotate(0)', opacity: 1 }, { transform: 'translateY(' + rnd(80, 110) + 'px) rotate(' + rnd(90, 360) + 'deg)', opacity: 0 }], { duration: rnd(700, 1200), delay: k * 40, easing: 'ease-in' }).onfinish = f.remove.bind(f);
+    }
+    toast('Alle Dinos in ' + esc(SITES[site].name) + ' sind satt und verdienen 20 % mehr!', 'i-food');
+    save(); renderHud(); renderPark();
+  }
+
+  // ---------- Streicheln ----------
+  var petT = {};
+  function pet(i, el) {
+    var p = state.pens[i]; if (!p || !p.dino) return;
+    el.classList.remove('jump'); void el.offsetWidth; el.classList.add('jump');
+    sfx[any(['squeak', 'boing'])](); vibrate([8, 30, 8]);
+    hearts(el);
+    if (!petT[i] || Date.now() - petT[i] > 60000) {
+      petT[i] = Date.now(); state.stats.petted++;
+      var b = Math.max(1, Math.round(penBase(p) * 15));
+      floaty(el, '+' + fmt(b), 'gold'); addCoins(b); save();
+    }
+  }
+  function hearts(el) {
+    if (!canAnimate || reduceMotion) return;
+    var c = center(el);
+    for (var k = 0; k < 4; k++) {
+      var h = document.createElement('span'); h.className = 'heart'; h.innerHTML = icon('i-heart');
+      h.style.left = (c.x + rnd(-20, 20)) + 'px'; h.style.top = (c.y - 10) + 'px'; fxLayer.appendChild(h);
+      h.animate([{ transform: 'translate(-50%,0) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-20px) scale(1)', opacity: 1, offset: .3 }, { transform: 'translate(-50%,-60px) scale(.8)', opacity: 0 }], { duration: 900, delay: k * 90, easing: 'ease-out' }).onfinish = h.remove.bind(h);
+    }
+  }
+
+  // ---------- Eier und Brutkasten ----------
+  var EGG_TIME = 20 * 60, HATCH_TIME = 10 * 60 * 1000, EGG_MAX = 3;
+  function layEggs(dt) {
+    SITE_ORDER.forEach(function (site) {
+      var ds = sitePens(site).filter(function (p) { return p.dino && !isBaby(p); });
+      if (ds.length < 2 || siteFood(site) < 0.4) return;
+      state.eggClock[site] = (state.eggClock[site] || 0) + dt;
+      while (state.eggClock[site] >= EGG_TIME) {
+        state.eggClock[site] -= EGG_TIME;
+        if (state.eggs.length >= EGG_MAX) { state.eggClock[site] = 0; break; }
+        var k = bsp(any(ds).dino);
+        state.eggs.push({ id: state.nextId++, sp: k, site: site, t: Date.now() });
+        toast('Ein Dino-Ei im Gehege ' + esc(SITES[site].name) + '! Es liegt jetzt im Brutkasten.', 'i-egg');
+        if (view === 'park') renderPark();
+      }
+    });
+  }
+  function eggLeft(e) { return Math.max(0, HATCH_TIME - (Date.now() - e.t)); }
+  function eggSVG(e) {
+    var c = spec(e.sp).c;
+    return '<svg class="egg-ic" viewBox="0 0 48 56" aria-hidden="true"><ellipse cx="24" cy="52" rx="15" ry="3" fill="rgb(0 0 0 / .25)"/><path d="M24 3C13 3 6 20 6 33c0 11 8 18 18 18s18-7 18-18C42 20 35 3 24 3Z" fill="#fff7e6" stroke="#b9a37a" stroke-width="1.5"/>' +
+      '<circle cx="17" cy="26" r="4" fill="' + c + '" opacity=".75"/><circle cx="30" cy="34" r="5" fill="' + c + '" opacity=".75"/><circle cx="26" cy="16" r="2.6" fill="' + c + '" opacity=".75"/><circle cx="16" cy="40" r="2.4" fill="' + c + '" opacity=".75"/>' +
+      '<path d="M15 12c2-4 5-6 8-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/></svg>';
+  }
+  function incubatorHTML() {
+    var eggs = state.eggs;
+    var inner = eggs.length ? '<ul class="eggs">' + eggs.map(function (e) {
+      var left = eggLeft(e), ready = left <= 0, m = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60;
+      return '<li class="egg' + (ready ? ' ready' : '') + '" data-egg="' + e.id + '">' + eggSVG(e) + '<span><b>' + esc(spec(e.sp).name) + '-Ei</b><small class="egg-t">' + (ready ? 'Bereit zum Schlüpfen!' : 'Schlüpft in ' + m + ':' + ('0' + ss).slice(-2)) + '</small></span>' +
+        '<button type="button" class="btn ' + (ready ? 'primary' : 'ghost') + ' small" data-hatch="' + e.id + '"' + (ready ? '' : ' disabled') + '>' + icon('i-egg') + '<span>Schlüpfen</span></button></li>';
+    }).join('') + '</ul>' : '<p class="hint-line">Leben 2 oder mehr satte Dinos in einem Gehege, legen sie alle 20 Minuten ein Ei. Im Brutkasten schlüpft daraus nach 10 Minuten ein Baby-Dino.</p>';
+    return '<section class="incubator"><header><h2 class="sub-title">' + icon('i-egg') + 'Brutkasten <small>' + eggs.length + '/' + EGG_MAX + '</small></h2></header>' + inner + '</section>';
+  }
+  function hatch(id) {
+    var e = state.eggs.filter(function (x) { return x.id === id; })[0]; if (!e || eggLeft(e) > 0) return;
+    var i = freePen(e.site);
+    if (i < 0) { toast('Kein Platz frei im Gehege ' + esc(SITES[e.site].name) + '. Kauf erst einen Platz dazu.', 'i-fence'); return; }
+    state.eggs = state.eggs.filter(function (x) { return x !== e; });
+    state.pens[i] = { site: e.site, dino: e.sp, level: 1, stored: 0, food: 1, born: Date.now() };
+    state.stats.babies++; state.album[e.sp] = true;
+    sfx.fanfare(); vibrate([20, 40, 20, 40, 60]);
+    showModal({ art: '<div class="baby-art">' + dinoSVG(e.sp) + '</div>', title: 'Ein Baby-' + spec(e.sp).name + ' ist geschlüpft!',
+      body: '<p>Es wohnt jetzt im Gehege ' + esc(SITES[e.site].name) + '. Eine Stunde lang ist es noch klein und verdient die Hälfte, danach ist es groß.</p>',
+      actions: [{ label: 'Wie süß!', primary: true, icon: 'i-heart' }] });
+    save(); renderHud(); renderPark();
+  }
+
   function collect(site, el) {
     var amt = 0;
     sitePens(site).forEach(function (p) { var a = Math.floor(p.stored); p.stored -= a; amt += a; });
@@ -2525,6 +2654,8 @@
     { id: 'tools50', name: 'Sprengmeister', desc: 'Setze 50-mal ein Spezialwerkzeug ein.', goal: 50, now: function () { return state.stats.tools; }, prize: 15000 },
     { id: 'glue10', name: 'Kleber-Profi', desc: 'Klebe 10 zerbrochene Knochen.', goal: 10, now: function () { return state.stats.glued; }, prize: 8000 },
     { id: 'restore10', name: 'Restaurator', desc: 'Gipse und bemale 10 beschädigte Knochen.', goal: 10, now: function () { return state.stats.restored; }, prize: 12000 },
+    { id: 'baby1', name: 'Dino-Eltern', desc: 'Lass ein Baby-Dino schlüpfen.', goal: 1, now: function () { return state.stats.babies; }, prize: 5000 },
+    { id: 'pet50', name: 'Kuschelfreund', desc: 'Streichle 50-mal einen Dino.', goal: 50, now: function () { return state.stats.petted; }, prize: 3000 },
     { id: 'sell', name: 'Händler', desc: 'Verkaufe 20 Teile aus deinem Vorrat.', goal: 20, now: function () { return state.stats.sold; }, prize: 400 }
   ];
   function achReady(a) { return !state.ach[a.id] && a.now() >= a.goal; }
@@ -2809,7 +2940,15 @@
     var now = Date.now();
     var dt = Math.min((now - state.lastTs) / 1000, 60 * 60 * 24);
     state.lastTs = now;
-    if (dt > 0) state.pens.forEach(function (p) { if (p.dino) p.stored = Math.min(penCap(p), p.stored + penIncome(p) * dt); });
+    if (dt > 0) state.pens.forEach(function (p) {
+      if (!p.dino) return;
+      var rate = foodRate(p.site), f0 = typeof p.food === 'number' ? p.food : 1, f1 = Math.max(0, f0 - dt * rate), tS = f0 / rate;
+      p.food = dt <= tS ? (f0 + f1) / 2 : (f0 * tS / 2) / dt; // Durchschnitt über die Zeit
+      var inc = penIncome(p) * dt;
+      p.food = f1;
+      p.stored = Math.min(penCap(p), p.stored + inc);
+    });
+    if (dt > 0) layEggs(dt);
     renderHud(); updatePark();
   }
 
@@ -2957,6 +3096,9 @@
 
     $('#pens').addEventListener('click', function (e) {
       var c = e.target.closest('[data-collect]'); if (c) return collect(c.dataset.collect, c);
+      var fd = e.target.closest('[data-feed]'); if (fd) return feed(fd.dataset.feed, fd);
+      var ht = e.target.closest('[data-hatch]'); if (ht) return hatch(+ht.dataset.hatch);
+      var pt = e.target.closest('[data-pet]'); if (pt) return pet(+pt.dataset.pet, pt);
       var pn = e.target.closest('[data-pin]');
       if (pn) {
         var ps = pn.dataset.pin; state.pinned = state.pinned === ps ? null : ps;
