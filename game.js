@@ -1659,6 +1659,18 @@
     }
     return out;
   }
+  function drawLockHint(c) {
+    var t = performance.now(), a = 0.85 + 0.15 * Math.sin(t / 180), txt = 'Neues Werkzeug! Finger hochnehmen und neu ansetzen';
+    c.save(); c.font = '700 19px Nunito, sans-serif';
+    var w = c.measureText(txt).width + 36, x = (CW - w) / 2, y = 14;
+    c.globalAlpha = a; c.fillStyle = bwOn() ? '#f0abfc' : '#fde047';
+    c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
+    rrFill(c, x, y, w, 38, 19);
+    c.shadowColor = 'transparent'; c.globalAlpha = 1;
+    c.fillStyle = bwOn() ? '#3b0764' : '#422006'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(txt, CW / 2, y + 20);
+    c.restore();
+  }
   function drawMissing(c) {
     if (cl.done || cl.stage === 'glue') return;
     var miss = missingCells(), total = cl.stage === 'plaster' || cl.stage === 'paint' ? cl.holeN : cl.maskCount;
@@ -1757,8 +1769,10 @@
     }
     return hit;
   }
+  // Nach einem Schrittwechsel geht es erst weiter, wenn der Finger neu aufgesetzt wird
+  function lockTool() { if (cl && cl.down) { cl.lock = true; cl.drag = null; } }
   function nextPhase() {
-    var i;
+    var i; lockTool();
     if (cl.phase === 0) {
       for (i = 0; i < cl.hp.length; i++) cl.hp[i] = 0;
       cl.clean = cl.maskCount; cl.phase = 1;
@@ -1845,15 +1859,15 @@
     if (cl.done || p < 1 || missingCells().length) return;
     if (cl.stage === 'glue') {
       if (p < 1) return;
-      cl.stage = 'wash'; state.stats.glued++; toast('Geklebt! Jetzt kann gewaschen werden.', 'i-glue');
+      cl.stage = 'wash'; lockTool(); state.stats.glued++; toast('Geklebt! Jetzt kann gewaschen werden.', 'i-glue');
       renderWashUI(); afterBrush(); return;
     }
     if (cl.stage === 'wash') {
       if (cl.phase < 2) { nextPhase(); afterBrush(); return; }
-      if (cl.hole) { cl.stage = 'plaster'; tone(330, 0.15, 'triangle', 0.1); tone(440, 0.15, 'triangle', 0.1, 0.12); vibrate(20); renderWashUI(); afterBrush(); return; }
+      if (cl.hole) { cl.stage = 'plaster'; lockTool(); tone(330, 0.15, 'triangle', 0.1); tone(440, 0.15, 'triangle', 0.1, 0.12); vibrate(20); renderWashUI(); afterBrush(); return; }
       finishClean(); return;
     }
-    if (cl.stage === 'plaster') { cl.stage = 'paint'; tone(660, 0.12, 'sine', 0.1); vibrate(20); renderWashUI(); afterBrush(); return; }
+    if (cl.stage === 'plaster') { cl.stage = 'paint'; lockTool(); tone(660, 0.12, 'sine', 0.1); vibrate(20); renderWashUI(); afterBrush(); return; }
     if (cl.stage === 'paint') { state.stats.restored++; finishClean(); }
   }
   function onCleanDown(e) {
@@ -1861,7 +1875,7 @@
     e.preventDefault();
     cleanCanvas.setPointerCapture(e.pointerId);
     var p = stagePoint(e);
-    cl.down = true; cl.last = p; cl.ptr = p; cl.moved = 0;
+    cl.down = true; cl.lock = false; cl.last = p; cl.ptr = p; cl.moved = 0;
     if (cl.stage === 'glue') { glueDown(p); return; }
     if (brushAt(p.x, p.y, 0.9 * toolPower(), toolRadius() * 0.75)) { cleanSound(); vibrate(5); }
     afterBrush();
@@ -1870,6 +1884,7 @@
     if (!cl) return;
     var p = stagePoint(e); cl.ptr = p;
     if (!cl.down || cl.done) return;
+    if (cl.lock) { cl.last = p; return; }
     if (cl.stage === 'glue') { glueMove(p); return; }
     var dx = p.x - cl.last.x, dy = p.y - cl.last.y, dist = Math.hypot(dx, dy), steps = Math.max(1, Math.ceil(dist / 10)), hit = 0;
     cl.vx = (cl.vx || 0) * 0.6 + dx * 0.4; cl.vy = (cl.vy || 0) * 0.6 + dy * 0.4;
@@ -1878,7 +1893,7 @@
     if (hit) { cleanSound(); rumble(cl.phase === 0 ? 8 : cl.phase === 1 ? 5 : 4); }
     afterBrush();
   }
-  function onCleanUp() { if (cl) { cl.down = false; cl.drag = null; } }
+  function onCleanUp() { if (cl) { cl.down = false; cl.drag = null; cl.lock = false; } }
   function drawClean() {
     if (!cl) return;
     var c = cctx, cols = dirtCols(cl.entry.site);
@@ -1924,6 +1939,7 @@
     }
     drawMissing(c);
     drawParticles(c);
+    if (cl.lock && cl.down && !cl.done) drawLockHint(c);
     // Werkzeug am Zeiger
     if (cl.ptr && !cl.done) (cl.stage === 'plaster' ? drawTrowel : cl.stage === 'paint' ? drawPaintBrush : cl.phase === 1 ? drawSponge : cl.phase === 2 ? drawTowel : drawBrush)(c, cl.ptr.x, cl.ptr.y, cl.down);
   }
