@@ -505,7 +505,7 @@
     var bones = {}; ORDER.forEach(function (k) { bones[k] = 0; });
     return {
       v: 2, coins: 0, lastTs: Date.now(),
-      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0, pinned: null, vib: true, quests: null, vitrine: {}, tool: 'shovel', tools: { hammer: 3, pick: 2, dyn: 1, xray: 2, t: 0 }, mapParts: 0, eggs: [], eggClock: {}, museum: { slots: 3, items: [] }, xp: 0, fame: 0, music: true, pname: '', lab: {}, attr: {},
+      up: { shovel: 0, brush: 0, detector: 0, luck: 0 }, ach: {}, daily: { day: '', streak: 0 }, deco: {}, boostUntil: 0, pinned: null, vib: true, quests: null, vitrine: {}, tool: 'shovel', tools: { hammer: 3, pick: 2, dyn: 1, xray: 2, t: 0 }, mapParts: 0, eggs: [], eggClock: {}, museum: { slots: 3, items: [] }, xp: 0, fame: 0, music: true, pname: '', lab: {}, attr: {}, helper: null, crateQty: 1,
       sites: { sand: true, canyon: false, jungle: false, volcano: false, ice: false, crystal: false }, site: 'sand',
       layer: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
       max: { sand: 1, canyon: 1, jungle: 1, volcano: 1, ice: 1, crystal: 1 },
@@ -2106,6 +2106,90 @@
         toast('Knochen neu gestartet', 'i-refresh');
       } }] });
   }
+  var HELPERS = [
+    { id: 'pia', name: 'Praktikantin Pia', min: 10, every: 30, base: 250, cap: '#22c55e', desc: 'Langsam, aber gründlich.' },
+    { id: 'team', name: 'Putz-Team', min: 15, every: 12, base: 1200, cap: '#3b82f6', desc: 'Drei fleißige Helfer.' },
+    { id: 'pro', name: 'Museums-Profis', min: 30, every: 5, base: 5000, cap: '#a855f7', desc: 'Die Besten aus dem Museum.' }
+  ];
+  function helperDef(id) { return HELPERS.filter(function (h) { return h.id === id; })[0]; }
+  function helperCost(h) { return Math.round(h.base * SITE_MULT[bestSite()]); }
+  function helperOn() { var H = state.helper; return !!(H && helperDef(H.id) && H.until > Date.now()); }
+  function helperSVG(h) {
+    return '<svg class="helper-ic" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="' + h.cap + '" fill-opacity=".22"/>' +
+      '<path d="M9 37c1-8 5-12 11-12s10 4 11 12Z" fill="' + h.cap + '"/><path d="M15 26l5 6 5-6" fill="#fff" fill-opacity=".85"/>' +
+      '<circle cx="20" cy="17" r="7" fill="#fcd9b6" stroke="#7c4a1e" stroke-width=".8"/><circle cx="17.6" cy="16.6" r=".9" fill="#3b2a1a"/><circle cx="22.4" cy="16.6" r=".9" fill="#3b2a1a"/><path d="M17.8 19.6q2.2 1.6 4.4 0" stroke="#7c4a1e" stroke-width=".8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M12.6 15c0-5 3.3-7.6 7.4-7.6s7.4 2.6 7.4 7.6c-2-1.6-4.6-2.4-7.4-2.4s-5.4.8-7.4 2.4Z" fill="' + h.cap + '"/><path d="M27 15h4" stroke="' + h.cap + '" stroke-width="2" stroke-linecap="round"/>' +
+      '<path d="M30 22l5-5" stroke="#a16207" stroke-width="1.8" stroke-linecap="round"/><path d="M28.5 23.5l2-2 2 2-2 2Z" fill="#fde68a" stroke="#a16207" stroke-width=".6"/></svg>';
+  }
+  var helperDone = 0, helperToastT = 0;
+  function hireHelper(id) {
+    var h = helperDef(id), c = helperCost(h); if (!h || state.coins < c) return;
+    var H = state.helper, now = Date.now();
+    state.coins -= c;
+    if (H && H.id === id && H.until > now) H.until += h.min * 60000; // gleiche Hilfe: Zeit verlängern
+    else state.helper = { id: id, until: now + h.min * 60000, last: now, acc: 0, n: 0 };
+    state.stats.helpers = (state.stats.helpers || 0) + 1;
+    sfx.fanfare(); vibrate([15, 30, 15]);
+    toast(esc(h.name) + ' säubert jetzt ' + h.min + ' Minuten lang deine Knochen.', 'i-people');
+    save(); renderHud(); renderHelpers();
+  }
+  function helperPick() {
+    var skip = cl && !cl.done && view === 'wash' ? cl.entry.id : -1;
+    for (var i = 0; i < state.dirty.length; i++) if (state.dirty[i].id !== skip) return state.dirty[i];
+    return null;
+  }
+  function helperWork() {
+    var H = state.helper; if (!H || !helperDef(H.id)) return;
+    var h = helperDef(H.id), now = Date.now(), end = Math.min(now, H.until);
+    if (end > H.last) { H.acc += (end - H.last) / 1000; H.last = end; }
+    var did = 0, e;
+    while (H.acc >= h.every && (e = helperPick())) {
+      H.acc -= h.every;
+      if (cl && cl.entry.id === e.id) cl = null;
+      creditBone(e, 5); H.n++; did++;
+    }
+    if (!state.dirty.length || (H.acc > h.every && !helperPick())) H.acc = Math.min(H.acc, h.every); // ohne Arbeit nicht ansparen
+    if (H.until <= now && !H.ended) { H.ended = true; toast(esc(h.name) + ' hat Feierabend. Gesäubert: ' + H.n + (H.n === 1 ? ' Knochen' : ' Knochen') + '.', 'i-people'); }
+    if (did) {
+      helperDone += did; save(); renderHud();
+      if (view === 'wash') { if (!cl) renderWash(); else renderQueue(); }
+      if (view === 'bones') renderBones();
+    }
+    if (helperDone && now - helperToastT > 6000) {
+      helperToastT = now;
+      toast(esc(h.name) + ': ' + helperDone + (helperDone === 1 ? ' Knochen' : ' Knochen') + ' gesäubert', 'i-people');
+      helperDone = 0;
+    }
+  }
+  function mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function renderHelpers() {
+    var box = $('#helpers'); if (!box) return;
+    var H = state.helper, on = helperOn(), h = on ? helperDef(H.id) : null, now = Date.now();
+    var head = on
+      ? '<div class="helper-now">' + helperSVG(h) + '<div><b>' + esc(h.name) + ' arbeitet</b><small id="helperStatus">' + helperStatus() + '</small>' +
+        '<div class="pbar helper-bar"><i id="helperBar" style="width:' + Math.min(100, H.acc / h.every * 100) + '%"></i></div></div></div>'
+      : '<p class="hint-line">Bezahl Helfer, dann säubern sie eine Zeit lang automatisch Knochen aus der Warteschlange. Den Knochen, an dem du gerade selbst arbeitest, lassen sie liegen.</p>';
+    box.innerHTML = head + '<div class="helper-row">' + HELPERS.map(function (x) {
+      var c = helperCost(x), same = on && H.id === x.id;
+      return '<button type="button" class="helper-opt' + (same ? ' cur' : '') + '" data-hire="' + x.id + '" data-cost="' + c + '"' + (state.coins < c ? ' disabled' : '') +
+        ' aria-label="' + esc(x.name) + (same ? ' verlängern' : ' anheuern') + ': ' + x.min + ' Minuten, alle ' + x.every + ' Sekunden ein Knochen, ' + c + ' Münzen">' + helperSVG(x) +
+        '<span><b>' + esc(x.name) + '</b><small>' + x.min + ' Min. · 1 Knochen alle ' + x.every + ' s</small><small>' + esc(x.desc) + '</small></span>' +
+        '<em>' + (same ? 'Verlängern' : on ? 'Wechseln' : 'Anheuern') + coinPrice(c) + '</em></button>';
+    }).join('') + '</div>';
+    $$('[data-hire]', box).forEach(function (b) { b.addEventListener('click', function () { hireHelper(b.dataset.hire); }); });
+  }
+  function helperStatus() {
+    var H = state.helper, h = helperDef(H.id), left = (H.until - Date.now()) / 1000;
+    var wait = helperPick() ? 'nächster Knochen in ' + mmss(h.every - H.acc) : 'wartet auf schmutzige Knochen';
+    return 'Noch ' + mmss(left) + ' · ' + wait + ' · schon ' + H.n + ' gesäubert';
+  }
+  function updateHelpers() {
+    var box = $('#helpers'); if (!box || view !== 'wash') return;
+    var on = helperOn(), shown = !!$('.helper-now', box);
+    if (on !== shown) { renderHelpers(); return; }
+    if (on) { var H = state.helper, h = helperDef(H.id); $('#helperStatus').textContent = helperStatus(); $('#helperBar').style.width = Math.min(100, H.acc / h.every * 100) + '%'; }
+    $$('[data-hire]', box).forEach(function (b) { b.disabled = state.coins < +b.dataset.cost; });
+  }
   function renderQueue() {
     var q = $('#washQueue'), n = state.dirty.length;
     $('#washQueueTitle').hidden = n < 2;
@@ -2117,6 +2201,7 @@
   }
   function renderWash() {
     var n = state.dirty.length;
+    renderHelpers();
     $('#washInfo').textContent = n ? (n === 1 ? '1 Knochen wartet.' : n + ' Knochen warten.') + ' Kaputte Knochen musst du erst kleben, beschädigte danach eingipsen.' : 'Alles sauber! Gefundene Knochen landen hier.';
     if (!n) { cl = null; $$('#washSteps li').forEach(function (li) { li.className = ''; li.setAttribute('aria-current', 'false'); }); $('#washStation').hidden = true; $('#washEmpty').hidden = false; renderQueue(); return; }
     if (!cl || !state.dirty.some(function (d) { return d.id === cl.entry.id; })) cl = null;
@@ -2125,6 +2210,19 @@
   function closeClean() {
     cl = null;
     if (view === 'wash') renderWash(); else if (view === 'bones') renderBones();
+  }
+  // Gesäuberten Knochen ins Lager buchen (auch für die Putzhilfe)
+  function creditBone(e, xp) {
+    var ek = bkey(e.sp, e.v);
+    state.dirty = state.dirty.filter(function (x) { return x.id !== e.id; });
+    delete cleanCache[e.id];
+    var wasNew = !isBuilt(ek, e.part) && !ownedCount(ek, e.part);
+    if (!state.parts[ek]) state.parts[ek] = {};
+    if (!state.built[ek]) state.built[ek] = {};
+    state.parts[ek][e.part] = ownedCount(ek, e.part) + 1; state.stats.cleaned++; gainXP(xp + (e.broken ? 10 : 0) + (e.damaged ? 10 : 0));
+    var f = state.fields[e.site];
+    if (f && f.id === e.field && f.tiles[e.i] && f.tiles[e.i].item) f.tiles[e.i].item.dirty = false;
+    return { ek: ek, wasNew: wasNew, reached: wasNew && skel(ek).every(function (p) { return isBuilt(ek, p.id) || ownedCount(ek, p.id) > 0; }) };
   }
   function finishClean() {
     cl.done = true;
@@ -2141,17 +2239,8 @@
     var ek = bkey(e.sp, e.v);
     $('#cleanDoneText').textContent = partLabel(ek, e.part) + ' ist sauber!';
     afterBrush();
-    // Gutschreiben
-    state.dirty = state.dirty.filter(function (x) { return x.id !== e.id; });
-    delete cleanCache[e.id];
-    var wasNew = !isBuilt(ek, e.part) && !ownedCount(ek, e.part);
-    if (!state.parts[ek]) state.parts[ek] = {};
-    if (!state.built[ek]) state.built[ek] = {};
-    state.parts[ek][e.part] = ownedCount(ek, e.part) + 1; state.stats.cleaned++; gainXP(15 + (e.broken ? 10 : 0) + (e.damaged ? 10 : 0));
-    var f = state.fields[e.site];
-    if (f && f.id === e.field && f.tiles[e.i] && f.tiles[e.i].item) f.tiles[e.i].item.dirty = false;
+    var cr = creditBone(e, 15), wasNew = cr.wasNew, reached = cr.reached;
     save(); renderHud();
-    var reached = wasNew && skel(ek).every(function (p) { return isBuilt(ek, p.id) || ownedCount(ek, p.id) > 0; });
     setTimeout(function () {
       if (!cl || cl.entry !== e || view !== 'wash') return;
       var from = cleanCanvas;
@@ -3009,37 +3098,64 @@
     { id: 'glitter', name: 'Glitzerkiste', n: 2, cost: 2500, glitter: true, desc: '2 Teile, garantiert Silber, Gold oder Regenbogen.' }
   ];
   function crateCost(site, c) { return Math.round(c.cost * SITE_MULT[site] * (weekIs('crate') ? 0.5 : 1)); }
-  function openCrate(site, c, free) {
-    var cost = free ? 0 : crateCost(site, c);
+  var CRATE_QTY = [1, 5, 10, 25];
+  function qtyRebate(q) { return q >= 25 ? 0.9 : q >= 10 ? 0.95 : 1; }
+  function crateTotal(site, c, q) { return Math.round(crateCost(site, c) * q * qtyRebate(q)); }
+  function openCrate(site, c, free, qty) {
+    var q = free ? 1 : qty || 1, cost = free ? 0 : crateTotal(site, c, q);
     if (state.coins < cost || !state.sites[site]) return;
-    state.coins -= cost; if (!free) state.stats.crates++;
+    state.coins -= cost; if (!free) state.stats.crates += q;
     var got = [];
-    for (var i = 0, cn = c.n + (c.glitter ? 0 : labLv('crate')); i < cn; i++) {
+    for (var i = 0, cn = (c.n + (c.glitter ? 0 : labLv('crate'))) * q; i < cn; i++) {
       var sp = pick(SITES[site].w), v = c.glitter ? (Math.random() < 0.15 ? 'r' : Math.random() < 0.45 ? 'g' : 's') : rollVar(), bk = bkey(sp, v), pt = partDef(bk, randomPart(bk));
       var entry = { id: state.nextId++, sp: sp, v: v, part: pt.id, shape: pt.shape, site: site, layer: state.layer[site], field: 'kiste', i: -1 };
       flagEntry(entry); state.dirty.push(entry); state.seen[sp] = true; if (v !== 'n') state.stats.special++;
       got.push(entry);
     }
     save(); renderHud(); sfx.fanfare(); vibrate([20, 30]);
+    if (q > 1) { crateSummary(c, q, got, cost); return; }
     showModal({ title: (free ? 'Geschenk: ' : '') + c.name + ' geöffnet!',
       body: '<ul class="crate-list">' + got.map(function (e) { var k = bkey(e.sp, e.v), r = spec(k).rarity; return '<li class="r' + r + (e.v !== 'n' ? ' v-' + e.v : '') + '">' + icon('g-bone') + '<span><b>' + esc(dinoName(k)) + '</b>' + esc(partDef(k, e.part).name) + '</span>' + '<span class="rar r' + r + '">' + RARITY[r].name + '</span></li>'; }).join('') + '</ul><p>Die Teile sind noch schmutzig und warten in der Wasch-Station.</p>',
       actions: [{ label: 'Zum Waschen', primary: true, icon: 'i-drop', run: function () { setView('wash'); } }, { label: 'Weiter einkaufen', icon: 'i-plus', run: renderShop }] });
   }
+  function crateSummary(c, q, got, cost) {
+    var groups = {}, order = [], special = 0, fresh = 0;
+    got.forEach(function (e) {
+      var k = bkey(e.sp, e.v), id = k + '|' + e.part;
+      if (e.v !== 'n') special++;
+      if (!groups[id]) { groups[id] = { e: e, k: k, n: 0 }; order.push(id); if (!hasPartBefore(k, e.part, got)) fresh++; }
+      groups[id].n++;
+    });
+    order.sort(function (a, b) { var A = groups[a], B = groups[b]; return spec(B.k).rarity - spec(A.k).rarity || VAR_KEYS.indexOf(bvar(B.k)) - VAR_KEYS.indexOf(bvar(A.k)); });
+    showModal({ title: q + ' × ' + c.name + ' geöffnet!',
+      body: '<p class="crate-sum"><b>' + got.length + ' Teile</b> für ' + fmt(cost) + ' Münzen' + (qtyRebate(q) < 1 ? ' (' + Math.round((1 - qtyRebate(q)) * 100) + ' % Mengenrabatt)' : '') + ' · ' + special + ' Sonderteile</p>' +
+        '<ul class="crate-list many">' + order.map(function (id) { var G = groups[id], r = spec(G.k).rarity, e = G.e;
+          return '<li class="r' + r + (e.v !== 'n' ? ' v-' + e.v : '') + '">' + icon('g-bone') + '<span><b>' + esc(dinoName(G.k)) + '</b>' + esc(partDef(G.k, e.part).name) + '</span>' + (G.n > 1 ? '<b class="cnt">' + G.n + '×</b>' : '') + '<span class="rar r' + r + '">' + RARITY[r].name + '</span></li>'; }).join('') + '</ul>' +
+        '<p>Alle Teile warten in der Wasch-Station. Tipp: Eine Putzhilfe säubert viele Knochen für dich.</p>',
+      actions: [{ label: 'Zum Waschen', primary: true, icon: 'i-drop', run: function () { setView('wash'); } }, { label: 'Weiter einkaufen', icon: 'i-plus', run: renderShop }] });
+  }
+  function hasPartBefore(k, part) { return isBuilt(k, part) || ownedCount(k, part) > 0; }
   function renderCrates() {
     var ul = $('#crates'); if (!ul) return;
     ul.innerHTML = '';
+    var q = CRATE_QTY.indexOf(state.crateQty) >= 0 ? state.crateQty : 1;
+    var seg = $('#crateQty');
+    if (seg) {
+      seg.innerHTML = '<span class="qlab">Menge</span>' + CRATE_QTY.map(function (n) { return '<button type="button" role="radio" aria-checked="' + (n === q) + '" data-qty="' + n + '">' + n + '×' + (qtyRebate(n) < 1 ? '<small>−' + Math.round((1 - qtyRebate(n)) * 100) + ' %</small>' : '') + '</button>'; }).join('');
+      $$('[data-qty]', seg).forEach(function (b) { b.addEventListener('click', function () { state.crateQty = +b.dataset.qty; sfx.click(); save(); renderCrates(); }); });
+    }
     SITE_ORDER.forEach(function (site) {
       if (!state.sites[site]) return;
       var li = document.createElement('li'); li.className = 'crate-site w-' + site;
       li.innerHTML = '<h3>' + esc(SITES[site].name) + '</h3><div class="crate-row"></div>';
       var row = li.querySelector('.crate-row');
       CRATES.forEach(function (c) {
-        var cost = crateCost(site, c), b = document.createElement('button');
+        var cost = crateTotal(site, c, q), b = document.createElement('button');
         b.type = 'button'; b.className = 'crate' + (c.glitter ? ' glitter' : ''); b.disabled = state.coins < cost;
         b.innerHTML = '<svg class="crate-ic" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 12h24v15H4Z" fill="' + (c.glitter ? '#a855f7' : '#a16207') + '"/><path d="M3 8h26v5H3Z" fill="' + (c.glitter ? '#c084fc' : '#ca8a04') + '"/><path d="M14 8h4v19h-4Z" fill="' + (c.glitter ? '#fde047' : '#713f12') + '"/><path d="M4 18h24" stroke="rgb(0 0 0 / .25)" stroke-width="1.4"/></svg>' +
-          '<span><b>' + c.name + '</b><small>' + esc(c.desc) + '</small></span>' + coinPrice(cost);
-        b.setAttribute('aria-label', c.name + ' für ' + SITES[site].name + ' kaufen, ' + cost + ' Münzen');
-        b.addEventListener('click', function () { openCrate(site, c); });
+          '<span><b>' + (q > 1 ? q + ' × ' : '') + c.name + '</b><small>' + esc(q > 1 ? (c.n + (c.glitter ? 0 : labLv('crate'))) * q + ' Teile auf einmal.' : c.desc) + '</small></span>' + coinPrice(cost);
+        b.setAttribute('aria-label', (q > 1 ? q + ' mal ' : '') + c.name + ' für ' + SITES[site].name + ' kaufen, ' + cost + ' Münzen');
+        b.addEventListener('click', function () { openCrate(site, c, false, q); });
         row.appendChild(b);
       });
       ul.appendChild(li);
@@ -3353,6 +3469,7 @@
       p.stored = Math.min(penCap(p), p.stored + inc);
     });
     if (dt > 0) layEggs(dt);
+    helperWork();
     renderHud(); updatePark();
   }
 
@@ -3453,7 +3570,7 @@
     on('#deeperBtn', 'click', askDeeper);
     on('#toolBar', 'click', function (e) { var b = e.target.closest('[data-tool]'); if (b) chooseTool(b.dataset.tool); });
     on('#wxChip', 'click', function () { var w = WEATHER[weatherOf()]; toast('<b>' + w.name + ':</b> ' + esc(w.desc), w.icon); });
-    setInterval(function () { if (view === 'dig') { renderTools(); renderWeather(); } }, 1000);
+    setInterval(function () { if (view === 'dig') { renderTools(); renderWeather(); } if (view === 'wash') updateHelpers(); }, 1000);
     on('#nextFieldBtn', 'click', deeper);
     on('#againBtn', 'click', function () { restartLevel(false); });
     on('#replayBtn', 'click', function () { restartLevel(true); });

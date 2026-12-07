@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
-  <link rel="stylesheet" href="style.css?v=20261207b">
+  <link rel="stylesheet" href="style.css?v=20261207c">
 </head>
 <body data-site="sand">
   <!-- Symbole: Linien-Icons im 24er-Raster (2px, currentColor) und mehrschichtige Spielsymbole -->
@@ -263,6 +263,8 @@
         <p>Keine schmutzigen Knochen. Grab neue aus, dann landen sie hier.</p>
         <button class="btn primary" id="washDig" type="button"><svg class="i" aria-hidden="true"><use href="#i-shovel"/></svg><span>Zur Grabung</span></button>
       </div>
+      <h2 class="sub-title">Putzhilfe</h2>
+      <div class="helpers" id="helpers"></div>
       <h2 class="sub-title" id="washQueueTitle" hidden>Warten aufs Waschen</h2>
       <ul class="wash-queue" id="washQueue"></ul>
     </section>
@@ -317,6 +319,7 @@
       <ul class="shop" id="labList"></ul>
       <h2 class="sub-title">Fossilien-Händler</h2>
       <p class="hint-line">Kauf Kisten mit Knochenteilen aus deinen Fundorten. Die Teile landen in der Wasch-Station.</p>
+      <div class="qty-seg" id="crateQty" role="radiogroup" aria-label="Wie viele Kisten auf einmal"></div>
       <ul class="crates" id="crates"></ul>
       <h2 class="sub-title">Erfolge</h2>
       <p class="hint-line" id="achInfo"></p>
@@ -385,6 +388,6 @@
     <div class="modal-actions"><button class="btn primary" id="setDone" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Fertig</span></button></div>
   </dialog>
 
-  <script src="game.js?v=20261207b"></script>
+  <script src="game.js?v=20261207c"></script>
 </body>
 </html>
