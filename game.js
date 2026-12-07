@@ -1024,12 +1024,14 @@
     var tv = v === 'map' ? 'dig' : v;
     $$('.tab').forEach(function (t) { if (t.dataset.view === tv) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
     $$('.dseg button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.go === v ? 'true' : 'false'); });
-    if (v === 'wash') renderWash();
-    if (v === 'dig') renderDig();
-    if (v === 'map') renderMap();
-    if (v === 'bones') renderBones();
-    if (v === 'park') renderPark();
-    if (v === 'shop') renderShop();
+    safe(function () {
+      if (v === 'wash') renderWash();
+      if (v === 'dig') renderDig();
+      if (v === 'map') renderMap();
+      if (v === 'bones') renderBones();
+      if (v === 'park') renderPark();
+      if (v === 'shop') renderShop();
+    });
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 
@@ -3384,7 +3386,18 @@
   window.addEventListener('error', function (e) { showError(e.message || e.error); });
   window.addEventListener('unhandledrejection', function (e) { showError(e.reason && e.reason.message || e.reason); });
 
+  // Fehler sichtbar machen, statt dass still Knöpfe ausfallen
+  function showError(msg) {
+    var bar = document.getElementById('errBar');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'errBar'; bar.setAttribute('role', 'alert'); document.body.appendChild(bar); bar.addEventListener('click', function () { bar.hidden = true; }); }
+    bar.hidden = false;
+    bar.textContent = 'Fehler im Spiel: ' + msg + ' (Tippen zum Schließen. Bitte neu laden.)';
+  }
+  addEventListener('error', function (e) { showError((e && e.message) || 'unbekannt'); });
+  function safe(fn) { try { fn(); } catch (e) { showError(e && e.message ? e.message : String(e)); if (window.console) console.error(e); } }
   function init() {
+    // Die untere Leiste zuerst verdrahten: sie muss immer gehen
+    $$('.tab').forEach(function (t) { t.addEventListener('click', function () { try { sfx.click(); } catch (e) { /* Ton egal */ } setView(t.dataset.view); }); });
     state = load();
     ensureParks();
     bwWatch();
@@ -3560,7 +3573,6 @@
     on('#collectAllBtn', 'click', function () {
       $$('.bubble[data-collect]').forEach(function (b) { collect(b.dataset.collect, b); });
     });
-    $$('.tab').forEach(function (t) { t.addEventListener('click', function () { sfx.click(); setView(t.dataset.view); }); });
     on('#soundBtn', 'click', function () { state.sound = !state.sound; save(); renderSoundBtn(); if (state.sound) sfx.click(); musicSync(); });
     on('#musicBtn', 'click', function () { state.music = !state.music; save(); renderMusicBtn(); sfx.click(); musicSync(); });
     on('#profiles', 'click', function (e) { var b = e.target.closest('[data-prof]'); if (b) switchProfile(+b.dataset.prof); });
@@ -3602,5 +3614,5 @@
     }
   }
 
-  init();
+  safe(init);
 })();
