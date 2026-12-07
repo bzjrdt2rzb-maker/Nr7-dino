@@ -1295,3 +1295,8 @@ body.bwae .steps li.now, body.bwae .steps li.now * { color: #3b0764 !important; 
 .yard-attr { position: absolute; right: 4%; bottom: 14px; z-index: 2; display: flex; gap: 2px; pointer-events: none; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .35)); }
 .yard-attr .deco-ic { width: 34px; height: 34px; }
 .shop-icon.lab { background: linear-gradient(160deg, #a7f3d0, #34d399); color: #064e3b; }
+
+/* Fehlende Stellen beim Waschen */
+.clean-missing { margin: 6px 0 0; padding: 6px 12px; border-radius: 999px; width: fit-content; font: 700 .85rem/1.3 var(--f-ui); color: #422006; background: #fde047; box-shadow: 0 2px 8px rgb(250 204 21 / .35); }
+.clean-head #cleanRestart { flex: none; }
+body.bwae .clean-missing { color: #3b0764; background: #f0abfc; }

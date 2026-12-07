@@ -1640,6 +1640,35 @@
     });
     return hit;
   }
+  // Felder, die im aktuellen Schritt noch fehlen
+  function missingCells() {
+    var out = [], i;
+    if (!cl || cl.stage === 'glue') return out;
+    if (cl.stage === 'plaster' || cl.stage === 'paint') {
+      var arr = cl.stage === 'plaster' ? cl.plast : cl.paint;
+      cl.hole.forEach(function (j) { if (arr[j] < 1) out.push(j); });
+      return out;
+    }
+    for (i = 0; i < cl.mask.length; i++) {
+      if (!cl.mask[i]) continue;
+      if (cl.phase === 0 ? cl.hp[i] > 0 : cl.phase === 1 ? cl.wet[i] < 1 : cl.wet[i] > 0) out.push(i);
+    }
+    return out;
+  }
+  function drawMissing(c) {
+    if (cl.done || cl.stage === 'glue') return;
+    var miss = missingCells(), total = cl.stage === 'plaster' || cl.stage === 'paint' ? cl.holeN : cl.maskCount;
+    if (!miss.length || (miss.length > 40 && miss.length / total > 0.12)) return;
+    var t = performance.now(), pulse = 0.5 + 0.5 * Math.sin(t / 220);
+    c.save(); c.lineWidth = 2.5;
+    miss.forEach(function (i) {
+      var x = (i % GX) * CELL + 8, y = ((i / GX) | 0) * CELL + 8;
+      c.globalAlpha = 0.35 + 0.5 * pulse; c.strokeStyle = '#fde047';
+      c.beginPath(); c.arc(x, y, 7 + 3 * pulse, 0, 7); c.stroke();
+      c.globalAlpha = 0.5; c.fillStyle = '#fde047'; c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill();
+    });
+    c.restore();
+  }
   function holeSum(arr) { var n = 0; cl.hole.forEach(function (i) { n += arr[i]; }); return n; }
   function drawHoles(c) {
     if (!cl.hole) return;
@@ -1689,8 +1718,7 @@
   function cleanPct() {
     if (!cl) return 0;
     if (cl.stage === 'glue') return cl.pieces.filter(function (p) { return p.snapped; }).length / cl.pieces.length;
-    if (cl.stage === 'plaster') return Math.min(1, holeSum(cl.plast) / cl.holeN);
-    if (cl.stage === 'paint') return Math.min(1, holeSum(cl.paint) / cl.holeN);
+    if (cl.stage === 'plaster' || cl.stage === 'paint') return 1 - missingCells().length / cl.holeN;
     return Math.min(1, (cl.phase === 0 ? cl.clean : cl.phase === 1 ? cl.wetN : cl.dryN) / cl.maskCount);
   }
   var STAGE_INFO = {
@@ -1808,7 +1836,9 @@
     $('#cleanFill').style.width = (p * 100) + '%';
     $('#cleanPct').textContent = Math.floor(p * 100) + ' %';
     $('#cleanBar').setAttribute('aria-valuenow', Math.floor(p * 100));
-    if (cl.done || p < 0.94) return;
+    var mc = cl.done ? 0 : missingCells().length, ml = $('#cleanMissing');
+    if (ml) { ml.hidden = !(mc && p >= 0.88); ml.textContent = mc === 1 ? 'Noch 1 Stelle! Sie blinkt gelb.' : 'Noch ' + mc + ' Stellen. Sie blinken gelb.'; }
+    if (cl.done || p < 1 || missingCells().length) return;
     if (cl.stage === 'glue') {
       if (p < 1) return;
       cl.stage = 'wash'; state.stats.glued++; toast('Geklebt! Jetzt kann gewaschen werden.', 'i-glue');
@@ -1888,6 +1918,7 @@
       c.fillStyle = 'rgba(191,219,254,.85)'; c.fill(drops);
       c.fillStyle = 'rgba(255,255,255,.95)'; c.fill(glint);
     }
+    drawMissing(c);
     drawParticles(c);
     // Werkzeug am Zeiger
     if (cl.ptr && !cl.done) (cl.stage === 'plaster' ? drawTrowel : cl.stage === 'paint' ? drawPaintBrush : cl.phase === 1 ? drawSponge : cl.phase === 2 ? drawTowel : drawBrush)(c, cl.ptr.x, cl.ptr.y, cl.down);
@@ -2057,8 +2088,19 @@
     $('#cleanSpecies').style.setProperty('--c', s.c);
     $('#cleanSpecies').textContent = dinoName(bkey(entry.sp, entry.v));
     $('#cleanDone').hidden = !cl.done;
+    $('#cleanRestart').disabled = !!cl.done;
     renderWashUI(); afterBrush(); renderQueue();
     if (!cleanLoopOn) { cleanLoopOn = true; requestAnimationFrame(cleanLoop); }
+  }
+  function restartBone() {
+    if (!cl || cl.done) return;
+    var e = cl.entry;
+    showModal({ title: 'Knochen neu starten?', body: '<p>Alles, was du an diesem Knochen schon geschafft hast, geht verloren. Er ist danach wieder ganz schmutzig' + (e.broken ? ', zerbrochen' : '') + (e.damaged ? ' und beschädigt' : '') + '.</p>',
+      actions: [{ label: 'Weitermachen', primary: true, icon: 'i-brush' }, { label: 'Neu starten', icon: 'i-refresh', run: function () {
+        delete cleanCache[e.id]; cl = null; openClean(e.id);
+        sfx.click(); tone(330, 0.2, 'sine', 0.1, 0, 180); vibrate(20);
+        toast('Knochen neu gestartet', 'i-refresh');
+      } }] });
   }
   function renderQueue() {
     var q = $('#washQueue'), n = state.dirty.length;
@@ -3500,6 +3542,7 @@
     $('#expedition').addEventListener('click', function (e) { if (e.target.closest('#expBtn')) startExpedition(); });
     var hudH = function () { var h = $('.hud'); if (h) document.documentElement.style.setProperty('--hud-h', h.offsetHeight + 'px'); };
     hudH(); window.addEventListener('resize', hudH);
+    $('#cleanRestart').addEventListener('click', restartBone);
     $('#brushRange').addEventListener('input', function (e) { state.brushPx = +e.target.value; renderBrushSize(); if (cl && !cl.ptr) cl.ptr = { x: 320, y: 200 }; });
     $('#brushRange').addEventListener('change', function () { save(); vibrate(8); });
     $('#questList').addEventListener('click', function (e) { var b = e.target.closest('[data-quest]'); if (b) claimQuest(b.dataset.quest); });

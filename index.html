@@ -239,6 +239,7 @@
               <p class="kicker"><span class="species" id="cleanSpecies"></span><span id="cleanKicker"></span></p>
               <h2 id="cleanTitle">Knochen waschen</h2>
             </div>
+            <button class="btn ghost small" id="cleanRestart" type="button" title="Diesen Knochen von vorne beginnen"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Neu starten</span></button>
           </div>
           <div class="stage">
             <canvas id="cleanCanvas" width="640" height="400" tabindex="0" aria-label="Knochen in der Wasch-Station. Wischen zum Bearbeiten, Leertaste arbeitet mit der Tastatur."></canvas>
@@ -248,6 +249,7 @@
             <div class="pbar big" id="cleanBar" role="progressbar" aria-label="Abstauben" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="cleanFill"></i></div>
             <b id="cleanPct">0 %</b>
           </div>
+          <p class="clean-missing" id="cleanMissing" role="status" hidden></p>
           <div class="brush-size" id="brushSize">
             <label for="brushRange"><svg class="i" aria-hidden="true"><use href="#i-brush"/></svg><span>Pinselgröße</span><b id="brushSizeVal"></b></label>
             <div class="bs-row"><i class="dot s" aria-hidden="true"></i><input type="range" id="brushRange" min="22" max="46" step="2"><i class="dot l" aria-hidden="true"></i></div>

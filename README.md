@@ -16,6 +16,8 @@ Zurück zur [Spielesammlung](https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlu
 3. **Waschen (eigener Tab):** Gefundene Teile landen in der Wasch-Station und werden in drei Schritten gewaschen:
    *Abstauben* mit dem Pinsel, *Nass machen* mit dem Schwamm, *Abtrocknen* mit dem Tuch. Unten in der Warteschlange
    wählst du aus, welcher Knochen als Nächstes drankommt.
+   Jeder Schritt ist erst fertig, wenn wirklich jede Stelle bearbeitet ist (auch beim Abtrocknen, Gipsen und Anmalen).
+   Fehlen nur noch wenige Stellen, blinken sie gelb. Mit „Neu starten“ fängst du einen Knochen von vorne an.
    **Zusammensetzen:** Im Knochenlager auf „Skelett bauen“. Im Umriss des Dinos siehst du, wo welches Teil hingehört.
    Zieh ein Teil an seine Stelle oder tippe erst das Teil und dann die Stelle an. Passt es nicht, gibt es nach zwei
    Versuchen einen Tipp. Ist das Skelett komplett, kringelst du zum Schluss mit dem Zauberstab einmal um den Dino herum,
