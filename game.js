@@ -326,6 +326,8 @@
 
   // ---------- Hilfen ----------
   var $ = function (s, r) { return (r || document).querySelector(s); };
+  // Event nur verdrahten, wenn das Element existiert (z. B. alte, zwischengespeicherte index.html)
+  function on(sel, ev, fn, opt) { var el = $(sel); if (el) el.addEventListener(ev, fn, opt); }
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var rnd = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); };
   var nf = new Intl.NumberFormat('de-DE');
@@ -2088,7 +2090,7 @@
     $('#cleanSpecies').style.setProperty('--c', s.c);
     $('#cleanSpecies').textContent = dinoName(bkey(entry.sp, entry.v));
     $('#cleanDone').hidden = !cl.done;
-    $('#cleanRestart').disabled = !!cl.done;
+    if ($('#cleanRestart')) $('#cleanRestart').disabled = !!cl.done;
     renderWashUI(); afterBrush(); renderQueue();
     if (!cleanLoopOn) { cleanLoopOn = true; requestAnimationFrame(cleanLoop); }
   }
@@ -2438,7 +2440,7 @@
       '<div class="modal-actions"><button type="button" class="btn primary" id="buildPlace">' + icon(free >= 0 ? 'i-fence' : 'i-plus') + '<span>' + (free >= 0 ? 'Ins Gehege setzen' : 'Platz im Gehege kaufen') + '</span></button></div>';
     d.hidden = false;
     setHint('Das Skelett ist komplett und der Zauber hat den Dino erweckt!');
-    $('#buildPlace').addEventListener('click', function () {
+    on('#buildPlace', 'click', function () {
       closeBuild();
       if (free >= 0) placeDino(k); else setView('park');
     });
@@ -3435,16 +3437,16 @@
       var j = i + n; if (j < 0 || j >= COLS * ROWS) return;
       e.preventDefault(); $('#field .tile[data-i="' + j + '"]').focus();
     });
-    $('#deeperBtn').addEventListener('click', askDeeper);
-    $('#toolBar').addEventListener('click', function (e) { var b = e.target.closest('[data-tool]'); if (b) chooseTool(b.dataset.tool); });
-    $('#wxChip').addEventListener('click', function () { var w = WEATHER[weatherOf()]; toast('<b>' + w.name + ':</b> ' + esc(w.desc), w.icon); });
+    on('#deeperBtn', 'click', askDeeper);
+    on('#toolBar', 'click', function (e) { var b = e.target.closest('[data-tool]'); if (b) chooseTool(b.dataset.tool); });
+    on('#wxChip', 'click', function () { var w = WEATHER[weatherOf()]; toast('<b>' + w.name + ':</b> ' + esc(w.desc), w.icon); });
     setInterval(function () { if (view === 'dig') { renderTools(); renderWeather(); } }, 1000);
-    $('#nextFieldBtn').addEventListener('click', deeper);
-    $('#againBtn').addEventListener('click', function () { restartLevel(false); });
-    $('#replayBtn').addEventListener('click', function () { restartLevel(true); });
+    on('#nextFieldBtn', 'click', deeper);
+    on('#againBtn', 'click', function () { restartLevel(false); });
+    on('#replayBtn', 'click', function () { restartLevel(true); });
     $$('.dseg button').forEach(function (b) { b.addEventListener('click', function () { if (view !== b.dataset.go) { sfx.click(); setView(b.dataset.go); } }); });
-    $('#depthStat').addEventListener('click', function () { sfx.click(); setView('map'); });
-    $('#worlds').addEventListener('click', function (e) {
+    on('#depthStat', 'click', function () { sfx.click(); setView('map'); });
+    on('#worlds', 'click', function (e) {
       var b = e.target.closest('.lvl'); if (!b || b.disabled) return;
       playLevel(b.dataset.site, +b.dataset.n);
     });
@@ -3474,9 +3476,9 @@
       cl.ptr = { x: x, y: y };
       brushAt(x, y, 0.9 * toolPower(), toolRadius()); cleanSound(); afterBrush();
     });
-    $('#washQueue').addEventListener('click', function (e) { var b = e.target.closest('[data-wash]'); if (b) { sfx.click(); openClean(+b.dataset.wash); } });
-    $('#washDig').addEventListener('click', function () { sfx.click(); setView('dig'); });
-    $('#buildClose').addEventListener('click', closeBuild);
+    on('#washQueue', 'click', function (e) { var b = e.target.closest('[data-wash]'); if (b) { sfx.click(); openClean(+b.dataset.wash); } });
+    on('#washDig', 'click', function () { sfx.click(); setView('dig'); });
+    on('#buildClose', 'click', closeBuild);
     $$('#boneSeg button').forEach(function (b) { b.addEventListener('click', function () { boneTab = b.dataset.bt; sfx.click(); renderBones(); }); });
     var tray = $('#tray');
     tray.addEventListener('pointerdown', onPieceDown);
@@ -3487,14 +3489,14 @@
       var b = e.target.closest('.piece'); if (!b || e.detail !== 0 || !bd) return;
       placePart(b.dataset.p);
     });
-    $('#board').addEventListener('click', onBoardTap);
-    $('#board').addEventListener('pointerdown', onWandDown);
-    $('#board').addEventListener('pointermove', onWandMove);
-    $('#board').addEventListener('pointerup', onWandUp);
-    $('#board').addEventListener('pointercancel', onWandUp);
+    on('#board', 'click', onBoardTap);
+    on('#board', 'pointerdown', onWandDown);
+    on('#board', 'pointermove', onWandMove);
+    on('#board', 'pointerup', onWandUp);
+    on('#board', 'pointercancel', onWandUp);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bd) closeBuild(); });
 
-    $('#pens').addEventListener('click', function (e) {
+    on('#pens', 'click', function (e) {
       var c = e.target.closest('[data-collect]'); if (c) return collect(c.dataset.collect, c);
       var fd = e.target.closest('[data-feed]'); if (fd) return feed(fd.dataset.feed, fd);
       var ht = e.target.closest('[data-hatch]'); if (ht) return hatch(+ht.dataset.hatch);
@@ -3530,24 +3532,24 @@
         sfx.fanfare(); toast('Gehege ' + esc(SITES[site].name) + ': ' + sitePens(site).length + ' von ' + PARK_MAX + ' Plätzen', 'i-fence'); save(); renderHud(); renderPark();
       }
     });
-    $('#achList').addEventListener('click', function (e) { var b = e.target.closest('[data-ach]'); if (b) claimAch(b.dataset.ach); });
+    on('#achList', 'click', function (e) { var b = e.target.closest('[data-ach]'); if (b) claimAch(b.dataset.ach); });
     setInterval(checkAch, 1500);
     setInterval(checkQuests, 1500);
-    $('#museum').addEventListener('click', function (e) {
+    on('#museum', 'click', function (e) {
       var a = e.target.closest('[data-exhibit]'); if (a) return pickExhibit(+a.dataset.exhibit);
       var u = e.target.closest('[data-unexhibit]'); if (u) { state.museum.items[+u.dataset.unexhibit] = null; save(); return pickExhibit(+u.dataset.unexhibit); }
       var bb = e.target.closest('[data-musbuy]');
       if (bb) { var c = museumSlotCost(); if (state.coins < c || state.museum.slots >= MUSEUM_MAX) return; state.coins -= c; state.museum.slots++; sfx.fanfare(); toast('Neuer Museumssaal gebaut!', 'i-star'); save(); renderHud(); renderMuseum(); }
     });
-    $('#expedition').addEventListener('click', function (e) { if (e.target.closest('#expBtn')) startExpedition(); });
+    on('#expedition', 'click', function (e) { if (e.target.closest('#expBtn')) startExpedition(); });
     var hudH = function () { var h = $('.hud'); if (h) document.documentElement.style.setProperty('--hud-h', h.offsetHeight + 'px'); };
     hudH(); window.addEventListener('resize', hudH);
-    $('#cleanRestart').addEventListener('click', restartBone);
-    $('#brushRange').addEventListener('input', function (e) { state.brushPx = +e.target.value; renderBrushSize(); if (cl && !cl.ptr) cl.ptr = { x: 320, y: 200 }; });
-    $('#brushRange').addEventListener('change', function () { save(); vibrate(8); });
-    $('#questList').addEventListener('click', function (e) { var b = e.target.closest('[data-quest]'); if (b) claimQuest(b.dataset.quest); });
-    $('#vibBtn').addEventListener('click', function () { state.vib = !state.vib; save(); renderVibBtn(); if (state.vib) vibrate([20, 40, 20]); sfx.click(); });
-    $('#boostBtn').addEventListener('click', function () {
+    on('#cleanRestart', 'click', restartBone);
+    on('#brushRange', 'input', function (e) { state.brushPx = +e.target.value; renderBrushSize(); if (cl && !cl.ptr) cl.ptr = { x: 320, y: 200 }; });
+    on('#brushRange', 'change', function () { save(); vibrate(8); });
+    on('#questList', 'click', function (e) { var b = e.target.closest('[data-quest]'); if (b) claimQuest(b.dataset.quest); });
+    on('#vibBtn', 'click', function () { state.vib = !state.vib; save(); renderVibBtn(); if (state.vib) vibrate([20, 40, 20]); sfx.click(); });
+    on('#boostBtn', 'click', function () {
       if (boostOn()) return;
       var c = boostCost(); if (state.coins < c) return;
       tick(); // bisher Verdientes zum alten Satz gutschreiben
@@ -3555,18 +3557,18 @@
       sfx.fanfare(); toast('Turbo-Futter! 5 Minuten lang verdienen alle Dinos doppelt.', 'i-bolt');
       save(); renderHud(); renderPark();
     });
-    $('#collectAllBtn').addEventListener('click', function () {
+    on('#collectAllBtn', 'click', function () {
       $$('.bubble[data-collect]').forEach(function (b) { collect(b.dataset.collect, b); });
     });
     $$('.tab').forEach(function (t) { t.addEventListener('click', function () { sfx.click(); setView(t.dataset.view); }); });
-    $('#soundBtn').addEventListener('click', function () { state.sound = !state.sound; save(); renderSoundBtn(); if (state.sound) sfx.click(); musicSync(); });
-    $('#musicBtn').addEventListener('click', function () { state.music = !state.music; save(); renderMusicBtn(); sfx.click(); musicSync(); });
-    $('#profiles').addEventListener('click', function (e) { var b = e.target.closest('[data-prof]'); if (b) switchProfile(+b.dataset.prof); });
-    $('#pname').addEventListener('input', function (e) { state.pname = e.target.value.slice(0, 20); save(); renderProfiles(); });
+    on('#soundBtn', 'click', function () { state.sound = !state.sound; save(); renderSoundBtn(); if (state.sound) sfx.click(); musicSync(); });
+    on('#musicBtn', 'click', function () { state.music = !state.music; save(); renderMusicBtn(); sfx.click(); musicSync(); });
+    on('#profiles', 'click', function (e) { var b = e.target.closest('[data-prof]'); if (b) switchProfile(+b.dataset.prof); });
+    on('#pname', 'input', function (e) { state.pname = e.target.value.slice(0, 20); save(); renderProfiles(); });
     ['pointerdown', 'keydown'].forEach(function (ev) { addEventListener(ev, function () { setTimeout(musicSync, 50); }, { passive: true }); });
     document.addEventListener('visibilitychange', musicSync);
     setInterval(musicSync, 2000);
-    $('#resetBtn').addEventListener('click', function () {
+    on('#resetBtn', 'click', function () {
       closeSettings();
       showModal({ title: 'Spielstand löschen?', body: '<p>Alle Knochen, Dinos, Gehege, Münzen und deine Grabungstiefe sind danach weg. Das lässt sich nicht rückgängig machen.</p>',
         actions: [{ label: 'Behalten', primary: true }, { label: 'Endgültig löschen', danger: true, icon: 'i-trash', run: function () {
@@ -3575,10 +3577,10 @@
         } }] });
     });
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
-    $('#gearBtn').addEventListener('click', openSettings);
-    $('#setClose').addEventListener('click', closeSettings);
-    $('#setDone').addEventListener('click', function () { sfx.click(); closeSettings(); });
-    $('#settings').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeSettings(); });
+    on('#gearBtn', 'click', openSettings);
+    on('#setClose', 'click', closeSettings);
+    on('#setDone', 'click', function () { sfx.click(); closeSettings(); });
+    on('#settings', 'click', function (e) { if (e.target === e.currentTarget) closeSettings(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) save(); else tick(); });
     addEventListener('pagehide', save);
 
