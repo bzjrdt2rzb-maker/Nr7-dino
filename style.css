@@ -1349,7 +1349,8 @@ body.bwae .clean-missing { color: #3b0764; background: #f0abfc; }
 /* Leistung: keine Dauer-Animationen in langen Listen */
 .qchip.v-r .g, .crate-list li.v-r .g { animation: none; filter: hue-rotate(200deg) saturate(2.4) brightness(1.15); }
 .fossil:not(.alive) .live .dino-svg { animation: none; }
-.bcard { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+.trace { max-height: 40vh; overflow: auto; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: rgb(0 0 0 / .35); border: 1px solid rgb(255 255 255 / .15);
+  font: 500 .75rem/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-word; text-align: left; user-select: text; -webkit-user-select: text; }
 .fossil.lazy { display: grid; place-items: center; }
 .art-wait { width: 46%; height: 30%; border-radius: 40px; background: linear-gradient(90deg, rgb(255 255 255 / .05), rgb(255 255 255 / .14), rgb(255 255 255 / .05)); background-size: 200% 100%; animation: art-wait 1.2s linear infinite; }
 @keyframes art-wait { to { background-position: -200% 0; } }

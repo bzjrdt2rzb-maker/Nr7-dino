@@ -3614,13 +3614,73 @@
     if (!bar) { bar = document.createElement('div'); bar.id = 'errBar'; bar.setAttribute('role', 'alert'); document.body.appendChild(bar); bar.addEventListener('click', function () { bar.hidden = true; }); }
     bar.hidden = false;
     bar.textContent = 'Fehler im Spiel: ' + msg + ' (Tippen zum Schließen. Bitte neu laden.)';
+    try { traceStep('Fehler: ' + msg); } catch (e) { /* egal */ }
   }
   addEventListener('error', function (e) { showError((e && e.message) || 'unbekannt'); });
   function safe(fn) { try { fn(); } catch (e) { showError(e && e.message ? e.message : String(e)); if (window.console) console.error(e); } }
+
+  // ---------- Absturz-Protokoll ----------
+  // Wird die Seite vom Browser beendet (weißer Bildschirm), läuft kein Code mehr. Darum werden die letzten
+  // Schritte laufend mitgeschrieben; fehlt beim nächsten Start das "sauber beendet", zeigen wir sie an.
+  var TRACE_KEY = 'dino-trace-v1', trace = { steps: [], clean: false, beat: 0, start: Date.now() }, traceOld = null;
+  function traceWrite() { try { localStorage.setItem(TRACE_KEY, JSON.stringify(trace)); } catch (e) { /* egal */ } }
+  function traceInfo() {
+    var n = 0; try { n = document.getElementsByTagName('*').length; } catch (e) { /* egal */ }
+    return { view: view, nodes: n, dirty: state && state.dirty ? state.dirty.length : 0 };
+  }
+  function traceStep(what) {
+    var i = traceInfo();
+    trace.steps.push({ t: Date.now(), w: String(what).slice(0, 60), v: i.view, n: i.nodes, d: i.dirty });
+    if (trace.steps.length > 25) trace.steps.shift();
+    trace.clean = false; traceWrite();
+  }
+  function traceLabel(el) {
+    var b = el && el.closest ? el.closest('button, a, [data-wash], [data-view], label, canvas') : null;
+    if (!b) return el && el.tagName ? el.tagName.toLowerCase() : '?';
+    var d = b.dataset || {}, keys = Object.keys(d).slice(0, 2).map(function (k) { return k + '=' + d[k]; }).join(' ');
+    var txt = (b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 28);
+    return (b.id ? '#' + b.id + ' ' : '') + (keys ? '[' + keys + '] ' : '') + txt;
+  }
+  function traceInit() {
+    try { traceOld = JSON.parse(localStorage.getItem(TRACE_KEY) || 'null'); } catch (e) { traceOld = null; }
+    var ua = navigator.userAgent || '';
+    trace.ua = ua.slice(0, 160); trace.w = innerWidth; trace.h = innerHeight; trace.dpr = devicePixelRatio || 1;
+    traceStep('Start');
+    document.addEventListener('pointerdown', function (e) { if (e.target && e.target.id === 'cleanCanvas') return; traceStep('Tipp: ' + traceLabel(e.target)); }, true);
+    var cv = 0; document.addEventListener('pointerdown', function (e) { if (e.target && e.target.id === 'cleanCanvas' && ++cv % 10 === 1) traceStep('Wischen (' + cv + ')'); }, true);
+    setInterval(function () { trace.beat = Date.now(); var i = traceInfo(); trace.view = i.view; trace.nodes = i.nodes; traceWrite(); }, 3000);
+    function bye() { trace.clean = true; trace.beat = Date.now(); traceWrite(); }
+    addEventListener('pagehide', bye);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) bye(); else traceStep('Wieder geöffnet'); });
+  }
+  function traceReport(o) {
+    var lines = ['Gerät: ' + (o.ua || '?'), 'Bildschirm: ' + o.w + 'x' + o.h + ' @' + o.dpr, 'Lief seit: ' + Math.round(((o.beat || o.start) - o.start) / 1000) + ' s'];
+    function hms(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
+    (o.steps || []).forEach(function (st) {
+      lines.push(hms(st.t) + '  ' + st.v + '  ' + st.w + '  (Elemente ' + st.n + ', Knochen ' + st.d + ')');
+    });
+    if (o.beat) lines.push('Zuletzt lebendig: ' + hms(o.beat) + ' in ' + (o.view || '?') + ', Elemente ' + (o.nodes || '?'));
+    return lines.join('\n');
+  }
+  function traceShowOld() {
+    var o = traceOld; traceOld = null;
+    if (!o || o.clean || !o.steps || !o.steps.length) return false;
+    var last = o.beat || o.steps[o.steps.length - 1].t;
+    if (Date.now() - last > 30 * 60 * 1000) return false; // zu alt, wohl nur geschlossen
+    var txt = traceReport(o);
+    showModal({ title: 'Das Spiel wurde unerwartet beendet', body: '<p>Beim letzten Mal ist das Spiel plötzlich ausgegangen (weißer Bildschirm). Diese Angaben helfen, den Fehler zu finden. Du kannst sie kopieren und weitergeben.</p>' +
+      '<pre class="trace">' + esc(txt) + '</pre>',
+      actions: [{ label: 'Kopieren', primary: true, icon: 'i-check', run: function () {
+        try { navigator.clipboard.writeText(txt).then(function () { toast('Kopiert', 'i-check'); }, function () { toast('Kopieren ging nicht. Bitte markieren.', 'i-x'); }); } catch (e) { toast('Kopieren ging nicht', 'i-x'); }
+      } }, { label: 'Schließen', icon: 'i-x' }] });
+    return true;
+  }
+
   function init() {
     // Die untere Leiste zuerst verdrahten: sie muss immer gehen
     $$('.tab').forEach(function (t) { t.addEventListener('click', function () { try { sfx.click(); } catch (e) { /* Ton egal */ } setView(t.dataset.view); }); });
     state = load();
+    safe(traceInit);
     ensureParks();
     bwWatch();
     applyGfx();
@@ -3831,6 +3891,7 @@
 
     var withDino = state.pens.filter(function (p) { return p.dino; });
     ACH.forEach(function (a) { if (achReady(a)) achSeen[a.id] = true; });
+    if (traceShowOld()) return;
     if (checkDaily(earned > 0 && away > 30 && withDino.length ? '<p>Willkommen zurück! Deine Dinos haben in der Zwischenzeit <b>' + fmt(earned) + ' Münzen</b> verdient.</p>' : '')) return;
     if (earned > 0 && away > 30 && withDino.length) {
       showModal({ art: dinoSVG(withDino[withDino.length - 1].dino), title: 'Willkommen zurück!',
