@@ -1345,3 +1345,17 @@ body.bwae .clean-missing { color: #3b0764; background: #f0abfc; }
 .helper-opt:disabled { opacity: .5; cursor: not-allowed; }
 .helper-opt:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .helper-now .helper-ic { animation: none; } }
+
+/* Leistung: keine Dauer-Animationen in langen Listen */
+.qchip.v-r .g, .crate-list li.v-r .g { animation: none; filter: hue-rotate(200deg) saturate(2.4) brightness(1.15); }
+.fossil:not(.alive) .live .dino-svg { animation: none; }
+.bcard { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+.fossil.lazy { display: grid; place-items: center; }
+.art-wait { width: 46%; height: 30%; border-radius: 40px; background: linear-gradient(90deg, rgb(255 255 255 / .05), rgb(255 255 255 / .14), rgb(255 255 255 / .05)); background-size: 200% 100%; animation: art-wait 1.2s linear infinite; }
+@keyframes art-wait { to { background-position: -200% 0; } }
+.qsum { margin-left: 8px; font: 600 .8rem/1 var(--f-ui); color: var(--muted); }
+.qchip.qmore { border-style: dashed; }
+.crate-list li.more { justify-content: center; color: var(--muted); font-size: .85rem; }
+.prio-seg { margin: 0; }
+.prio-seg button { font: 700 .8rem/1.1 var(--f-ui); min-height: 36px; padding: 0 12px; }
+@media (prefers-reduced-motion: reduce) { .art-wait { animation: none; } }
