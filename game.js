@@ -1515,7 +1515,7 @@
     drawBone(boneImg.getContext('2d'), def, entry.site, false, entry.v);
     var mc = document.createElement('canvas'); mc.width = CW; mc.height = CH;
     var mx = mc.getContext('2d'); drawBone(mx, def, entry.site, true);
-    var data = mx.getImageData(0, 0, CW, CH).data;
+    var data = mx.getImageData(0, 0, CW, CH).data; mc.width = 0; mc.height = 0;
     var N = GX * GY, mask = new Uint8Array(N), dirt = new Uint8Array(N), gx, gy, i;
     for (gy = 0; gy < GY; gy++) for (gx = 0; gx < GX; gx++) {
       var pts = [[8, 8], [3, 3], [13, 3], [3, 13], [13, 13]];
@@ -1883,7 +1883,7 @@
     e.preventDefault();
     cleanCanvas.setPointerCapture(e.pointerId);
     var p = stagePoint(e);
-    cl.down = true; cl.lock = false; cl.last = p; cl.ptr = p; cl.moved = 0;
+    cl.down = true; cl.lock = false; cl.last = p; cl.ptr = p; cl.moved = 0; cl.touched = true;
     if (cl.stage === 'glue') { glueDown(p); return; }
     if (brushAt(p.x, p.y, 0.9 * toolPower(), toolRadius() * 0.75)) { cleanSound(); vibrate(5); }
     afterBrush();
@@ -2107,12 +2107,40 @@
     if (now - cleanLast >= wait) { drawClean(); cleanLast = now; cleanDirty = false; }
     requestAnimationFrame(cleanLoop);
   }
+  // Jeder geöffnete Knochen hält bis zu vier Bild-Leinwände (je ~1 MB). Ohne Grenze sammelt sich das beim
+  // Durchtippen der Warteschlange an, und iPad/iPhone beenden die Seite (weißer Bildschirm).
+  var CLEAN_KEEP = 5, cleanOrder = [];
+  function freeCanvas(c) { if (c && c.getContext) { c.width = 0; c.height = 0; } }
+  function dropClean(id) {
+    var o = cleanCache[id]; delete cleanCache[id];
+    cleanOrder = cleanOrder.filter(function (x) { return x !== id; });
+    if (!o || o === cl) return;
+    freeCanvas(o.boneImg); freeCanvas(o.dirtyImg); freeCanvas(o.boneFull);
+    o.boneImg = o.dirtyImg = o.boneFull = null;
+  }
+  function dropAllClean() {
+    Object.keys(cleanCache).forEach(function (k) { var o = cleanCache[k]; if (o) { freeCanvas(o.boneImg); freeCanvas(o.dirtyImg); freeCanvas(o.boneFull); } });
+    cleanCache = {}; cleanOrder = [];
+  }
+  function getClean(entry) {
+    var id = entry.id, o = cleanCache[id];
+    if (!o) o = cleanCache[id] = makeClean(entry);
+    cleanOrder = cleanOrder.filter(function (x) { return x !== id; }); cleanOrder.push(id);
+    while (cleanOrder.length > CLEAN_KEEP) {
+      // zuerst Knochen verwerfen, an denen noch nichts gemacht wurde
+      var victim = null;
+      for (var i = 0; i < cleanOrder.length - 1; i++) { var c = cleanCache[cleanOrder[i]]; if (!c || !c.touched) { victim = cleanOrder[i]; break; } }
+      if (victim === null) victim = cleanOrder[0];
+      dropClean(victim);
+    }
+    return o;
+  }
   function openClean(id) {
     var entry = null;
     for (var j = 0; j < state.dirty.length; j++) if (state.dirty[j].id === id) entry = state.dirty[j];
     if (!entry) entry = state.dirty[0];
     if (!entry) return;
-    cl = cleanCache[entry.id] || (cleanCache[entry.id] = makeClean(entry)); cleanDirty = true;
+    cl = getClean(entry); cleanDirty = true;
     if (view !== 'wash') { setView('wash'); return; }
     var s = spec(entry.sp);
     $('#washStation').hidden = false; $('#washEmpty').hidden = true;
@@ -2130,7 +2158,7 @@
     var e = cl.entry;
     showModal({ title: 'Knochen neu starten?', body: '<p>Alles, was du an diesem Knochen schon geschafft hast, geht verloren. Er ist danach wieder ganz schmutzig' + (e.broken ? ', zerbrochen' : '') + (e.damaged ? ' und beschädigt' : '') + '.</p>',
       actions: [{ label: 'Weitermachen', primary: true, icon: 'i-brush' }, { label: 'Neu starten', icon: 'i-refresh', run: function () {
-        delete cleanCache[e.id]; cl = null; openClean(e.id);
+        var old = cl; cl = null; dropClean(e.id); if (old) { freeCanvas(old.boneImg); freeCanvas(old.dirtyImg); freeCanvas(old.boneFull); } openClean(e.id);
         sfx.click(); tone(330, 0.2, 'sine', 0.1, 0, 180); vibrate(20);
         toast('Knochen neu gestartet', 'i-refresh');
       } }] });
@@ -2277,7 +2305,7 @@
   function creditBone(e, xp) {
     var ek = bkey(e.sp, e.v);
     state.dirty = state.dirty.filter(function (x) { return x.id !== e.id; });
-    delete cleanCache[e.id];
+    dropClean(e.id);
     var wasNew = !isBuilt(ek, e.part) && !ownedCount(ek, e.part);
     if (!state.parts[ek]) state.parts[ek] = {};
     if (!state.built[ek]) state.built[ek] = {};
@@ -3071,7 +3099,7 @@
           daily: state.daily, gfx: state.gfx, sound: state.sound, vib: state.vib, brushPx: state.brushPx, lab: state.lab, music: state.music, pname: state.pname, fame: (state.fame || 0) + 1 };
         keep.stats.expeditions = (keep.stats.expeditions || 0) + 1;
         var f = fresh(); Object.keys(keep).forEach(function (k) { f[k] = keep[k]; });
-        state = f; cleanCache = {}; cl = null; ensureParks(); save(); applyGfx(); renderHud(); setView('dig');
+        state = f; cl = null; dropAllClean(); ensureParks(); save(); applyGfx(); renderHud(); setView('dig');
         sfx.fanfare(); vibrate([30, 40, 30, 40, 80]);
         toast('Expedition ' + state.stats.expeditions + ' beginnt! Ruhm ' + state.fame + ': alle Dinos +' + (state.fame * 25) + ' %.', 'i-map');
       } }] });
@@ -3782,7 +3810,7 @@
       showModal({ title: 'Spielstand löschen?', body: '<p>Alle Knochen, Dinos, Gehege, Münzen und deine Grabungstiefe sind danach weg. Das lässt sich nicht rückgängig machen.</p>',
         actions: [{ label: 'Behalten', primary: true }, { label: 'Endgültig löschen', danger: true, icon: 'i-trash', run: function () {
           try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* egal */ }
-          state = fresh(); cleanCache = {}; applyGfx(); save(); renderHud(); setView('dig'); toast('Neuer Spielstand', 'i-refresh');
+          state = fresh(); cl = null; dropAllClean(); applyGfx(); save(); renderHud(); setView('dig'); toast('Neuer Spielstand', 'i-refresh');
         } }] });
     });
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
