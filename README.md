@@ -113,9 +113,6 @@ welche Farben (Normal, Silber, Gold, Regenbogen) du schon gebaut hast.
 - **Putzhilfe** (Wasch-Station): Praktikantin Pia (10 Min., 1 Knochen alle 30 s), Putz-Team (15 Min., alle 12 s) oder
   Museums-Profis (30 Min., alle 5 s) säubern für Münzen automatisch Knochen aus der Warteschlange, auch während du woanders
   spielst oder weg bist. Den Knochen, an dem du gerade selbst arbeitest, lassen sie liegen. Nochmal bezahlen verlängert die Zeit.
-  Unter „Zuerst säubern“ wählst du die Reihenfolge: der Reihe nach, Regenbogen zuerst, Sonderknochen zuerst oder fehlende Teile zuerst.
-- **Viele Knochen:** Die Wasch-Warteschlange zeigt nur die ersten 24 Knochen (der Rest über „Alle anzeigen“), und im
-  Knochen-Lager werden die Skelettbilder erst geladen, wenn sie beim Scrollen ins Bild kommen.
 - **Vorrat verkaufen:** Doppelte Teile im Lager gegen Münzen verkaufen.
 - **Glückslupe** (Werkstatt): Sonderknochen kommen öfter (bis 2,5-mal so oft).
 - Einstellungen gibt es nur noch an einer Stelle: Zahnrad oben rechts.
